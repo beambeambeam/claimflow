@@ -343,7 +343,7 @@ Indexes: `(line_item_id)` and `(uploader_id, created_at)`. The limit of 5 Receip
 | `bun run generate` | Regenerate `env/env.go` (varlock), `internal/api` (oapi-codegen), and `internal/db` (sqlc); generated code is committed, and CI fails if regenerating changes it |
 | `bun run seed` | Load the base demo dataset. Idempotent: upserts by username/claim_no. |
 | `bun run seed:load` | Runs `api seed-load`: adds 240 load claims `CLM-LOAD-0001` to `CLM-LOAD-0240` for NFR-07 (F-10 §1.8). Idempotent by `claim_no`. Needs the base seed users. |
-| `bun run sweep` | Runs `api sweep`: deletes unattached Receipt Files older than 24 hours, objects with no `receipt_files` row, and rows whose object is missing (FR-17, Section 3.4). Safe to run again. Run by hand; it is not scheduled. |
+| `bun run sweep` | Runs `api sweep`: deletes unattached Receipt Files older than 24 hours, objects with no `receipt_files` row, and unattached rows whose object is missing (FR-17, Section 3.4). Safe to run again. Run by hand; it is not scheduled. |
 | `bun run perf -- --base-url <url> --rounds 20` (repo root) | NFR-07 timed run, `scripts/nfr07-timed-run.ts`: prints the response times of the main requests as a Markdown table and exits non-zero when the overall p95 is 1 s or more (F-10 §1.9). Needs `SEED_USER_PASSWORD` in the environment and the load data. |
 
 In `apps/web`, `bun run generate` regenerates `src/lib/api` from `../api/openapi.yaml`, with the same CI check. The root `bun run generate` runs both.
@@ -451,7 +451,7 @@ sequenceDiagram
 | Frozen | A Receipt File attached to a claim that is not `DRAFT` or `RETURNED` cannot be detached or deleted: 409 `INVALID_TRANSITION`, rule BR-03. |
 | Delete | Uploader only, and only while the file is unattached or its claim is `DRAFT` or `RETURNED`. The row is deleted in the transaction and the object after the commit. If the object delete fails, the row stays deleted and the sweep removes the object. |
 | Download | `GET /receipt-files/{id}/content` → 302 to a presigned `GET` with a 5-minute expiry, `response-content-type` set to the stored type, and `response-content-disposition` set to `inline` with the original filename. Visibility follows Section 5.2. |
-| Sweep | Deletes unattached Receipt Files older than 24 hours (row and object), objects under `receipts/` with no row, and rows whose object is missing. |
+| Sweep | Deletes unattached Receipt Files older than 24 hours (row and object), objects under `receipts/` with no row, and unattached rows whose object is missing. It never deletes an attached row; it reports one whose object is missing. |
 
 - **Two endpoints, one config.** The API calls the bucket at `S3_ENDPOINT`. It signs URLs for `S3_PUBLIC_ENDPOINT`, because the signed host must be the one the browser reaches (`localhost:9000` locally, while the API reaches `rustfs:9000` inside compose). Path-style addressing is on only when an endpoint is set. In production both are unset, so the SDK uses the regional AWS endpoint.
 - **Checksums.** Both SDK clients set `RequestChecksumCalculation` and `ResponseChecksumValidation` to `WhenRequired`, so RustFS and other S3-compatible stores accept the requests.

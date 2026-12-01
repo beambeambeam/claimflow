@@ -33,7 +33,7 @@ flowchart LR
 - Removing a Receipt File from a Returned claim writes no history entry of its own. Withdraw, Reject, and Approve keep Receipt Files.
 - Draft visibility: only the requester can open a Draft's Receipt Files. Finance gets 403.
 - **Web:** the picker on Edit Claim for Draft and Returned, prefilled with the linked files.
-- **`sweep` subcommand** next to `migrate` and `seed`. It deletes Receipt Files unlinked for more than 24 h, objects with no row, and rows whose object is missing. It is safe to run again and is run by hand.
+- **`sweep` subcommand** next to `migrate` and `seed`. It deletes Receipt Files unlinked for more than 24 h, objects with no row, and unlinked rows whose object is missing. It reports, never deletes, a linked row whose object is missing. It is safe to run again and is run by hand.
 
 ### Out of scope
 
@@ -63,7 +63,7 @@ From the F-11 contract, the ACs assigned to F-11/03. The contract text is the fu
 - [ ] Deleting a Draft removes its Receipt Files and objects.
 - [ ] A Draft's Receipt Files are visible only to the requester.
 - [ ] Web: Edit Claim shows linked files and lets the requester add or remove them on a Draft or Returned claim.
-- [ ] `sweep` deletes unlinked files older than 24 h, row-less objects, and object-less rows, and a second run changes nothing.
+- [ ] `sweep` deletes unlinked files older than 24 h, row-less objects, and unlinked object-less rows, reports linked object-less rows, and a second run changes nothing.
 - [ ] Product DoD (`docs/sprints/sprint-3/definition-of-done.md`) is met, with evidence linked in the PR.
 - [ ] `docs/traceability.md` has the actual test name and result for each AC above.
 

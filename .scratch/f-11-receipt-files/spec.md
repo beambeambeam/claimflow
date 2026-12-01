@@ -83,7 +83,7 @@ The browser sends file bytes straight to an S3 bucket with short-lived presigned
 
 ### Sweep
 
-- A `sweep` subcommand next to `migrate` and `seed` deletes Receipt Files that are unlinked and older than 24 hours, objects with no row, and rows whose object is missing. It is safe to run again. It is run by hand; scheduling is out of scope.
+- A `sweep` subcommand next to `migrate` and `seed` deletes Receipt Files that are unlinked and older than 24 hours, objects with no row, and unlinked rows whose object is missing. It never deletes a linked row; it reports one whose object is missing. It is safe to run again. It is run by hand; scheduling is out of scope.
 
 ### Web
 

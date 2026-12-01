@@ -177,7 +177,8 @@ The API signs URLs for `S3_PUBLIC_ENDPOINT`, not `S3_ENDPOINT`: a signature cove
 - It deletes, in order:
   1. Receipt Files unattached and older than 24 hours: row, then object.
   2. Objects under `receipts/` with no row, if the object is older than 24 hours (so an upload in flight is not removed).
-  3. Rows whose object is missing, if they are `READY`, or `UPLOADING` and older than 24 hours.
+  3. Unattached rows whose object is missing, if they are `READY`, or `UPLOADING` and older than 24 hours.
+- It never deletes an attached row, because a submitted claim's files are fixed (§1.1). An attached row whose object is missing is counted and printed with its claim number for the operator.
 - It prints the count of each kind and exits 0. A second run deletes nothing. It is not scheduled.
 
 ### 1.11 Infrastructure
@@ -272,7 +273,7 @@ Operation IDs `createReceiptFile`, `completeReceiptFile`, `deleteReceiptFile`, `
 | F11-AC-17 | NFR-02 | F-11/03 | A Draft's Receipt Files can be opened only by its requester. |
 | F11-AC-18 | BR-11, FR-07 | F-11/03 | Attaching or removing Receipt Files writes no history entry. Withdraw, reject, approve, and the final decisions keep the files. |
 | F11-AC-19 | FR-15, NFR-08 | F-11/03 | Edit Claim shows the attached files and lets the requester add or remove them on a Draft or `Returned` claim (§2.3). |
-| F11-AC-20 | FR-17 | F-11/03 | `sweep` deletes the three §1.10 kinds and prints their counts. A second run deletes nothing, and a file still uploading is kept. |
+| F11-AC-20 | FR-17 | F-11/03 | `sweep` deletes the three §1.10 kinds and prints their counts. It keeps and reports an attached row whose object is missing. A second run deletes nothing, and a file still uploading is kept. |
 | F11-AC-21 | NFR-10 | F-11/04 | `deploy/aws-storage.sh` creates the §1.11 bucket, CORS, lifecycle rule, and scoped IAM user. A second run changes nothing, and `DRY_RUN=1` changes nothing. |
 | F11-AC-22 | NFR-04 | F-11/04 | The AWS key pair is in Secret Manager only, and the deploy passes the env to the service and the migrate job. |
 | F11-AC-23 | FR-15, FR-16, NFR-10 | F-11/04 | On the deployed URL, `/ready` is 200, a requester uploads a Receipt File, and the assigned reviewer opens it. |
@@ -304,7 +305,7 @@ Go tests use the real `internal/storage` adapter against an in-process `gofakes3
 | F11-TEST-19 | F11-AC-17 | F-11/03 | Integration | `req.anan`'s Draft with a file | Download as `req.anan`, `rev.malee`, `fin.wanida` | 302, 403, 403 |
 | F11-TEST-20 | F11-AC-18 | F-11/03 | Integration | `RETURNED` claim with files | Edit adding and removing files; withdraw; on other claims approve, reject, final approve | History has no entry for the edit's files; files kept on every decided claim |
 | F11-TEST-21 | F11-AC-19 | F-11/03 | Component | MSW Draft with 2 files | Render Edit Claim; remove one; add one; save | Two finished rows; `DELETE` sent at once; body has the kept and the new ID |
-| F11-TEST-22 | F11-AC-20 | F-11/03 | Integration | Fixed clock; unattached files 25 h and 1 h old; an object with no row 25 h old and one 1 h old; a `READY` row with no object; an `UPLOADING` row 1 h old with no object | Run `sweep` twice | First run deletes the 25 h file, the 25 h object, and the `READY` row, and prints 1, 1, 1; the rest kept; second run prints 0, 0, 0 |
+| F11-TEST-22 | F11-AC-20 | F-11/03 | Integration | Fixed clock; unattached files 25 h and 1 h old; an object with no row 25 h old and one 1 h old; an unattached `READY` row with no object; a `READY` row attached to a `SUBMITTED` claim with no object; an `UPLOADING` row 1 h old with no object | Run `sweep` twice | First run deletes the 25 h file, the 25 h object, and the unattached `READY` row, prints 1, 1, 1, and reports the attached row with its claim number; the attached row and the rest kept; second run prints 0, 0, 0 and reports the attached row again |
 | F11-TEST-23 | F11-AC-21 | F-11/04 | Manual | AWS account, `aws` cli | `DRY_RUN=1 deploy/aws-storage.sh`; run it twice; read the bucket's public access block, encryption, CORS, lifecycle, and the user's policy | Dry run changes nothing; second run reports no changes; each setting as §1.11 |
 | F11-TEST-24 | F11-AC-22 | F-11/04 | Manual | Deploy workflow | Read the Cloud Run service and migrate job env; run the repository secret scan | Keys come from Secret Manager; no key in Git |
 | F11-TEST-25 | F11-AC-23 | F-11/04 | Manual | Deployed release | `/ready`; `req.anan` uploads a PNG and submits; `rev.malee` opens it | 200; the file opens; commit ID recorded |
@@ -325,4 +326,4 @@ The Sprint 3 Product DoD (`docs/sprints/sprint-3/definition-of-done.md`) applies
 | Version | Date | Change | Author |
 | --- | --- | --- | --- |
 | 0.1 | 2026-11-28 | Initial contract (F-11/01), from the F-11 spec and ADR-0002 | beambeambeam |
-| 0.2 | 2026-12-01 | Review of #123: submit takes no body, so files attach only on create and edit (§1.5, §1.8, §3, F11-AC-14, F11-TEST-16) | beambeambeam |
+| 0.2 | 2026-12-01 | Review of #123: submit takes no body, so files attach only on create and edit (§1.5, §1.8, §3, F11-AC-14, F11-TEST-16); the sweep deletes only unattached rows whose object is missing (§1.10, F11-AC-20, F11-TEST-22) | beambeambeam |
