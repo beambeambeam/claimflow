@@ -187,7 +187,7 @@ The API signs URLs for `S3_PUBLIC_ENDPOINT`, not `S3_ENDPOINT`: a signature cove
 **Local (F-11/02):**
 
 - Compose adds `rustfs` (`rustfs/rustfs:1.0.7`, named volume, `/health` healthcheck, S3 port `127.0.0.1:9000`) and the one-shot `rustfs-init` (`amazon/aws-cli`). The init creates the bucket if missing and sets CORS: origins `http://localhost:3000` and `http://localhost:8080`, methods `PUT` and `GET`, header `content-type`, expose `ETag`. `app` waits for `rustfs-init` to finish.
-- `bun run db:up` becomes `bun run deps:up` (`db`, `rustfs`, `rustfs-init`). There is no alias, and every reference is updated.
+- `bun run db:up` becomes `bun run deps:up` (`db`, `rustfs`, `rustfs-init`). There is no alias. Every live reference is updated. Submitted lab and sprint reports (`docs/labs/`, `docs/reports/`) keep `db:up` as recorded.
 - RustFS root credentials come from `RUSTFS_ACCESS_KEY` and `RUSTFS_SECRET_KEY` in the root `.env`, with example values in `.env.example`.
 
 **Production (F-11/04):**
@@ -327,4 +327,4 @@ The Sprint 3 Product DoD (`docs/sprints/sprint-3/definition-of-done.md`) applies
 | Version | Date | Change | Author |
 | --- | --- | --- | --- |
 | 0.1 | 2026-11-28 | Initial contract (F-11/01), from the F-11 spec and ADR-0002 | beambeambeam |
-| 0.2 | 2026-12-01 | Review of #123: submit takes no body, so files attach only on create and edit (§1.5, §1.8, §3, F11-AC-14, F11-TEST-16); the sweep deletes only unattached rows whose object is missing (§1.10, F11-AC-20, F11-TEST-22); the `size` bounds wording, and 422 for an empty file (§1.4, §1.8, §3, F11-AC-03, F11-TEST-03); field `contentType` on a content mismatch (§1.6); `DELETE` only for unattached files, and Edit Claim detaches on save (§1.3, §1.5, §1.7, §1.8, §2.1, §2.3, F11-AC-15, F11-TEST-17, F11-TEST-21) | beambeambeam |
+| 0.2 | 2026-12-01 | Review of #123: submit takes no body, so files attach only on create and edit (§1.5, §1.8, §3, F11-AC-14, F11-TEST-16); the sweep deletes only unattached rows whose object is missing (§1.10, F11-AC-20, F11-TEST-22); the `size` bounds wording, and 422 for an empty file (§1.4, §1.8, §3, F11-AC-03, F11-TEST-03); field `contentType` on a content mismatch (§1.6); `DELETE` only for unattached files, and Edit Claim detaches on save (§1.3, §1.5, §1.7, §1.8, §2.1, §2.3, F11-AC-15, F11-TEST-17, F11-TEST-21); submitted lab and sprint reports keep `db:up` (§1.11) | beambeambeam |

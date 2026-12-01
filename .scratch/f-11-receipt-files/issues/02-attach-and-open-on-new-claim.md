@@ -59,7 +59,7 @@ sequenceDiagram
 
 - **Storage stack:**
   - Compose services `rustfs` (`rustfs/rustfs:1.0.7`, named volume, `/health` healthcheck, loopback port) and a one-shot `rustfs-init` (`amazon/aws-cli`). The init creates the bucket and sets CORS for `localhost:3000` and `localhost:8080`. `app` waits for the init.
-  - `bun run db:up` is renamed `bun run deps:up` and starts `db`, `rustfs`, and `rustfs-init`. There is no alias, and every reference is updated.
+  - `bun run db:up` is renamed `bun run deps:up` and starts `db`, `rustfs`, and `rustfs-init`. There is no alias. Every live reference is updated. Submitted lab and sprint reports (`docs/labs/`, `docs/reports/`) keep `db:up` as recorded.
   - Config: `S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT`, `S3_PUBLIC_ENDPOINT` (defaults to `S3_ENDPOINT`), `AWS_ACCESS_KEY_ID`, and `AWS_SECRET_ACCESS_KEY` (sensitive), in `.env.schema` and `.env.example`.
 - **Storage seam:** one narrow interface (presign put, presign get, head object, read the first bytes, delete, list, head bucket). It has one `aws-sdk-go-v2` adapter, with checksum calculation and validation set to `WhenRequired` and path-style only when an endpoint is set. Readiness also runs head bucket.
 - **Data:** the `receipt_files` table: key `receipts/<uuidv7>`, uploader, original filename, content type, size, state `UPLOADING`/`READY`, nullable line item, and created time.

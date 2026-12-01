@@ -95,7 +95,7 @@ The browser sends file bytes straight to an S3 bucket with short-lived presigned
 ### Local and production infrastructure
 
 - Compose adds `rustfs` (`rustfs/rustfs:1.0.7`, named volume, `/health` healthcheck, S3 port on loopback) and a one-shot `rustfs-init` (`amazon/aws-cli`). The init creates the bucket and sets CORS for `http://localhost:3000` and `http://localhost:8080` (PUT, GET, headers `content-type`, expose `ETag`). `app` waits for `rustfs-init`.
-- `bun run db:up` becomes `bun run deps:up` and starts `db`, `rustfs`, and `rustfs-init`. There is no alias, and every reference is updated.
+- `bun run db:up` becomes `bun run deps:up` and starts `db`, `rustfs`, and `rustfs-init`. There is no alias. Every live reference is updated. Submitted lab and sprint reports (`docs/labs/`, `docs/reports/`) keep `db:up` as recorded.
 - A new idempotent `deploy/aws-storage.sh` (aws cli) creates:
   - the bucket in `ap-southeast-1`, with Block Public Access, SSE-S3, and versioning off
   - CORS for the Cloud Run URL
