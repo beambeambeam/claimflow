@@ -27,7 +27,7 @@ flowchart LR
 
 ### In scope
 
-- `receiptFileIds` on line items of save-draft, update, and resubmit, with the same link rules as F-11/02. Files dropped from a line item are unlinked and deleted.
+- `receiptFileIds` on line items of save-draft and update, with the same link rules as F-11/02. Submit and resubmit take no body and keep the attached files. Files dropped from a line item are unlinked and deleted.
 - A Receipt File is editable only while it is unlinked or linked to a `DRAFT` or `RETURNED` claim. Delete or relink on any other claim is 409 BR-03.
 - Deleting a Draft deletes its Receipt File rows in the transaction, and their objects after commit. A failed object delete is left for the sweep.
 - Removing a Receipt File from a Returned claim writes no history entry of its own. Withdraw, Reject, and Approve keep Receipt Files.
@@ -58,7 +58,7 @@ flowchart LR
 
 From the F-11 contract, the ACs assigned to F-11/03. The contract text is the full criterion.
 
-- [ ] Save-draft, update, and resubmit link and unlink Receipt Files with the F-11/02 rules. A Draft or Returned claim can add or remove files.
+- [ ] Save-draft and update link and unlink Receipt Files with the F-11/02 rules. A Draft or Returned claim can add or remove files.
 - [ ] Delete or relink on a `SUBMITTED`, `PENDING_FINANCE`, `APPROVED`, `REJECTED`, or `WITHDRAWN` claim gets 409 BR-03.
 - [ ] Deleting a Draft removes its Receipt Files and objects.
 - [ ] A Draft's Receipt Files are visible only to the requester.

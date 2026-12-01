@@ -107,7 +107,7 @@ Line items:
 
 ### 1.5 Attach rules
 
-These run inside `Create`, `Edit`, and `Act(submit)` in the claim's transaction (NFR-06), after the existing line-item rules. Any failure is a 422 `VALIDATION_FAILED` with field `items[i].receiptFileIds` and rule BR-18, and nothing is saved.
+These run inside `Create` and `Edit` in the claim's transaction (NFR-06), after the existing line-item rules. Any failure is a 422 `VALIDATION_FAILED` with field `items[i].receiptFileIds` and rule BR-18, and nothing is saved.
 
 | Check | Message |
 | --- | --- |
@@ -118,6 +118,7 @@ These run inside `Create`, `Edit`, and `Act(submit)` in the claim's transaction 
 
 - An edit replaces the claim's line items, so the module moves each kept Receipt File to the new line-item row.
 - An edit that omits an attached ID detaches it. The detached file becomes unattached and is swept later. The web deletes a removed file itself, so this happens only when a client sends a partial body.
+- Submit and resubmit (`POST /claims/{id}/submit`) take no body, as today. They submit the files the last save attached. Those files are `READY` and cannot change while attached, so submit re-checks nothing.
 - Attaching or detaching writes no history entry. Withdraw, reject, approve, and the final decisions keep the files.
 
 ### 1.6 Complete check
@@ -151,9 +152,9 @@ The API signs URLs for `S3_PUBLIC_ENDPOINT`, not `S3_ENDPOINT`: a signature cove
 | Complete before the `PUT` | 409, row deleted |
 | Complete of a `.png` whose bytes are a ZIP | 415, object and row deleted |
 | Complete as another member | 403 |
-| Submit with an `UPLOADING` ID, another member's ID, an unknown ID, or an ID on another line item | 422 BR-18 on that line item, nothing saved |
-| Submit with 5 files on one line item / 6 files | 201 / 422 BR-18 |
-| Submit with no files | 201 |
+| Create with an `UPLOADING` ID, another member's ID, an unknown ID, or an ID on another line item | 422 BR-18 on that line item, nothing saved |
+| Create with 5 files on one line item / 6 files | 201 / 422 BR-18 |
+| Create with no files | 201 |
 | Delete an attached file of a `SUBMITTED` claim | 409 `INVALID_TRANSITION` BR-03 |
 | Edit a `RETURNED` claim that removes one file and adds another | 200, history unchanged by the files |
 | Delete a Draft with 2 files | 204, both rows and objects gone |
@@ -233,7 +234,7 @@ The picker of §2.1 shows the line item's attached files as finished rows. **Rem
 | POST | `/receipt-files/{id}/complete` | – | 200 `{ "data": ReceiptFile }` | 401, 403, 404, 409, 415 | session; uploader |
 | DELETE | `/receipt-files/{id}` | – | 204 | 401, 403, 404, 409 | session; uploader |
 | GET | `/receipt-files/{id}/content` | – | 302, `Location` presigned `GET` | 401, 403, 404 | session; policy |
-| POST | `/claims`, PUT `/claims/{id}`, POST `/claims/{id}/submit` | `items[].receiptFileIds` | as before; `items[].receiptFiles` in the claim | adds 422 BR-18 | as before |
+| POST, PUT | `/claims`, `/claims/{id}` | `items[].receiptFileIds` | as before; `items[].receiptFiles` in the claim | adds 422 BR-18 | as before |
 | GET | `/claims/{id}` | – | `items[].receiptFiles` | as before | as before |
 | GET | `/ready` | – | 200 when the database and the bucket answer | 503 | none |
 
@@ -265,7 +266,7 @@ Operation IDs `createReceiptFile`, `completeReceiptFile`, `deleteReceiptFile`, `
 | F11-AC-11 | FR-16 | F-11/02 | Claim Detail lists each line item's Receipt Files, and each opens the download endpoint in a new tab. |
 | F11-AC-12 | FR-15, FR-16 | F-11/02 | On the seeded compose stack, a requester attaches a PNG and a PDF, submits, and the assigned reviewer opens both through the real presigned URLs and bucket CORS. |
 | F11-AC-13 | NFR-04 | F-11/02 | The `S3_*` and `AWS_*` variables are in `.env.schema` and `.env.example`, the two keys are `@sensitive`, and no real key is in Git. |
-| F11-AC-14 | FR-15, BR-08, BR-18, NFR-06 | F-11/03 | Save-draft, edit, and submit or resubmit attach and detach Receipt Files with the §1.5 rules, on `DRAFT` and `RETURNED` claims. Kept files move to the new line-item rows. |
+| F11-AC-14 | FR-15, BR-08, BR-18, NFR-06 | F-11/03 | Save-draft and edit attach and detach Receipt Files with the §1.5 rules, on `DRAFT` and `RETURNED` claims. Kept files move to the new line-item rows. Submit and resubmit take no body and keep the attached files. |
 | F11-AC-15 | BR-03, BR-08, BR-18 | F-11/03 | Deleting or detaching a Receipt File of a `SUBMITTED`, `PENDING_FINANCE`, `APPROVED`, `REJECTED`, or `WITHDRAWN` claim gives 409 `INVALID_TRANSITION` BR-03, and nothing changes. |
 | F11-AC-16 | BR-10 | F-11/03 | Deleting a Draft deletes its Receipt Files: the rows in the transaction and the objects after the commit. |
 | F11-AC-17 | NFR-02 | F-11/03 | A Draft's Receipt Files can be opened only by its requester. |
@@ -297,7 +298,7 @@ Go tests use the real `internal/storage` adapter against an in-process `gofakes3
 | F11-TEST-13 | F11-AC-03, F11-AC-04 | F-11/02 | Unit | Table of byte prefixes | Content sniffing for the four types | JPEG, PNG, WebP, and PDF match their own type only; ZIP, HTML, and empty input match none |
 | F11-TEST-14 | F11-AC-09 | F-11/02 | Unit | `apps/api/internal/auth` | `roles` and the route inventory | `receipt:create` for `requester` and `reviewer` only; the four operations are in the inventory |
 | F11-TEST-15 | F11-AC-12 | F-11/02 | E2E | Seeded compose stack with RustFS | `apps/web/e2e/f11-receipt-files.spec.ts`: `req.anan` attaches a PNG and a PDF, submits; `rev.malee` opens both | Both upload with progress; both open in a new tab with the right type |
-| F11-TEST-16 | F11-AC-14 | F-11/03 | Integration | `req.anan`'s Draft and `RETURNED` claims with files | Save a draft with files; edit adding one and dropping one; submit; resubmit; each §1.5 failure on edit | Links follow the body, kept files on the new line-item rows; 422 BR-18 and nothing saved on each failure |
+| F11-TEST-16 | F11-AC-14 | F-11/03 | Integration | `req.anan`'s Draft and `RETURNED` claims with files | Save a draft with files; edit adding one and dropping one; submit; resubmit; each §1.5 failure on edit | Links follow the body, kept files on the new line-item rows; submit and resubmit keep them; 422 BR-18 and nothing saved on each failure |
 | F11-TEST-17 | F11-AC-15 | F-11/03 | Integration | One claim with a file in each frozen status | `DELETE` the file; `PUT` the claim without it | 409 `INVALID_TRANSITION` BR-03; file and links unchanged |
 | F11-TEST-18 | F11-AC-16 | F-11/03 | Integration | Draft with 2 files; then the object delete forced to fail | `DELETE /claims/{id}` | 204; rows and objects gone; on the forced failure, rows gone and the objects left for the sweep |
 | F11-TEST-19 | F11-AC-17 | F-11/03 | Integration | `req.anan`'s Draft with a file | Download as `req.anan`, `rev.malee`, `fin.wanida` | 302, 403, 403 |
@@ -324,3 +325,4 @@ The Sprint 3 Product DoD (`docs/sprints/sprint-3/definition-of-done.md`) applies
 | Version | Date | Change | Author |
 | --- | --- | --- | --- |
 | 0.1 | 2026-11-28 | Initial contract (F-11/01), from the F-11 spec and ADR-0002 | beambeambeam |
+| 0.2 | 2026-12-01 | Review of #123: submit takes no body, so files attach only on create and edit (§1.5, §1.8, §3, F11-AC-14, F11-TEST-16) | beambeambeam |

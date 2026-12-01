@@ -67,7 +67,7 @@ sequenceDiagram
   - `POST /receipt-files`, `POST /receipt-files/{id}/complete`, `DELETE /receipt-files/{id}` (unlinked only in this ticket), and `GET /receipt-files/{id}/content`.
   - The new Route Permission `receipt:create` for requester and reviewer.
   - Downloads follow Visible Claim, and an unlinked file only its uploader.
-- **Linking on New Claim:** `receiptFileIds` on line items of create and submit. Each ID must exist, belong to the actor, be `READY`, and be unused, with at most 5 per line item. Failures are field errors, and nothing is saved. Links are written in the claim's transaction. Claim detail line items return `receiptFiles`.
+- **Linking on New Claim:** `receiptFileIds` on line items of create (draft or submit). Each ID must exist, belong to the actor, be `READY`, and be unused, with at most 5 per line item. Failures are field errors, and nothing is saved. Links are written in the claim's transaction. Claim detail line items return `receiptFiles`.
 - **Web:**
   - A Receipt File picker per line-item row on New Claim: file button or drop zone, camera capture, XHR upload with progress, and cancel or remove.
   - Client-side type and size checks. Only `READY` IDs go into the body, and files survive a server rule error.
@@ -102,7 +102,7 @@ From the F-11 contract, the ACs assigned to F-11/02. The contract text is the fu
 - [ ] Create rejects a wrong type (415) or a size outside 1 B–10 MB (413) with a field message, and returns a presigned PUT with type and size signed and a 5-minute expiry.
 - [ ] Complete marks the file `READY` only when the stored size, type, and first bytes match. Otherwise it deletes the object and the row.
 - [ ] Object keys are `receipts/<uuidv7>`, with no user input.
-- [ ] Create and submit link `READY` Receipt Files per line item in one transaction. A wrong owner, an unknown, used, or not-`READY` ID, or more than 5 files gives a field error, and nothing is saved. A line item with no files is valid.
+- [ ] Create links `READY` Receipt Files per line item in one transaction. A wrong owner, an unknown, used, or not-`READY` ID, or more than 5 files gives a field error, and nothing is saved. A line item with no files is valid.
 - [ ] The uploader can delete an unlinked Receipt File.
 - [ ] The download answers 302 to an inline presigned GET with the stored type and original filename, following Visible Claim. Anyone else gets 403, and an unknown ID gets 404. The matrix covers requester, assigned reviewer, unrelated reviewer, and Finance Officer.
 - [ ] Web: the picker with progress, cancel, remove, and client checks. IDs go in the submit body, files survive a rule error, and Claim Detail lists and opens them.
