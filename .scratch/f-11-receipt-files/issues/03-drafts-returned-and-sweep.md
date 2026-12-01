@@ -27,7 +27,7 @@ flowchart LR
 
 ### In scope
 
-- `receiptFileIds` on line items of save-draft and update, with the same link rules as F-11/02. Submit and resubmit take no body and keep the attached files. Files dropped from a line item are unlinked and deleted.
+- `receiptFileIds` on line items of save-draft and update, with the same link rules as F-11/02. Submit and resubmit take no body and keep the attached files. Files dropped from a line item are unlinked on save, and the sweep deletes them. Edit Claim's Remove on a linked file only drops it from the form.
 - A Receipt File is editable only while it is unlinked or linked to a `DRAFT` or `RETURNED` claim. Delete or relink on any other claim is 409 BR-03.
 - Deleting a Draft deletes its Receipt File rows in the transaction, and their objects after commit. A failed object delete is left for the sweep.
 - Removing a Receipt File from a Returned claim writes no history entry of its own. Withdraw, Reject, and Approve keep Receipt Files.

@@ -64,7 +64,7 @@ sequenceDiagram
 - **Storage seam:** one narrow interface (presign put, presign get, head object, read the first bytes, delete, list, head bucket). It has one `aws-sdk-go-v2` adapter, with checksum calculation and validation set to `WhenRequired` and path-style only when an endpoint is set. Readiness also runs head bucket.
 - **Data:** the `receipt_files` table: key `receipts/<uuidv7>`, uploader, original filename, content type, size, state `UPLOADING`/`READY`, nullable line item, and created time.
 - **Endpoints and access:**
-  - `POST /receipt-files`, `POST /receipt-files/{id}/complete`, `DELETE /receipt-files/{id}` (unlinked only in this ticket), and `GET /receipt-files/{id}/content`.
+  - `POST /receipt-files`, `POST /receipt-files/{id}/complete`, `DELETE /receipt-files/{id}` (unlinked files only), and `GET /receipt-files/{id}/content`.
   - The new Route Permission `receipt:create` for requester and reviewer.
   - Downloads follow Visible Claim, and an unlinked file only its uploader.
 - **Linking on New Claim:** `receiptFileIds` on line items of create (draft or submit). Each ID must exist, belong to the actor, be `READY`, and be unused, with at most 5 per line item. Failures are field errors, and nothing is saved. Links are written in the claim's transaction. Claim detail line items return `receiptFiles`.

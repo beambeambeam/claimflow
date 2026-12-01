@@ -77,7 +77,7 @@ sequenceDiagram
 | `UPLOADING` | Row created, presigned `PUT` issued. The object may not exist yet. Cannot be attached. | `READY` on a passing complete; row and object deleted on a failing one; swept after 24 hours |
 | `READY` | The object exists with the declared size and type, and its first bytes match the type. | Attached to one line item, deleted by the uploader, or swept after 24 hours while unattached |
 
-A Receipt File is **editable** while it is unattached, or attached to a `DRAFT` or `RETURNED` claim. Only its uploader can complete, attach, detach, or delete it.
+A Receipt File is **editable** while it is unattached, or attached to a `DRAFT` or `RETURNED` claim. Only its uploader can complete, attach, detach, or delete it. Delete needs the file to be unattached. An attached file leaves its line item only through a claim edit, which checks the claim's `If-Match` (BR-13).
 
 ### 1.4 Fields
 
@@ -117,7 +117,7 @@ These run inside `Create` and `Edit` in the claim's transaction (NFR-06), after 
 | The line item ends with at most 5 files | "A line item can have at most 5 receipt files." |
 
 - An edit replaces the claim's line items, so the module moves each kept Receipt File to the new line-item row.
-- An edit that omits an attached ID detaches it. The detached file becomes unattached and is swept later. The web deletes a removed file itself, so this happens only when a client sends a partial body.
+- An edit that omits an attached ID detaches it. The detached file becomes unattached, and the sweep deletes it after 24 hours. This is how Edit Claim removes an attached file (§2.3).
 - Submit and resubmit (`POST /claims/{id}/submit`) take no body, as today. They submit the files the last save attached. Those files are `READY` and cannot change while attached, so submit re-checks nothing.
 - Attaching or detaching writes no history entry. Withdraw, reject, approve, and the final decisions keep the files.
 
@@ -135,7 +135,7 @@ These run inside `Create` and `Edit` in the claim's transaction (NFR-06), after 
 | --- | --- | --- |
 | `POST /receipt-files` | Route permission `receipt:create` (requester, reviewer) | 403 for `finance` |
 | `POST /receipt-files/{id}/complete` | Uploader | 403; 404 unknown |
-| `DELETE /receipt-files/{id}` | Uploader, and the file is editable (§1.3) | 403; 404 unknown; 409 `INVALID_TRANSITION` BR-03 when frozen |
+| `DELETE /receipt-files/{id}` | Uploader, and the file is unattached (§1.3) | 403; 404 unknown; 409 `CONFLICT` "Remove the file from the claim and save first." when attached |
 | `GET /receipt-files/{id}/content` | Attached: its claim is visible to the actor (SDS §5.2). Unattached: the uploader. | 403 with no data; 404 unknown |
 
 The download answers 302 rather than streaming the file, so the API never carries file bytes. The presigned `GET` expires after 5 minutes, sets `response-content-type` to the stored type, and sets `response-content-disposition` to `inline; filename="<filename>"` (RFC 6266 encoding for non-ASCII names). The bucket stays private with Block Public Access on, so a file is served from the bucket's origin, never the app's.
@@ -155,7 +155,8 @@ The API signs URLs for `S3_PUBLIC_ENDPOINT`, not `S3_ENDPOINT`: a signature cove
 | Create with an `UPLOADING` ID, another member's ID, an unknown ID, or an ID on another line item | 422 BR-18 on that line item, nothing saved |
 | Create with 5 files on one line item / 6 files | 201 / 422 BR-18 |
 | Create with no files | 201 |
-| Delete an attached file of a `SUBMITTED` claim | 409 `INVALID_TRANSITION` BR-03 |
+| Delete an attached file of a `DRAFT` or `SUBMITTED` claim | 409 `CONFLICT`, file unchanged |
+| Edit a `SUBMITTED` claim to drop a file | 409 `INVALID_TRANSITION` BR-03 |
 | Edit a `RETURNED` claim that removes one file and adds another | 200, history unchanged by the files |
 | Delete a Draft with 2 files | 204, both rows and objects gone |
 | `rev.somchai` opens a file of `req.anan`'s claim assigned to `rev.malee` | 403 |
@@ -209,7 +210,7 @@ The picker lives in `features/claims`.
 | --- | --- |
 | **Add receipt file** | A file button and drop zone with `accept="image/jpeg,image/png,image/webp,application/pdf"`. On a phone the camera is offered. Hidden once the line item has 5 files. |
 | Client checks | Before any request: a wrong type shows "File must be a JPEG, PNG, WebP, or PDF."; an empty or too-large file shows "File must be 10 MB or smaller and not empty."; a sixth file shows "A line item can have at most 5 receipt files." |
-| File row | The filename, its size (`2.4 MB`), and a progress bar while uploading. **Cancel** aborts a running upload. **Remove** deletes a finished file (`DELETE /receipt-files/{id}`). |
+| File row | The filename, its size (`2.4 MB`), and a progress bar while uploading. **Cancel** aborts a running upload. **Remove** deletes a file uploaded in this form (`DELETE /receipt-files/{id}`). On an attached file it only drops the file from the form (§2.3). |
 | Server error | A 413, 415, or 409 from create or complete shows its message under the file row, and the row offers **Remove**. |
 | Submit | Only `READY` IDs go into `receiptFileIds`. **Submit** and **Save draft** are disabled while any file is uploading. |
 | Rule error | After a 422, uploaded files stay on the form, and a BR-18 error shows under the line item's picker. |
@@ -225,7 +226,7 @@ The upload uses `XMLHttpRequest`, because `fetch` reports no upload progress. Ty
 
 ### 2.3 Edit Claim (F-11/03)
 
-The picker of §2.1 shows the line item's attached files as finished rows. **Remove** deletes the file at once, so a removed file never returns on reload. Adding files works as on New Claim.
+The picker of §2.1 shows the line item's attached files as finished rows. **Remove** on an attached file drops it from the form only. **Save changes** detaches it under the claim's `If-Match` (BR-13), and the sweep deletes it after 24 hours. Leaving without saving keeps the file attached. **Remove** on a file added in this edit deletes it at once. Adding files works as on New Claim.
 
 ## 3. API spec
 
@@ -268,7 +269,7 @@ Operation IDs `createReceiptFile`, `completeReceiptFile`, `deleteReceiptFile`, `
 | F11-AC-12 | FR-15, FR-16 | F-11/02 | On the seeded compose stack, a requester attaches a PNG and a PDF, submits, and the assigned reviewer opens both through the real presigned URLs and bucket CORS. |
 | F11-AC-13 | NFR-04 | F-11/02 | The `S3_*` and `AWS_*` variables are in `.env.schema` and `.env.example`, the two keys are `@sensitive`, and no real key is in Git. |
 | F11-AC-14 | FR-15, BR-08, BR-18, NFR-06 | F-11/03 | Save-draft and edit attach and detach Receipt Files with the §1.5 rules, on `DRAFT` and `RETURNED` claims. Kept files move to the new line-item rows. Submit and resubmit take no body and keep the attached files. |
-| F11-AC-15 | BR-03, BR-08, BR-18 | F-11/03 | Deleting or detaching a Receipt File of a `SUBMITTED`, `PENDING_FINANCE`, `APPROVED`, `REJECTED`, or `WITHDRAWN` claim gives 409 `INVALID_TRANSITION` BR-03, and nothing changes. |
+| F11-AC-15 | BR-03, BR-08, BR-13, BR-18 | F-11/03 | Detaching a Receipt File of a `SUBMITTED`, `PENDING_FINANCE`, `APPROVED`, `REJECTED`, or `WITHDRAWN` claim through an edit gives 409 `INVALID_TRANSITION` BR-03. Deleting any attached Receipt File gives 409 `CONFLICT`. Nothing changes. |
 | F11-AC-16 | BR-10 | F-11/03 | Deleting a Draft deletes its Receipt Files: the rows in the transaction and the objects after the commit. |
 | F11-AC-17 | NFR-02 | F-11/03 | A Draft's Receipt Files can be opened only by its requester. |
 | F11-AC-18 | BR-11, FR-07 | F-11/03 | Attaching or removing Receipt Files writes no history entry. Withdraw, reject, approve, and the final decisions keep the files. |
@@ -300,11 +301,11 @@ Go tests use the real `internal/storage` adapter against an in-process `gofakes3
 | F11-TEST-14 | F11-AC-09 | F-11/02 | Unit | `apps/api/internal/auth` | `roles` and the route inventory | `receipt:create` for `requester` and `reviewer` only; the four operations are in the inventory |
 | F11-TEST-15 | F11-AC-12 | F-11/02 | E2E | Seeded compose stack with RustFS | `apps/web/e2e/f11-receipt-files.spec.ts`: `req.anan` attaches a PNG and a PDF, submits; `rev.malee` opens both | Both upload with progress; both open in a new tab with the right type |
 | F11-TEST-16 | F11-AC-14 | F-11/03 | Integration | `req.anan`'s Draft and `RETURNED` claims with files | Save a draft with files; edit adding one and dropping one; submit; resubmit; each §1.5 failure on edit | Links follow the body, kept files on the new line-item rows; submit and resubmit keep them; 422 BR-18 and nothing saved on each failure |
-| F11-TEST-17 | F11-AC-15 | F-11/03 | Integration | One claim with a file in each frozen status | `DELETE` the file; `PUT` the claim without it | 409 `INVALID_TRANSITION` BR-03; file and links unchanged |
+| F11-TEST-17 | F11-AC-15 | F-11/03 | Integration | One claim with a file in each frozen status; a Draft with a file | `DELETE` each file; `PUT` each frozen claim without its file | `DELETE`: 409 `CONFLICT` on every claim; `PUT`: 409 `INVALID_TRANSITION` BR-03; files and links unchanged |
 | F11-TEST-18 | F11-AC-16 | F-11/03 | Integration | Draft with 2 files; then the object delete forced to fail | `DELETE /claims/{id}` | 204; rows and objects gone; on the forced failure, rows gone and the objects left for the sweep |
 | F11-TEST-19 | F11-AC-17 | F-11/03 | Integration | `req.anan`'s Draft with a file | Download as `req.anan`, `rev.malee`, `fin.wanida` | 302, 403, 403 |
 | F11-TEST-20 | F11-AC-18 | F-11/03 | Integration | `RETURNED` claim with files | Edit adding and removing files; withdraw; on other claims approve, reject, final approve | History has no entry for the edit's files; files kept on every decided claim |
-| F11-TEST-21 | F11-AC-19 | F-11/03 | Component | MSW Draft with 2 files | Render Edit Claim; remove one; add one; save | Two finished rows; `DELETE` sent at once; body has the kept and the new ID |
+| F11-TEST-21 | F11-AC-19 | F-11/03 | Component | MSW Draft with 2 files | Render Edit Claim; remove one; add one and remove it; add another; save | Two finished rows; no `DELETE` for the attached file; `DELETE` at once for the added-and-removed file; body has the kept and the last new ID |
 | F11-TEST-22 | F11-AC-20 | F-11/03 | Integration | Fixed clock; unattached files 25 h and 1 h old; an object with no row 25 h old and one 1 h old; an unattached `READY` row with no object; a `READY` row attached to a `SUBMITTED` claim with no object; an `UPLOADING` row 1 h old with no object | Run `sweep` twice | First run deletes the 25 h file, the 25 h object, and the unattached `READY` row, prints 1, 1, 1, and reports the attached row with its claim number; the attached row and the rest kept; second run prints 0, 0, 0 and reports the attached row again |
 | F11-TEST-23 | F11-AC-21 | F-11/04 | Manual | AWS account, `aws` cli | `DRY_RUN=1 deploy/aws-storage.sh`; run it twice; read the bucket's public access block, encryption, CORS, lifecycle, and the user's policy | Dry run changes nothing; second run reports no changes; each setting as §1.11 |
 | F11-TEST-24 | F11-AC-22 | F-11/04 | Manual | Deploy workflow | Read the Cloud Run service and migrate job env; run the repository secret scan | Keys come from Secret Manager; no key in Git |
@@ -326,4 +327,4 @@ The Sprint 3 Product DoD (`docs/sprints/sprint-3/definition-of-done.md`) applies
 | Version | Date | Change | Author |
 | --- | --- | --- | --- |
 | 0.1 | 2026-11-28 | Initial contract (F-11/01), from the F-11 spec and ADR-0002 | beambeambeam |
-| 0.2 | 2026-12-01 | Review of #123: submit takes no body, so files attach only on create and edit (§1.5, §1.8, §3, F11-AC-14, F11-TEST-16); the sweep deletes only unattached rows whose object is missing (§1.10, F11-AC-20, F11-TEST-22); the `size` bounds wording, and 422 for an empty file (§1.4, §1.8, §3, F11-AC-03, F11-TEST-03); field `contentType` on a content mismatch (§1.6) | beambeambeam |
+| 0.2 | 2026-12-01 | Review of #123: submit takes no body, so files attach only on create and edit (§1.5, §1.8, §3, F11-AC-14, F11-TEST-16); the sweep deletes only unattached rows whose object is missing (§1.10, F11-AC-20, F11-TEST-22); the `size` bounds wording, and 422 for an empty file (§1.4, §1.8, §3, F11-AC-03, F11-TEST-03); field `contentType` on a content mismatch (§1.6); `DELETE` only for unattached files, and Edit Claim detaches on save (§1.3, §1.5, §1.7, §1.8, §2.1, §2.3, F11-AC-15, F11-TEST-17, F11-TEST-21) | beambeambeam |

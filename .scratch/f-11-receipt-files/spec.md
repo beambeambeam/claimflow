@@ -63,7 +63,7 @@ The browser sends file bytes straight to an S3 bucket with short-lived presigned
 - Complete: the uploader asks the API to complete. The API runs head object to check that the stored size and type match the row. Then it reads the first bytes and sniffs the real type. On a match the row becomes `READY`. On a mismatch, or when the object is missing, the API deletes the object and row and returns 415 or 409.
 - Link: line items in the claim create and update bodies gain `receiptFileIds`. Submit takes no body and submits the files as saved. Links are written in the same transaction as the claim change (NFR-06). Each ID is checked: it exists, the actor uploaded it, it is `READY`, no other line item uses it, and its line item ends up with five or fewer. A failure is a field error on that line item, and nothing is saved.
 - Editable only while the claim is: unlinked, or linked to a `DRAFT` or `RETURNED` claim. Relinking or deleting a Receipt File on any other claim is 409 BR-03.
-- Delete: the uploader deletes an unlinked or editable Receipt File. The row is removed in the transaction, and the object is deleted after commit. When the object delete fails, the row is still gone and the sweep removes the object later.
+- Delete: the uploader deletes an unlinked Receipt File. A linked one gives 409 and leaves its line item only through a claim edit, which checks `If-Match`; the sweep deletes it later. The row is removed in the transaction, and the object is deleted after commit. When the object delete fails, the row is still gone and the sweep removes the object later.
 - Deleting a Draft deletes its Receipt Files the same way. Removing a Receipt File from a Returned claim writes no history entry of its own; the edit is the change.
 - Withdraw, Reject, and Approve keep Receipt Files.
 
@@ -77,7 +77,7 @@ The browser sends file bytes straight to an S3 bucket with short-lived presigned
 
 - `POST /receipt-files` `{filename, contentType, size}` → 201 `{id, uploadUrl, uploadHeaders, expiresAt}`. Needs `receipt:create`.
 - `POST /receipt-files/{id}/complete` → 200 `ReceiptFile {id, filename, contentType, size}`. Uploader only.
-- `DELETE /receipt-files/{id}` → 204. Uploader only, and only while editable.
+- `DELETE /receipt-files/{id}` → 204. Uploader only, and only while unlinked.
 - `GET /receipt-files/{id}/content` → 302 `Location` presigned GET.
 - Line item input gains `receiptFileIds: uuid[]` (max 5). Line item output gains `receiptFiles: ReceiptFile[]`.
 
@@ -88,7 +88,7 @@ The browser sends file bytes straight to an S3 bucket with short-lived presigned
 ### Web
 
 - Each line-item row on New Claim and Edit Claim has a Receipt File picker: a file button or drop zone with `accept` for the four types, and camera capture allowed. Each file shows progress, a remove or cancel button, and a field message.
-- The upload uses `XMLHttpRequest`, because `fetch` reports no upload progress. Remove aborts a running upload and deletes a finished one.
+- The upload uses `XMLHttpRequest`, because `fetch` reports no upload progress. Remove aborts a running upload and deletes a finished one added in this form. On a linked file it only drops the file from the form, and saving unlinks it.
 - Type and size are checked in the browser first, for fast feedback only. Only `READY` IDs go into the claim body. Uploaded files survive a server rule error.
 - Claim Detail lists Receipt Files per line item. Each one opens the download endpoint in a new tab.
 

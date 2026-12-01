@@ -448,8 +448,8 @@ sequenceDiagram
 | Create | The declared type must be JPEG, PNG, WebP, or PDF (415) and the size 1 byte to 10 MB (422 when empty, 413 when larger), with a field message (NFR-08). The API inserts an `UPLOADING` row and returns a presigned `PUT` for `receipts/<id>` with `Content-Type` and `Content-Length` signed and a 5-minute expiry. |
 | Complete | Uploader only. `HeadObject` must find the object with the declared size and type. The first 512 bytes must sniff as the declared type. On a match the row becomes `READY`. A missing object → 409 `CONFLICT`; a wrong size or type → 415. On either failure the API deletes the object and the row. |
 | Attach | `items[].receiptFileIds` in the claim create and edit bodies. Submit takes no body and submits the attached files as saved. Each ID must exist, belong to the actor, be `READY`, and not be attached to another line item. A line item ends with at most 5. A failure is a 422 field error `items[i].receiptFileIds` with rule BR-18, and nothing is saved. Links are written in the claim's transaction (NFR-06). Omitting an attached ID from an edit detaches it, and the sweep removes it later. |
-| Frozen | A Receipt File attached to a claim that is not `DRAFT` or `RETURNED` cannot be detached or deleted: 409 `INVALID_TRANSITION`, rule BR-03. |
-| Delete | Uploader only, and only while the file is unattached or its claim is `DRAFT` or `RETURNED`. The row is deleted in the transaction and the object after the commit. If the object delete fails, the row stays deleted and the sweep removes the object. |
+| Frozen | A Receipt File attached to a claim that is not `DRAFT` or `RETURNED` cannot be detached: the edit gives 409 `INVALID_TRANSITION`, rule BR-03. |
+| Delete | Uploader only, and only while the file is unattached; an attached file gives 409 `CONFLICT` and leaves its line item only through a claim edit (BR-13). The row is deleted in the transaction and the object after the commit. If the object delete fails, the row stays deleted and the sweep removes the object. |
 | Download | `GET /receipt-files/{id}/content` → 302 to a presigned `GET` with a 5-minute expiry, `response-content-type` set to the stored type, and `response-content-disposition` set to `inline` with the original filename. Visibility follows Section 5.2. |
 | Sweep | Deletes unattached Receipt Files older than 24 hours (row and object), objects under `receipts/` with no row, and unattached rows whose object is missing. It never deletes an attached row; it reports one whose object is missing. |
 
@@ -498,7 +498,7 @@ Errors use **RFC 9457 Problem Details** (`Content-Type: application/problem+json
 | 403 | `FORBIDDEN` | Wrong role for the route, not the owner, not the assigned reviewer, self-approval (BR-01, BR-02), no assigned reviewer (BR-15), or a cross-origin state change |
 | 404 | `NOT_FOUND` | Claim or Receipt File does not exist |
 | 409 | `INVALID_TRANSITION` | Action not allowed from the current status (BR-03, BR-10, BR-16), or return limit reached (BR-14). `errors[0].rule` names the rule. |
-| 409 | `CONFLICT` | The claim changed since the client loaded it, or a concurrent change won (BR-13). Also: a Receipt File is completed before its object is in the bucket (F-11). |
+| 409 | `CONFLICT` | The claim changed since the client loaded it, or a concurrent change won (BR-13). Also: a Receipt File is completed before its object is in the bucket, or an attached Receipt File is deleted (F-11). |
 | 413 | `FILE_TOO_LARGE` | A Receipt File is larger than 10 MB (BR-18). An empty one is a 422 `VALIDATION_FAILED`. |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | A Receipt File is not JPEG, PNG, WebP, or PDF, or its content does not match its type (BR-18) |
 | 422 | `VALIDATION_FAILED` | Business-rule validation failed (BR-04 to BR-07, BR-12, BR-18) |
@@ -530,7 +530,7 @@ The contract holds the exact shapes. All paths are under `/api/v1`.
 | GET | `/reports/summary?from=&to=` | Decision summary (Section 4.4) | `report:read` | 3 |
 | POST | `/receipt-files` | Start a Receipt File upload `{ filename, contentType, size }` → 201 `{ id, uploadUrl, uploadHeaders, expiresAt }` | `receipt:create` | 3 |
 | POST | `/receipt-files/{id}/complete` | Check the stored object and mark the Receipt File `READY` | session; uploader | 3 |
-| DELETE | `/receipt-files/{id}` | Delete an unattached or editable Receipt File | session; uploader | 3 |
+| DELETE | `/receipt-files/{id}` | Delete an unattached Receipt File | session; uploader | 3 |
 | GET | `/receipt-files/{id}/content` | 302 to a presigned download URL | session; policy | 3 |
 | GET | `/health` | Liveness, no auth, no DB: `{ status, version }` | none | 1 |
 | GET | `/ready` | Readiness, no auth: pings the database and runs `HeadBucket` (F-11); 503 if either fails | none | 1 |
@@ -642,7 +642,7 @@ The "not own" check uses `requester_id` directly, so self-approval is blocked ev
 | Final approve / reject (S3) | ✗ 403 | ✗ 403 | PENDING_FINANCE, not own | policy |
 | Decision summary (S3) | ✗ 403 | assigned claims | whole department | `report:read` + scope |
 | Start a Receipt File upload (F-11) | ✓ | ✓ | ✗ 403 | `receipt:create` |
-| Complete, attach, or delete a Receipt File (F-11) | uploader; claim `DRAFT`/`RETURNED` | uploader; claim `DRAFT`/`RETURNED` | ✗ 403 | claim module (3.4) |
+| Complete, attach, or detach a Receipt File; delete only while unattached (F-11) | uploader; claim `DRAFT`/`RETURNED` | uploader; claim `DRAFT`/`RETURNED` | ✗ 403 | claim module (3.4) |
 | Open a Receipt File (F-11) | uploader, or claim visible | uploader, or claim visible | claim visible | policy (5.2) |
 
 **Required access tests (Sprint 1, API integration level):**
@@ -710,7 +710,7 @@ TanStack Router file routes live in `apps/web/src/routes/`. Routes under `_auth`
 | Decisions | Reject/Return open a dialog with a required reason field. Approve asks for confirmation. The Return button shows "Returned 2 / 3" from `returnCount`; it is shown only when `return` is in `allowedActions`. |
 | Status badges | Draft (grey), Submitted (blue), Returned (amber), Pending finance (purple), Approved (green), Rejected (red), Withdrawn (grey, struck through). |
 | Money / dates | `฿1,250.00`; `31 Oct 2026` in Asia/Bangkok (AS-06). |
-| Receipt Files (F-11) | Picking a file starts its upload with `XMLHttpRequest`, because `fetch` reports no upload progress. Each file shows a progress bar, **Cancel** while it runs, and **Remove** once it is done. Type and size are checked in the browser first for quick feedback; the server checks again. Uploaded files stay on the form after a server rule error. On Claim Detail each file opens the download endpoint in a new tab. |
+| Receipt Files (F-11) | Picking a file starts its upload with `XMLHttpRequest`, because `fetch` reports no upload progress. Each file shows a progress bar, **Cancel** while it runs, and **Remove** once it is done. Remove on an attached file only drops it from the form; saving detaches it. Type and size are checked in the browser first for quick feedback; the server checks again. Uploaded files stay on the form after a server rule error. On Claim Detail each file opens the download endpoint in a new tab. |
 
 ## 8. Configuration and secrets
 
