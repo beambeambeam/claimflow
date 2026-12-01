@@ -42,4 +42,8 @@ export class FakeXhr {
     this.status = status;
     this.events.dispatchEvent(new Event("load"));
   }
+
+  fail() {
+    this.events.dispatchEvent(new Event("error"));
+  }
 }

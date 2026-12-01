@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
@@ -28,6 +34,9 @@ const bodies: ClaimInput[] = [];
 // The files whose complete answers 415, by filename.
 const mismatched = new Set<string>();
 
+// The files whose create answers 413 with no field errors, by filename.
+const tooLarge = new Set<string>();
+
 let claimAnswer: () => Response = () =>
   HttpResponse.json({ data: claim({ status: "SUBMITTED" }) }, { status: 201 });
 
@@ -38,6 +47,17 @@ const server = setupServer(
   http.post(`${apiUrl}/receipt-files`, async ({ request }) => {
     const parsed = zReceiptFileInput.parse(await request.json());
     const input = { ...parsed, size: Number(parsed.size) };
+
+    if (tooLarge.has(input.filename)) {
+      return HttpResponse.json(
+        {
+          ...problem(413, "FILE_TOO_LARGE", "req-413"),
+          title: "The file is larger than 10 MB.",
+        },
+        { status: 413 }
+      );
+    }
+
     created.push(input);
     const id = fileId(created.length);
 
@@ -103,6 +123,7 @@ afterEach(() => {
   deleted.length = 0;
   bodies.length = 0;
   mismatched.clear();
+  tooLarge.clear();
   claimAnswer = () =>
     HttpResponse.json(
       { data: claim({ status: "SUBMITTED" }) },
@@ -179,6 +200,17 @@ describe(
 
       await pick(user, fileOf("photo.gif", "image/gif", 2048));
       await screen.findByText("File must be a JPEG, PNG, WebP, or PDF.");
+
+      // Picking nothing clears the message.
+      fireEvent.change(
+        screen.getByLabelText("Add receipt file", { selector: "input" }),
+        { target: { files: [] } }
+      );
+      await waitFor(() => {
+        expect(
+          screen.queryByText("File must be a JPEG, PNG, WebP, or PDF.")
+        ).toBeNull();
+      });
 
       await pick(user, fileOf("empty.png", "image/png", 0));
       await screen.findByText("File must be 10 MB or smaller and not empty.");
@@ -266,6 +298,45 @@ describe(
         expect(deleted).toEqual([fileId(1), fileId(2)]);
       });
       expect(screen.queryByText("remove-me.png")).toBeNull();
+    });
+
+    it("shows why an upload failed on the line item it was picked on, and Remove deletes a refused upload's row", async () => {
+      const user = renderForm();
+      tooLarge.add("large.png");
+
+      await user.click(button("Add line item"));
+      await user.upload(
+        screen.getAllByLabelText<HTMLInputElement>("Add receipt file", {
+          selector: "input",
+        })[1],
+        [png("refused.png"), png("offline.png"), png("large.png")]
+      );
+      const refused = await sentUpload(0);
+      const offline = await sentUpload(1);
+
+      // A progress event with no total leaves the bar where it was.
+      refused.upload.dispatchEvent(new ProgressEvent("progress"));
+      refused.finish(403);
+      offline.fail();
+
+      await within(fileRow("refused.png")).findByText(
+        "The upload failed. Try again."
+      );
+      await within(fileRow("offline.png")).findByText(
+        "The upload failed. Try again."
+      );
+      await within(fileRow("large.png")).findByText(
+        "The file is larger than 10 MB."
+      );
+      expect(completed).toEqual([]);
+
+      await user.click(
+        within(fileRow("refused.png")).getByRole("button", { name: "Remove" })
+      );
+      await waitFor(() => {
+        expect(deleted).toEqual([refused.url.split("/").at(-1)]);
+      });
+      expect(screen.queryByText("refused.png")).toBeNull();
     });
 
     it("sends only READY ids, and keeps the files with the BR-18 message after a 422", async () => {
