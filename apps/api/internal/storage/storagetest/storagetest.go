@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/johannesboyne/gofakes3"
 	"github.com/johannesboyne/gofakes3/backend/s3mem"
@@ -21,11 +22,27 @@ type Server struct {
 	URL     string
 	backend *s3mem.Backend
 	http    *httptest.Server
+	clock   gofakes3.TimeSourceAdvancer
 }
 
-// New starts a Server. The caller closes it.
+// New starts a Server on the wall clock. The caller closes it.
 func New() *Server {
-	backend := s3mem.New()
+	return newAt(gofakes3.DefaultTimeSource())
+}
+
+// StartAt starts a Server whose objects are written at the fixed time at, until Advance moves it. It stops when the
+// test ends.
+func StartAt(t *testing.T, at time.Time) *Server {
+	t.Helper()
+
+	server := newAt(gofakes3.FixedTimeSource(at))
+	t.Cleanup(server.Close)
+
+	return server
+}
+
+func newAt(clock gofakes3.TimeSource) *Server {
+	backend := s3mem.New(s3mem.WithTimeSource(clock))
 	if err := backend.CreateBucket(Bucket); err != nil { // coverage-ignore
 		panic(err)
 	}
@@ -34,7 +51,14 @@ func New() *Server {
 	faker := gofakes3.New(backend, gofakes3.WithTimeSkewLimit(0))
 	server := httptest.NewServer(faker.Server())
 
-	return &Server{URL: server.URL, backend: backend, http: server}
+	advancer, _ := clock.(gofakes3.TimeSourceAdvancer)
+
+	return &Server{URL: server.URL, backend: backend, http: server, clock: advancer}
+}
+
+// Advance moves the clock of a Server from StartAt.
+func (s *Server) Advance(by time.Duration) {
+	s.clock.Advance(by)
 }
 
 // Start starts a Server that stops when the test ends.
