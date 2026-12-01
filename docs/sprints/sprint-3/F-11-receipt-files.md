@@ -87,7 +87,7 @@ A Receipt File is **editable** while it is unattached, or attached to a `DRAFT` 
 | --- | --- |
 | `filename` | Required, 1–255 characters after trimming. Shown in the UI and in the download's `Content-Disposition`. It is never part of the object key. |
 | `contentType` | One of `image/jpeg`, `image/png`, `image/webp`, `application/pdf`. Anything else → 415, field `contentType`, rule BR-18. |
-| `size` | Integer bytes, 1 to 10,485,760. 0 or larger → 413, field `size`, rule BR-18. |
+| `size` | Integer bytes, 1 to 10,485,760. 0, or more than 10,485,760 → 413, field `size`, rule BR-18. |
 
 `ReceiptUpload` (create response):
 
@@ -326,4 +326,4 @@ The Sprint 3 Product DoD (`docs/sprints/sprint-3/definition-of-done.md`) applies
 | Version | Date | Change | Author |
 | --- | --- | --- | --- |
 | 0.1 | 2026-11-28 | Initial contract (F-11/01), from the F-11 spec and ADR-0002 | beambeambeam |
-| 0.2 | 2026-12-01 | Review of #123: submit takes no body, so files attach only on create and edit (§1.5, §1.8, §3, F11-AC-14, F11-TEST-16); the sweep deletes only unattached rows whose object is missing (§1.10, F11-AC-20, F11-TEST-22) | beambeambeam |
+| 0.2 | 2026-12-01 | Review of #123: submit takes no body, so files attach only on create and edit (§1.5, §1.8, §3, F11-AC-14, F11-TEST-16); the sweep deletes only unattached rows whose object is missing (§1.10, F11-AC-20, F11-TEST-22); the `size` bounds wording (§1.4) | beambeambeam |
