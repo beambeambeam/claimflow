@@ -347,3 +347,14 @@ func getWhenReady(t *testing.T, url string) string {
 
 	return ""
 }
+
+// Presigned URLs are signed for the public endpoint, which the browser reaches, when it is set (F-11 §1.7).
+func TestStoreConfigUsesThePublicEndpoint(t *testing.T) {
+	cfg := testEnv(0)
+	public := "http://localhost:9000"
+	cfg.S3PublicEndpoint = &public
+
+	if got := storeConfig(cfg); got.Endpoint != *cfg.S3Endpoint || got.PublicEndpoint != public {
+		t.Fatalf("storeConfig() = %+v, want endpoint %s and public endpoint %s", got, *cfg.S3Endpoint, public)
+	}
+}

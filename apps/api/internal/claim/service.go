@@ -79,6 +79,9 @@ func (s Service) Create(ctx context.Context, actor Actor, in Input, submit bool)
 		if err := checkRules(in, now, submittedAt); err != nil {
 			return err
 		}
+		if err := checkReceiptFiles(ctx, queries, actor, uuid.Nil, in.Items); err != nil {
+			return err
+		}
 
 		id, err := insertClaim(ctx, queries, actor, member.ReviewerID, in, now, submit)
 		if err != nil { // coverage-ignore
@@ -515,11 +518,13 @@ func inputTotal(items []LineItemInput) money.Satang {
 	return total
 }
 
-// insertItems stores the line items in request order.
+// insertItems stores the line items in request order and attaches their Receipt Files, which checkReceiptFiles has
+// checked.
 func insertItems(ctx context.Context, queries *db.Queries, id uuid.UUID, items []LineItemInput) error {
 	for i, item := range items {
+		itemID := uuid.Must(uuid.NewV7())
 		err := queries.InsertLineItem(ctx, db.InsertLineItemParams{
-			ID:           uuid.Must(uuid.NewV7()),
+			ID:           itemID,
 			ClaimID:      id,
 			LineNo:       int16(i + 1), //nolint:gosec // BR-05 limits a claim to 20 items, and the table CHECK enforces it
 			Category:     item.Category,
@@ -530,6 +535,15 @@ func insertItems(ctx context.Context, queries *db.Queries, id uuid.UUID, items [
 		})
 		if err != nil { // coverage-ignore
 			return fmt.Errorf("insert line item %d: %w", i+1, err)
+		}
+
+		if len(item.ReceiptFileIDs) == 0 {
+			continue
+		}
+
+		err = queries.AttachReceiptFiles(ctx, db.AttachReceiptFilesParams{LineItemID: uuid.NullUUID{UUID: itemID, Valid: true}, Ids: item.ReceiptFileIDs})
+		if err != nil { // coverage-ignore
+			return fmt.Errorf("attach receipt files to line item %d: %w", i+1, err)
 		}
 	}
 	return nil
@@ -581,6 +595,11 @@ func load(ctx context.Context, queries *db.Queries, id uuid.UUID) (Claim, error)
 		return Claim{}, fmt.Errorf("list history: %w", err)
 	}
 
+	files, err := receiptFilesByLine(ctx, queries, id)
+	if err != nil { // coverage-ignore
+		return Claim{}, err
+	}
+
 	claim := Claim{
 		ID:               row.ID,
 		ClaimNo:          row.ClaimNo,
@@ -596,7 +615,7 @@ func load(ctx context.Context, queries *db.Queries, id uuid.UUID) (Claim, error)
 		DecidedAt:        optionalTime(row.DecidedAt),
 		CreatedAt:        row.CreatedAt.Time,
 		UpdatedAt:        row.UpdatedAt.Time,
-		Items:            lineItems(items),
+		Items:            lineItems(items, files),
 		History:          historyEntries(history),
 		AllowedActions:   []Action{},
 		ownerReviewerID:  row.OwnerReviewerID,
@@ -609,17 +628,18 @@ func load(ctx context.Context, queries *db.Queries, id uuid.UUID) (Claim, error)
 	return claim, nil
 }
 
-// lineItems maps the line item rows of a claim, in line order.
-func lineItems(rows []db.ListClaimLineItemsRow) []LineItem {
+// lineItems maps the line item rows of a claim, in line order, with the Receipt Files of each line.
+func lineItems(rows []db.ListClaimLineItemsRow, files map[int][]ReceiptFile) []LineItem {
 	items := make([]LineItem, 0, len(rows))
 	for _, row := range rows {
 		items = append(items, LineItem{
-			LineNo:      int(row.LineNo),
-			Category:    row.Category,
-			Description: row.Description,
-			ExpenseDate: row.ExpenseDate.Time,
-			Amount:      row.AmountSatang,
-			ReceiptRef:  row.ReceiptRef,
+			LineNo:       int(row.LineNo),
+			Category:     row.Category,
+			Description:  row.Description,
+			ExpenseDate:  row.ExpenseDate.Time,
+			Amount:       row.AmountSatang,
+			ReceiptRef:   row.ReceiptRef,
+			ReceiptFiles: append([]ReceiptFile{}, files[int(row.LineNo)]...),
 		})
 	}
 

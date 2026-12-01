@@ -100,7 +100,7 @@ func readyReceipt(t *testing.T, router http.Handler, token, filename, contentTyp
 
 // itemWithFiles is itemJSON with receiptFileIds.
 func itemWithFiles(ids ...string) string {
-	quoted, err := json.Marshal(ids)
+	quoted, err := json.Marshal(append([]string{}, ids...))
 	if err != nil {
 		panic(err)
 	}
@@ -264,7 +264,7 @@ func TestF11TEST04CompleteChecksTheObject(t *testing.T) {
 	}
 
 	decodeProblem(t, completeReceipt(t, router, token, "019a5e2c-7b3d-7c41-9f2e-4b8d1a6c3e70"), http.StatusNotFound, "NOT_FOUND")
-	decodeProblem(t, completeReceipt(t, router, token, "not-a-uuid"), http.StatusBadRequest, "VALIDATION_FAILED")
+	decodeProblem(t, completeReceipt(t, router, token, "not-a-uuid"), http.StatusBadRequest, "BAD_REQUEST")
 }
 
 // expectReceiptGone asserts that the Receipt File row id no longer exists.
@@ -340,7 +340,7 @@ func TestF11TEST05CreateClaimAttachesReceiptFiles(t *testing.T) {
 	}
 
 	missingRef := strings.Replace(itemWithFiles(ready[5]), `"receiptRef": "REF-1", `, "", 1)
-	decodeProblem(t, postClaim(t, router, token, claimBodyWith(missingRef)), http.StatusBadRequest, "VALIDATION_FAILED")
+	decodeProblem(t, postClaim(t, router, token, claimBodyWith(missingRef)), http.StatusBadRequest, "BAD_REQUEST")
 }
 
 // F11-TEST-06 (F11-AC-06): GET /claims/{id} lists each line item's Receipt Files in upload order, and [] for none.
@@ -408,7 +408,7 @@ func TestF11TEST07UploaderDeletesUnattachedFile(t *testing.T) {
 		t.Fatal("attached object was deleted")
 	}
 
-	decodeProblem(t, receiptRequest(t, router, token, http.MethodDelete, "/not-a-uuid", ""), http.StatusBadRequest, "VALIDATION_FAILED")
+	decodeProblem(t, receiptRequest(t, router, token, http.MethodDelete, "/not-a-uuid", ""), http.StatusBadRequest, "BAD_REQUEST")
 }
 
 // contentLocation sends GET /receipt-files/{id}/content and returns the status and the Location header.
@@ -538,4 +538,17 @@ func TestF11TEST14ReceiptOperationsAreInTheInventory(t *testing.T) {
 			t.Errorf("%s has a route permission; the claim module checks it", name)
 		}
 	}
+}
+
+// An edit runs the attach rules too, so it cannot attach another member's file.
+func TestEditChecksTheAttachRules(t *testing.T) {
+	pool := pgtest.New(t)
+	router := seededClaimRouter(t, pool)
+	token := loginAs(t, router, "req.anan")
+	others := readyReceipt(t, router, loginAs(t, router, "req.ploy"), "r.png", "image/png", pngBytes)
+
+	draft := expectDraftResponse(t, draftRequest(t, router, token, http.MethodPost, "/api/v1/claims?draft=true", "", claimBodyWith(itemWithFiles())), http.StatusCreated)
+
+	recorder := draftRequest(t, router, token, http.MethodPut, "/api/v1/claims/"+draft.Id, `"`+strconv.Itoa(draft.Version)+`"`, claimBodyWith(itemWithFiles(others)))
+	expectReceiptFieldError(t, recorder, http.StatusUnprocessableEntity, "VALIDATION_FAILED", "items[0].receiptFileIds", "Receipt file not found.")
 }

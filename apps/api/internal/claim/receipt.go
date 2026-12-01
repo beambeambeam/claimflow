@@ -3,10 +3,16 @@ package claim
 import (
 	"context"
 	"errors"
+	"fmt"
+	"mime"
+	"net/http"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
+	"github.com/beambeambeam/claimflow/apps/api/internal/db"
 	"github.com/beambeambeam/claimflow/apps/api/internal/storage"
 )
 
@@ -26,9 +32,16 @@ const (
 	MaxReceiptFileSize = 10 * 1024 * 1024
 	// MaxReceiptFiles is the most Receipt Files one line item holds.
 	MaxReceiptFiles = 5
+	// receiptURLExpiry is how long a presigned upload or download works.
+	receiptURLExpiry = 5 * time.Minute
+	// sniffLength is how many leading bytes the complete check reads, the most http.DetectContentType looks at.
+	sniffLength = 512
 	// ruleReceipt is the rule ID of every Receipt File field error.
 	ruleReceipt = "BR-18"
 )
+
+// receiptTypes are the four Receipt File types (BR-18).
+var receiptTypes = []string{"image/jpeg", "image/png", "image/webp", "application/pdf"}
 
 var (
 	// ErrReceiptNotFound means no Receipt File has the id.
@@ -43,8 +56,6 @@ var (
 	ErrContentMismatch = errors.New("claim: receipt file content does not match its type")
 	// ErrReceiptAttached means the Receipt File is on a line item, so only an edit of its claim can remove it.
 	ErrReceiptAttached = errors.New("claim: receipt file is attached")
-
-	errNotImplemented = errors.New("claim: not implemented")
 )
 
 // ReceiptFileInput is what the browser declares about a file before it uploads it.
@@ -70,27 +81,277 @@ type ReceiptFile struct {
 	Size        int64
 }
 
-// CreateReceiptFile records a new UPLOADING Receipt File for the actor and returns its presigned upload.
+// CreateReceiptFile records a new UPLOADING Receipt File for the actor and returns its presigned upload (F-11 §1.4).
+// A type outside the four is ErrUnsupportedType, an empty file a ValidationError on size, and a file over
+// MaxReceiptFileSize ErrFileTooLarge.
 func (s Service) CreateReceiptFile(ctx context.Context, actor Actor, in ReceiptFileInput) (ReceiptUpload, error) {
-	return ReceiptUpload{}, errNotImplemented
+	if !slices.Contains(receiptTypes, in.ContentType) {
+		return ReceiptUpload{}, ErrUnsupportedType
+	}
+	if in.Size < 1 {
+		return ReceiptUpload{}, ValidationError{Fields: []FieldError{{Field: "size", Rule: ruleReceipt, Message: "File is empty."}}}
+	}
+	if in.Size > MaxReceiptFileSize {
+		return ReceiptUpload{}, ErrFileTooLarge
+	}
+
+	now := s.now()
+	id := uuid.Must(uuid.NewV7())
+	key := receiptKey(id)
+
+	err := db.New(s.pool).InsertReceiptFile(ctx, db.InsertReceiptFileParams{
+		ID: id, ObjectKey: key, UploaderID: actor.ID, Filename: in.Filename, ContentType: in.ContentType,
+		SizeBytes: int32(in.Size), Now: timestamptz(now), //nolint:gosec // checked against MaxReceiptFileSize above
+	})
+	if err != nil { // coverage-ignore
+		return ReceiptUpload{}, fmt.Errorf("insert receipt file: %w", err)
+	}
+
+	url, err := s.store.PresignPut(ctx, key, in.ContentType, in.Size, receiptURLExpiry)
+	if err != nil { // coverage-ignore
+		return ReceiptUpload{}, fmt.Errorf("presign upload: %w", err)
+	}
+
+	return ReceiptUpload{ID: id, URL: url, ContentType: in.ContentType, ExpiresAt: now.Add(receiptURLExpiry)}, nil
 }
 
-// CompleteReceiptFile checks the uploaded object and marks the Receipt File READY.
+// CompleteReceiptFile checks the uploaded object and marks the Receipt File READY (F-11 §1.6). A missing object deletes
+// the row and is ErrUploadIncomplete. An object whose size, type, or first bytes do not match deletes the object and
+// the row and is ErrContentMismatch. A READY file is returned as it is.
 func (s Service) CompleteReceiptFile(ctx context.Context, actor Actor, id uuid.UUID) (ReceiptFile, error) {
-	return ReceiptFile{}, errNotImplemented
+	queries := db.New(s.pool)
+
+	row, err := ownReceiptFile(ctx, queries, actor, id)
+	if err != nil {
+		return ReceiptFile{}, err
+	}
+
+	file := ReceiptFile{ID: row.ID, Filename: row.Filename, ContentType: row.ContentType, Size: int64(row.SizeBytes)}
+	if row.State == db.ReceiptFileStateREADY {
+		return file, nil
+	}
+
+	matches, err := s.objectMatches(ctx, &row)
+	if errors.Is(err, storage.ErrNotFound) {
+		return ReceiptFile{}, errors.Join(ErrUploadIncomplete, deleteRow(ctx, queries, id))
+	}
+	if err != nil { // coverage-ignore
+		return ReceiptFile{}, err
+	}
+
+	if !matches {
+		if err := s.store.Delete(ctx, row.ObjectKey); err != nil { // coverage-ignore
+			return ReceiptFile{}, fmt.Errorf("delete mismatched object: %w", err)
+		}
+
+		return ReceiptFile{}, errors.Join(ErrContentMismatch, deleteRow(ctx, queries, id))
+	}
+
+	if err := queries.MarkReceiptFileReady(ctx, id); err != nil { // coverage-ignore
+		return ReceiptFile{}, fmt.Errorf("mark receipt file ready: %w", err)
+	}
+
+	return file, nil
 }
 
-// DeleteReceiptFile deletes an unattached Receipt File of the actor.
+// objectMatches reports whether the stored object has the declared size and type and its first bytes are of that
+// type. A missing object is storage.ErrNotFound.
+func (s Service) objectMatches(ctx context.Context, row *db.GetReceiptFileRow) (bool, error) {
+	object, err := s.store.Head(ctx, row.ObjectKey)
+	if err != nil {
+		return false, fmt.Errorf("head object: %w", err)
+	}
+
+	if object.Size != int64(row.SizeBytes) || object.ContentType != row.ContentType {
+		return false, nil
+	}
+
+	prefix, err := s.store.ReadPrefix(ctx, row.ObjectKey, sniffLength)
+	if err != nil { // coverage-ignore
+		return false, fmt.Errorf("read object: %w", err)
+	}
+
+	return matchesType(prefix, row.ContentType), nil
+}
+
+// DeleteReceiptFile deletes an unattached Receipt File of the actor: the row, then the object. An object that fails to
+// delete is left for the sweep (F-11 §1.8).
 func (s Service) DeleteReceiptFile(ctx context.Context, actor Actor, id uuid.UUID) error {
-	return errNotImplemented
+	queries := db.New(s.pool)
+
+	row, err := ownReceiptFile(ctx, queries, actor, id)
+	if err != nil {
+		return err
+	}
+	if row.LineItemID.Valid {
+		return ErrReceiptAttached
+	}
+
+	deleted, err := queries.DeleteUnattachedReceiptFile(ctx, id)
+	if err != nil { // coverage-ignore
+		return fmt.Errorf("delete receipt file: %w", err)
+	}
+	if deleted == 0 { // coverage-ignore
+		// A claim save attached the file after it was read.
+		return ErrReceiptAttached
+	}
+
+	_ = s.store.Delete(ctx, row.ObjectKey) //nolint:errcheck // the sweep deletes an object left behind
+
+	return nil
 }
 
-// ReceiptFileURL returns a presigned download of a Receipt File the actor may see.
+// ReceiptFileURL returns a 5-minute presigned download of a Receipt File the actor may see (F-11 §1.7): an attached
+// file when its claim is visible to the actor, an unattached one to its uploader only.
 func (s Service) ReceiptFileURL(ctx context.Context, actor Actor, id uuid.UUID) (string, error) {
-	return "", errNotImplemented
+	queries := db.New(s.pool)
+
+	row, err := findReceiptFile(ctx, queries, id)
+	if err != nil {
+		return "", err
+	}
+
+	if !row.ClaimID.Valid && row.UploaderID != actor.ID {
+		return "", ErrForbidden
+	}
+
+	if row.ClaimID.Valid {
+		claim, err := findClaim(ctx, queries, row.ClaimID.UUID)
+		if err != nil { // coverage-ignore
+			return "", err
+		}
+		if !isVisible(actor, claimSubject(&claim)) {
+			return "", ErrForbidden
+		}
+	}
+
+	disposition := mime.FormatMediaType("inline", map[string]string{"filename": row.Filename})
+
+	url, err := s.store.PresignGet(ctx, row.ObjectKey, row.ContentType, disposition, receiptURLExpiry)
+	if err != nil { // coverage-ignore
+		return "", fmt.Errorf("presign download: %w", err)
+	}
+
+	return url, nil
 }
 
-// matchesType reports whether the leading bytes of a file are of contentType.
+// checkReceiptFiles applies the attach rules of F-11 §1.5 to every line item, inside the claim's transaction. It locks
+// the files, so a concurrent save cannot attach one twice. claimID is the claim being edited, whose own files may stay
+// attached; uuid.Nil on create. Each line item reports its first broken rule.
+func checkReceiptFiles(ctx context.Context, queries *db.Queries, actor Actor, claimID uuid.UUID, items []LineItemInput) error {
+	var ids []uuid.UUID
+	for _, item := range items {
+		ids = append(ids, item.ReceiptFileIDs...)
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+
+	rows, err := queries.LockReceiptFiles(ctx, ids)
+	if err != nil { // coverage-ignore
+		return fmt.Errorf("lock receipt files: %w", err)
+	}
+
+	files := make(map[uuid.UUID]db.LockReceiptFilesRow, len(rows))
+	for _, row := range rows {
+		files[row.ID] = row
+	}
+
+	var fields []FieldError
+	seen := make(map[uuid.UUID]bool, len(ids))
+	for i, item := range items {
+		if message := attachMessage(actor, claimID, item.ReceiptFileIDs, files, seen); message != "" {
+			fields = append(fields, FieldError{Field: fmt.Sprintf("items[%d].receiptFileIds", i), Rule: ruleReceipt, Message: message})
+		}
+	}
+	if len(fields) > 0 {
+		return ValidationError{Fields: fields}
+	}
+
+	return nil
+}
+
+// attachMessage returns the message of the first attach rule that the line item's files break, or "".
+func attachMessage(actor Actor, claimID uuid.UUID, ids []uuid.UUID, files map[uuid.UUID]db.LockReceiptFilesRow, seen map[uuid.UUID]bool) string {
+	for _, id := range ids {
+		file, ok := files[id]
+		switch {
+		case !ok || file.UploaderID != actor.ID:
+			return "Receipt file not found."
+		case file.State != db.ReceiptFileStateREADY:
+			return "Receipt file has not finished uploading."
+		case seen[id] || (file.ClaimID.Valid && file.ClaimID.UUID != claimID):
+			return "Receipt file is already attached to another line item."
+		}
+
+		seen[id] = true
+	}
+
+	if len(ids) > MaxReceiptFiles {
+		return "A line item can have at most 5 receipt files."
+	}
+
+	return ""
+}
+
+// receiptFilesByLine reads the Receipt Files of a claim, keyed by line number.
+func receiptFilesByLine(ctx context.Context, queries *db.Queries, claimID uuid.UUID) (map[int][]ReceiptFile, error) {
+	rows, err := queries.ListClaimReceiptFiles(ctx, claimID)
+	if err != nil { // coverage-ignore
+		return nil, fmt.Errorf("list receipt files: %w", err)
+	}
+
+	byLine := make(map[int][]ReceiptFile)
+	for _, row := range rows {
+		line := int(row.LineNo)
+		byLine[line] = append(byLine[line], ReceiptFile{ID: row.ID, Filename: row.Filename, ContentType: row.ContentType, Size: int64(row.SizeBytes)})
+	}
+
+	return byLine, nil
+}
+
+// findReceiptFile reads a Receipt File, or ErrReceiptNotFound.
+func findReceiptFile(ctx context.Context, queries *db.Queries, id uuid.UUID) (db.GetReceiptFileRow, error) {
+	row, err := queries.GetReceiptFile(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return db.GetReceiptFileRow{}, ErrReceiptNotFound
+	}
+	if err != nil { // coverage-ignore
+		return db.GetReceiptFileRow{}, fmt.Errorf("get receipt file: %w", err)
+	}
+
+	return row, nil
+}
+
+// ownReceiptFile reads a Receipt File that the actor uploaded. Another member's file is ErrForbidden.
+func ownReceiptFile(ctx context.Context, queries *db.Queries, actor Actor, id uuid.UUID) (db.GetReceiptFileRow, error) {
+	row, err := findReceiptFile(ctx, queries, id)
+	if err != nil {
+		return db.GetReceiptFileRow{}, err
+	}
+	if row.UploaderID != actor.ID {
+		return db.GetReceiptFileRow{}, ErrForbidden
+	}
+
+	return row, nil
+}
+
+// deleteRow deletes a Receipt File row after a failed complete.
+func deleteRow(ctx context.Context, queries *db.Queries, id uuid.UUID) error {
+	if err := queries.DeleteReceiptFile(ctx, id); err != nil { // coverage-ignore
+		return fmt.Errorf("delete receipt file: %w", err)
+	}
+
+	return nil
+}
+
+// receiptKey is the object key of a Receipt File. It never holds the filename.
+func receiptKey(id uuid.UUID) string {
+	return "receipts/" + id.String()
+}
+
+// matchesType reports whether the leading bytes of a file sniff as contentType. http.DetectContentType knows the
+// signatures of the four types, and PDF needs the %PDF- prefix.
 func matchesType(prefix []byte, contentType string) bool {
-	return false
+	return http.DetectContentType(prefix) == contentType
 }

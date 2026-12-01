@@ -25,6 +25,9 @@ func (s Service) Edit(ctx context.Context, actor Actor, id uuid.UUID, version in
 		if err := checkRules(in, time.Time{}, time.Time{}); err != nil {
 			return err
 		}
+		if err := checkReceiptFiles(ctx, queries, actor, id, in.Items); err != nil {
+			return err
+		}
 
 		if current != version {
 			return ErrConflict
