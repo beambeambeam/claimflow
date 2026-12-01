@@ -17,12 +17,17 @@ import { Money } from "#/components/money";
 import { StatusBadge, statusLabels } from "#/components/status-badge";
 import { TextSkeleton } from "#/components/text-skeleton";
 import { actionLabels } from "#/features/claims/labels";
+import {
+  formatFileSize,
+  receiptContentHref,
+} from "#/features/claims/receipt-files";
 import { getClaimOptions } from "#/lib/api/@tanstack/react-query.gen";
 import type {
   Claim,
   FieldError,
   HistoryEntry,
   LineItem,
+  ReceiptFile,
 } from "#/lib/api/types.gen";
 import { returnsUsedLabel } from "#/lib/contract";
 import { formatDate } from "#/lib/format";
@@ -51,6 +56,39 @@ const itemColumns: TableColumn<LineItem>[] = [
     renderCell: (item) => <Money value={item.amount} />,
   },
   { key: "receiptRef", header: "Receipt ref" },
+];
+
+const fileKind = (file: ReceiptFile) =>
+  file.contentType === "application/pdf" ? "PDF" : "Image";
+
+// A line item's Receipt Files (F-11 §2.2). Each opens the download endpoint in a new tab, which redirects to the bucket.
+const ReceiptFiles = ({ files }: { files: ReceiptFile[] }) =>
+  files.length === 0 ? null : (
+    <VStack aria-label="Receipt files" gap={1}>
+      {files.map((file) => (
+        <HStack gap={2} key={file.id}>
+          <Link
+            href={receiptContentHref(file.id)}
+            rel="noopener"
+            target="_blank"
+          >
+            {file.filename}
+          </Link>
+          <Text type="body" color="secondary">
+            {`${fileKind(file)}, ${formatFileSize(file.size)}`}
+          </Text>
+        </HStack>
+      ))}
+    </VStack>
+  );
+
+const lineItemColumns: TableColumn<LineItem>[] = [
+  ...itemColumns,
+  {
+    key: "receiptFiles",
+    header: "Receipt files",
+    renderCell: (item) => <ReceiptFiles files={item.receiptFiles} />,
+  },
 ];
 
 const skeletonRows = Array.from({ length: 3 }, (_, index) => ({ id: index }));
@@ -223,7 +261,7 @@ const ClaimView = ({
         {submitErrors.length > 0 ? (
           <SubmissionErrors claim={claim} fields={submitErrors} />
         ) : null}
-        <Table columns={itemColumns} data={claim.items} idKey="lineNo" />
+        <Table columns={lineItemColumns} data={claim.items} idKey="lineNo" />
       </Section>
 
       <Section title="History">

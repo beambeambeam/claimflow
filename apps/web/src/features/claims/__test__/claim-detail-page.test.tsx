@@ -85,6 +85,7 @@ describe("Claim Detail", () => {
       "Expense date",
       "Amount",
       "Receipt ref",
+      "Receipt files",
     ]);
     const [, first, second] = within(items).getAllByRole("row");
     expect(
@@ -98,6 +99,7 @@ describe("Claim Detail", () => {
       "3 Nov 2026",
       "฿250.00",
       "SRT-1",
+      "",
     ]);
     expect(
       within(second)
@@ -110,6 +112,7 @@ describe("Claim Detail", () => {
       "4 Nov 2026",
       "฿1,000.00",
       "SRT-2",
+      "",
     ]);
 
     // History, oldest first
@@ -205,5 +208,62 @@ describe("Claim Detail", () => {
     screen.getByRole("button", { name: "Try again" });
     expect(screen.queryByText(/Request ID/u)).toBeNull();
     expectNoClaimData();
+  }, 20_000);
+});
+
+describe("F11-TEST-11 (F11-AC-11): Receipt Files on Claim Detail", () => {
+  it("lists line 1's files with sizes and links that open the content endpoint in a new tab, and nothing under line 2", async () => {
+    const base = claim();
+    const [first, second] = base.items;
+    claimResponse = () =>
+      HttpResponse.json({
+        data: claim({
+          items: [
+            {
+              ...first,
+              receiptFiles: [
+                {
+                  id: "0192f1c4-0000-7000-8000-000000000001",
+                  filename: "train-ticket.png",
+                  contentType: "image/png",
+                  size: 2_516_582,
+                },
+                {
+                  id: "0192f1c4-0000-7000-8000-000000000002",
+                  filename: "invoice.pdf",
+                  contentType: "application/pdf",
+                  size: 512,
+                },
+              ],
+            },
+            second,
+          ],
+        }),
+      });
+    renderAt(`/claims/${claimId}`);
+
+    await screen.findByRole("heading", { name: "CLM-2026-000123" }, slow);
+    const items = screen.getByRole("region", { name: "Line items" });
+    const [, firstRow, secondRow] = within(items).getAllByRole("row");
+
+    const ticket = within(firstRow).getByRole("link", {
+      name: "train-ticket.png",
+    });
+
+    expect(ticket.getAttribute("href")).toBe(
+      "/api/v1/receipt-files/0192f1c4-0000-7000-8000-000000000001/content"
+    );
+    expect(ticket.getAttribute("target")).toBe("_blank");
+    expect(ticket.getAttribute("rel")).toContain("noopener");
+    within(firstRow).getByText("Image, 2.4 MB");
+
+    const invoice = within(firstRow).getByRole("link", { name: "invoice.pdf" });
+    expect(invoice.getAttribute("href")).toBe(
+      "/api/v1/receipt-files/0192f1c4-0000-7000-8000-000000000002/content"
+    );
+    expect(invoice.getAttribute("target")).toBe("_blank");
+    within(firstRow).getByText("PDF, 512 B");
+
+    expect(within(secondRow).queryByRole("link")).toBeNull();
   }, 20_000);
 });

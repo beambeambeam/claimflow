@@ -58,6 +58,10 @@ export type LineItemInput = {
   expenseDate: string;
   amount: Money;
   receiptRef: string;
+  /**
+   * The `READY` Receipt Files of the session user to attach to this line item. The claim module checks the count and each id (422, BR-18). Omitted means none.
+   */
+  receiptFileIds?: Array<string>;
 };
 
 /**
@@ -82,6 +86,54 @@ export type LineItem = {
   expenseDate: string;
   amount: Money;
   receiptRef: string;
+  /**
+   * The line item's Receipt Files in upload order.
+   */
+  receiptFiles: Array<ReceiptFile>;
+};
+
+/**
+ * A type the bucket accepts (BR-18).
+ */
+export type ReceiptFileContentType = 'image/jpeg' | 'image/png' | 'image/webp' | 'application/pdf';
+
+/**
+ * The module checks `contentType` and `size` (BR-18), so a wrong type is a 415 and a wrong size a 413 or 422 rather than a 400.
+ */
+export type ReceiptFileInput = {
+  filename: string;
+  contentType: string;
+  size: number;
+};
+
+export type ReceiptUpload = {
+  id: string;
+  /**
+   * A presigned `PUT` for the object `receipts/<id>`.
+   */
+  uploadUrl: string;
+  /**
+   * The headers the `PUT` must send. The browser adds `Content-Length` itself.
+   */
+  uploadHeaders: {
+    'Content-Type': string;
+  };
+  expiresAt: string;
+};
+
+export type ReceiptUploadEnvelope = {
+  data: ReceiptUpload;
+};
+
+export type ReceiptFile = {
+  id: string;
+  filename: string;
+  contentType: ReceiptFileContentType;
+  size: number;
+};
+
+export type ReceiptFileEnvelope = {
+  data: ReceiptFile;
 };
 
 export type HistoryEntry = {
@@ -206,7 +258,7 @@ export type ApprovedTotal = {
 /**
  * A stable error code for the client (SDS §4.2).
  */
-export type ProblemCode = 'BAD_REQUEST' | 'UNAUTHENTICATED' | 'FORBIDDEN' | 'NOT_FOUND' | 'INVALID_TRANSITION' | 'CONFLICT' | 'VALIDATION_FAILED' | 'PRECONDITION_REQUIRED' | 'INTERNAL' | 'UNAVAILABLE';
+export type ProblemCode = 'BAD_REQUEST' | 'UNAUTHENTICATED' | 'FORBIDDEN' | 'NOT_FOUND' | 'INVALID_TRANSITION' | 'CONFLICT' | 'VALIDATION_FAILED' | 'PRECONDITION_REQUIRED' | 'INTERNAL' | 'UNAVAILABLE' | 'FILE_TOO_LARGE' | 'UNSUPPORTED_MEDIA_TYPE';
 
 export type FieldError = {
   field: string;
@@ -240,6 +292,11 @@ export type Problem = {
  * The claim id, a UUID.
  */
 export type ClaimId = string;
+
+/**
+ * The Receipt File id, a UUID.
+ */
+export type ReceiptFileId = string;
 
 /**
  * The claim's `version` in quotes, such as `"3"`, from the `ETag` of the last read. It is optional here so that the validator never rejects a request without it; the handler answers 428 when it is missing and 400 when it is not a quoted version number. Every operation that changes a claim needs it (F-04 §3).
@@ -293,7 +350,7 @@ export type GetReadyError = GetReadyErrors[keyof GetReadyErrors];
 
 export type GetReadyResponses = {
   /**
-   * The API can reach the database.
+   * The API can reach the database and the receipt bucket.
    */
   200: Ready;
 };
@@ -1174,3 +1231,202 @@ export type GetDecisionSummaryResponses = {
 };
 
 export type GetDecisionSummaryResponse = GetDecisionSummaryResponses[keyof GetDecisionSummaryResponses];
+
+export type CreateReceiptFileData = {
+  body: ReceiptFileInput;
+  path?: never;
+  query?: never;
+  url: '/receipt-files';
+};
+
+export type CreateReceiptFileErrors = {
+  /**
+   * An RFC 9457 problem.
+   */
+  400: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  401: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  403: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  413: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  415: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  422: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  default: Problem;
+};
+
+export type CreateReceiptFileError = CreateReceiptFileErrors[keyof CreateReceiptFileErrors];
+
+export type CreateReceiptFileResponses = {
+  /**
+   * The Receipt File is `UPLOADING`; the browser sends its bytes to `uploadUrl`.
+   */
+  201: ReceiptUploadEnvelope;
+};
+
+export type CreateReceiptFileResponse = CreateReceiptFileResponses[keyof CreateReceiptFileResponses];
+
+export type DeleteReceiptFileData = {
+  body?: never;
+  path: {
+    /**
+     * The Receipt File id, a UUID.
+     */
+    id: string;
+  };
+  query?: never;
+  url: '/receipt-files/{id}';
+};
+
+export type DeleteReceiptFileErrors = {
+  /**
+   * An RFC 9457 problem.
+   */
+  400: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  401: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  403: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  404: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  409: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  default: Problem;
+};
+
+export type DeleteReceiptFileError = DeleteReceiptFileErrors[keyof DeleteReceiptFileErrors];
+
+export type DeleteReceiptFileResponses = {
+  /**
+   * The Receipt File and its object were deleted.
+   */
+  204: void;
+};
+
+export type DeleteReceiptFileResponse = DeleteReceiptFileResponses[keyof DeleteReceiptFileResponses];
+
+export type CompleteReceiptFileData = {
+  body?: never;
+  path: {
+    /**
+     * The Receipt File id, a UUID.
+     */
+    id: string;
+  };
+  query?: never;
+  url: '/receipt-files/{id}/complete';
+};
+
+export type CompleteReceiptFileErrors = {
+  /**
+   * An RFC 9457 problem.
+   */
+  400: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  401: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  403: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  404: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  409: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  415: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  default: Problem;
+};
+
+export type CompleteReceiptFileError = CompleteReceiptFileErrors[keyof CompleteReceiptFileErrors];
+
+export type CompleteReceiptFileResponses = {
+  /**
+   * The Receipt File is `READY`.
+   */
+  200: ReceiptFileEnvelope;
+};
+
+export type CompleteReceiptFileResponse = CompleteReceiptFileResponses[keyof CompleteReceiptFileResponses];
+
+export type GetReceiptFileContentData = {
+  body?: never;
+  path: {
+    /**
+     * The Receipt File id, a UUID.
+     */
+    id: string;
+  };
+  query?: never;
+  url: '/receipt-files/{id}/content';
+};
+
+export type GetReceiptFileContentErrors = {
+  /**
+   * An RFC 9457 problem.
+   */
+  400: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  401: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  403: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  404: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  default: Problem;
+};
+
+export type GetReceiptFileContentError = GetReceiptFileContentErrors[keyof GetReceiptFileContentErrors];
+
+export type GetReceiptFileContentResponses = {
+  /**
+   * An RFC 9457 problem.
+   */
+  default: Problem;
+};
+
+export type GetReceiptFileContentResponse = GetReceiptFileContentResponses[keyof GetReceiptFileContentResponses];

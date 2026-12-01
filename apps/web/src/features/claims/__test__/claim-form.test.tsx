@@ -234,6 +234,7 @@ describe("F02-TEST-19 (F02-AC-13): New Claim form", { timeout: 30_000 }, () => {
             expenseDate: "2026-11-03",
             amount: "250.00",
             receiptRef: "SRT-1",
+            receiptFileIds: [],
           },
         ],
       },

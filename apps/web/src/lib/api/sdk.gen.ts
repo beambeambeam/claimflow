@@ -4,8 +4,8 @@ import * as z from 'zod';
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { ApproveClaimData, ApproveClaimErrors, ApproveClaimResponses, CreateClaimData, CreateClaimErrors, CreateClaimResponses, DeleteClaimData, DeleteClaimErrors, DeleteClaimResponses, FinalApproveClaimData, FinalApproveClaimErrors, FinalApproveClaimResponses, FinalRejectClaimData, FinalRejectClaimErrors, FinalRejectClaimResponses, GetClaimData, GetClaimErrors, GetClaimResponses, GetDecisionSummaryData, GetDecisionSummaryErrors, GetDecisionSummaryResponses, GetHealthData, GetHealthErrors, GetHealthResponses, GetMeData, GetMeErrors, GetMeResponses, GetReadyData, GetReadyErrors, GetReadyResponses, ListClaimsData, ListClaimsErrors, ListClaimsResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, RejectClaimData, RejectClaimErrors, RejectClaimResponses, ReturnClaimData, ReturnClaimErrors, ReturnClaimResponses, SubmitClaimData, SubmitClaimErrors, SubmitClaimResponses, UpdateClaimData, UpdateClaimErrors, UpdateClaimResponses, WithdrawClaimData, WithdrawClaimErrors, WithdrawClaimResponses } from './types.gen';
-import { zApproveClaimBody, zApproveClaimHeaders, zApproveClaimPath, zApproveClaimResponse, zCreateClaimBody, zCreateClaimQuery, zCreateClaimResponse, zDeleteClaimHeaders, zDeleteClaimPath, zDeleteClaimResponse, zFinalApproveClaimBody, zFinalApproveClaimHeaders, zFinalApproveClaimPath, zFinalApproveClaimResponse, zFinalRejectClaimBody, zFinalRejectClaimHeaders, zFinalRejectClaimPath, zFinalRejectClaimResponse, zGetClaimPath, zGetClaimResponse, zGetDecisionSummaryQuery, zGetDecisionSummaryResponse, zGetHealthResponse, zGetMeResponse, zGetReadyResponse, zListClaimsQuery, zListClaimsResponse, zLoginBody, zLoginResponse, zLogoutResponse, zRejectClaimBody, zRejectClaimHeaders, zRejectClaimPath, zRejectClaimResponse, zReturnClaimBody, zReturnClaimHeaders, zReturnClaimPath, zReturnClaimResponse, zSubmitClaimHeaders, zSubmitClaimPath, zSubmitClaimResponse, zUpdateClaimBody, zUpdateClaimHeaders, zUpdateClaimPath, zUpdateClaimResponse, zWithdrawClaimBody, zWithdrawClaimHeaders, zWithdrawClaimPath, zWithdrawClaimResponse } from './zod.gen';
+import type { ApproveClaimData, ApproveClaimErrors, ApproveClaimResponses, CompleteReceiptFileData, CompleteReceiptFileErrors, CompleteReceiptFileResponses, CreateClaimData, CreateClaimErrors, CreateClaimResponses, CreateReceiptFileData, CreateReceiptFileErrors, CreateReceiptFileResponses, DeleteClaimData, DeleteClaimErrors, DeleteClaimResponses, DeleteReceiptFileData, DeleteReceiptFileErrors, DeleteReceiptFileResponses, FinalApproveClaimData, FinalApproveClaimErrors, FinalApproveClaimResponses, FinalRejectClaimData, FinalRejectClaimErrors, FinalRejectClaimResponses, GetClaimData, GetClaimErrors, GetClaimResponses, GetDecisionSummaryData, GetDecisionSummaryErrors, GetDecisionSummaryResponses, GetHealthData, GetHealthErrors, GetHealthResponses, GetMeData, GetMeErrors, GetMeResponses, GetReadyData, GetReadyErrors, GetReadyResponses, GetReceiptFileContentData, GetReceiptFileContentErrors, GetReceiptFileContentResponses, ListClaimsData, ListClaimsErrors, ListClaimsResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, RejectClaimData, RejectClaimErrors, RejectClaimResponses, ReturnClaimData, ReturnClaimErrors, ReturnClaimResponses, SubmitClaimData, SubmitClaimErrors, SubmitClaimResponses, UpdateClaimData, UpdateClaimErrors, UpdateClaimResponses, WithdrawClaimData, WithdrawClaimErrors, WithdrawClaimResponses } from './types.gen';
+import { zApproveClaimBody, zApproveClaimHeaders, zApproveClaimPath, zApproveClaimResponse, zCompleteReceiptFilePath, zCompleteReceiptFileResponse, zCreateClaimBody, zCreateClaimQuery, zCreateClaimResponse, zCreateReceiptFileBody, zCreateReceiptFileResponse, zDeleteClaimHeaders, zDeleteClaimPath, zDeleteClaimResponse, zDeleteReceiptFilePath, zDeleteReceiptFileResponse, zFinalApproveClaimBody, zFinalApproveClaimHeaders, zFinalApproveClaimPath, zFinalApproveClaimResponse, zFinalRejectClaimBody, zFinalRejectClaimHeaders, zFinalRejectClaimPath, zFinalRejectClaimResponse, zGetClaimPath, zGetClaimResponse, zGetDecisionSummaryQuery, zGetDecisionSummaryResponse, zGetHealthResponse, zGetMeResponse, zGetReadyResponse, zGetReceiptFileContentPath, zGetReceiptFileContentResponse, zListClaimsQuery, zListClaimsResponse, zLoginBody, zLoginResponse, zLogoutResponse, zRejectClaimBody, zRejectClaimHeaders, zRejectClaimPath, zRejectClaimResponse, zReturnClaimBody, zReturnClaimHeaders, zReturnClaimPath, zReturnClaimResponse, zSubmitClaimHeaders, zSubmitClaimPath, zSubmitClaimResponse, zUpdateClaimBody, zUpdateClaimHeaders, zUpdateClaimPath, zUpdateClaimResponse, zWithdrawClaimBody, zWithdrawClaimHeaders, zWithdrawClaimPath, zWithdrawClaimResponse } from './zod.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
   /**
@@ -36,7 +36,7 @@ export const getHealth = <ThrowOnError extends boolean = false>(options?: Option
 });
 
 /**
- * Readiness. Returns 503 when the database is unreachable.
+ * Readiness. Returns 503 when the database or the receipt bucket is unreachable.
  */
 export const getReady = <ThrowOnError extends boolean = false>(options?: Options<GetReadyData, ThrowOnError>): RequestResult<GetReadyResponses, GetReadyErrors, ThrowOnError> => (options?.client ?? client).get<GetReadyResponses, GetReadyErrors, ThrowOnError>({
   requestValidator: async (data) => await z.object({
@@ -343,5 +343,73 @@ export const getDecisionSummary = <ThrowOnError extends boolean = false>(options
   }).parseAsync(data),
   responseValidator: async (data) => await zGetDecisionSummaryResponse.parseAsync(data),
   url: '/reports/summary',
+  ...options
+});
+
+/**
+ * Start the upload of a Receipt File (F-11).
+ *
+ * Needs the `receipt:create` route permission, so a Finance Officer gets 403. The module checks `contentType` (415) and `size` (422 when 0, 413 above 10,485,760 bytes), so the schema does not bound them (BR-18). The answer is a presigned `PUT` for the bucket that expires after 5 minutes.
+ */
+export const createReceiptFile = <ThrowOnError extends boolean = false>(options: Options<CreateReceiptFileData, ThrowOnError>): RequestResult<CreateReceiptFileResponses, CreateReceiptFileErrors, ThrowOnError> => (options.client ?? client).post<CreateReceiptFileResponses, CreateReceiptFileErrors, ThrowOnError>({
+  requestValidator: async (data) => await z.object({
+    body: zCreateReceiptFileBody,
+    path: z.never().optional(),
+    query: z.never().optional()
+  }).parseAsync(data),
+  responseValidator: async (data) => await zCreateReceiptFileResponse.parseAsync(data),
+  url: '/receipt-files',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
+});
+
+/**
+ * Delete an unattached Receipt File (F-11).
+ *
+ * Only the uploader can delete it. An attached file is a 409; an edit of its claim detaches it.
+ */
+export const deleteReceiptFile = <ThrowOnError extends boolean = false>(options: Options<DeleteReceiptFileData, ThrowOnError>): RequestResult<DeleteReceiptFileResponses, DeleteReceiptFileErrors, ThrowOnError> => (options.client ?? client).delete<DeleteReceiptFileResponses, DeleteReceiptFileErrors, ThrowOnError>({
+  requestValidator: async (data) => await z.object({
+    body: z.never().optional(),
+    path: zDeleteReceiptFilePath,
+    query: z.never().optional()
+  }).parseAsync(data),
+  responseValidator: async (data) => await zDeleteReceiptFileResponse.parseAsync(data),
+  url: '/receipt-files/{id}',
+  ...options
+});
+
+/**
+ * Check an uploaded Receipt File and mark it `READY` (F-11).
+ *
+ * Only the uploader can complete it. A missing object is a 409, and an object whose size, type, or first bytes do not match is a 415; both delete the Receipt File. Completing a `READY` file again returns it unchanged.
+ */
+export const completeReceiptFile = <ThrowOnError extends boolean = false>(options: Options<CompleteReceiptFileData, ThrowOnError>): RequestResult<CompleteReceiptFileResponses, CompleteReceiptFileErrors, ThrowOnError> => (options.client ?? client).post<CompleteReceiptFileResponses, CompleteReceiptFileErrors, ThrowOnError>({
+  requestValidator: async (data) => await z.object({
+    body: z.never().optional(),
+    path: zCompleteReceiptFilePath,
+    query: z.never().optional()
+  }).parseAsync(data),
+  responseValidator: async (data) => await zCompleteReceiptFileResponse.parseAsync(data),
+  url: '/receipt-files/{id}/complete',
+  ...options
+});
+
+/**
+ * Open a Receipt File (F-11).
+ *
+ * An attached file follows its claim's visibility (SDS §5.2); an unattached one is visible only to its uploader. The answer redirects to a presigned `GET` that expires after 5 minutes and shows the file inline with its stored type.
+ */
+export const getReceiptFileContent = <ThrowOnError extends boolean = false>(options: Options<GetReceiptFileContentData, ThrowOnError>): RequestResult<GetReceiptFileContentResponses, GetReceiptFileContentErrors, ThrowOnError> => (options.client ?? client).get<GetReceiptFileContentResponses, GetReceiptFileContentErrors, ThrowOnError>({
+  requestValidator: async (data) => await z.object({
+    body: z.never().optional(),
+    path: zGetReceiptFileContentPath,
+    query: z.never().optional()
+  }).parseAsync(data),
+  responseValidator: async (data) => await zGetReceiptFileContentResponse.parseAsync(data),
+  url: '/receipt-files/{id}/content',
   ...options
 });

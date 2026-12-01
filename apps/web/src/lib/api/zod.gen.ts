@@ -72,7 +72,8 @@ export const zLineItemInput = z.object({
   description: z.string().min(1).max(200).regex(/[^\t\n\v\f\r \u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF]/).register(z.globalRegistry, { message: 'Enter a description (up to 200 characters).' }),
   expenseDate: z.iso.date().register(z.globalRegistry, { message: 'Enter a date as YYYY-MM-DD.' }),
   amount: zMoney,
-  receiptRef: z.string().min(1).max(50).regex(/[^\t\n\v\f\r \u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF]/).register(z.globalRegistry, { message: 'Enter the receipt reference (up to 50 characters).' })
+  receiptRef: z.string().min(1).max(50).regex(/[^\t\n\v\f\r \u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF]/).register(z.globalRegistry, { message: 'Enter the receipt reference (up to 50 characters).' }),
+  receiptFileIds: z.array(z.string()).register(z.globalRegistry, { message: 'Choose receipt files by id.' }).optional()
 }).register(z.globalRegistry, { message: 'Enter the line item.' });
 
 /**
@@ -90,13 +91,57 @@ export const zMemberSummary = z.object({
   position: z.string()
 });
 
+/**
+ * A type the bucket accepts (BR-18).
+ */
+export const zReceiptFileContentType = z.enum([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'application/pdf'
+]);
+
+/**
+ * The module checks `contentType` and `size` (BR-18), so a wrong type is a 415 and a wrong size a 413 or 422 rather than a 400.
+ */
+export const zReceiptFileInput = z.object({
+  filename: z.string().min(1).max(255).regex(/[^\t\n\v\f\r \u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF]/).register(z.globalRegistry, { message: 'Enter a file name (up to 255 characters).' }),
+  contentType: z.string().register(z.globalRegistry, { message: 'Enter the file\'s type.' }),
+  size: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).register(z.globalRegistry, { message: 'Enter the file\'s size in bytes.' })
+});
+
+export const zReceiptUpload = z.object({
+  id: z.string(),
+  uploadUrl: z.string(),
+  uploadHeaders: z.object({
+    'Content-Type': z.string()
+  }),
+  expiresAt: z.iso.datetime()
+});
+
+export const zReceiptUploadEnvelope = z.object({
+  data: zReceiptUpload
+});
+
+export const zReceiptFile = z.object({
+  id: z.string(),
+  filename: z.string(),
+  contentType: zReceiptFileContentType,
+  size: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' })
+});
+
 export const zLineItem = z.object({
   lineNo: z.int().gte(1).lte(20),
   category: zExpenseCategory,
   description: z.string(),
   expenseDate: z.iso.date(),
   amount: zMoney,
-  receiptRef: z.string()
+  receiptRef: z.string(),
+  receiptFiles: z.array(zReceiptFile)
+});
+
+export const zReceiptFileEnvelope = z.object({
+  data: zReceiptFile
 });
 
 export const zHistoryEntry = z.object({
@@ -210,7 +255,9 @@ export const zProblemCode = z.enum([
   'VALIDATION_FAILED',
   'PRECONDITION_REQUIRED',
   'INTERNAL',
-  'UNAVAILABLE'
+  'UNAVAILABLE',
+  'FILE_TOO_LARGE',
+  'UNSUPPORTED_MEDIA_TYPE'
 ]);
 
 export const zFieldError = z.object({
@@ -238,6 +285,11 @@ export const zProblem = z.object({
 export const zClaimId = z.string();
 
 /**
+ * The Receipt File id, a UUID.
+ */
+export const zReceiptFileId = z.string();
+
+/**
  * The claim's `version` in quotes, such as `"3"`, from the `ETag` of the last read. It is optional here so that the validator never rejects a request without it; the handler answers 428 when it is missing and 400 when it is not a quoted version number. Every operation that changes a claim needs it (F-04 §3).
  */
 export const zIfMatch = z.string();
@@ -248,7 +300,7 @@ export const zIfMatch = z.string();
 export const zGetHealthResponse = zHealth;
 
 /**
- * The API can reach the database.
+ * The API can reach the database and the receipt bucket.
  */
 export const zGetReadyResponse = zReady;
 
@@ -450,3 +502,37 @@ export const zGetDecisionSummaryQuery = z.object({
  * The decision summary.
  */
 export const zGetDecisionSummaryResponse = zSummaryEnvelope;
+
+export const zCreateReceiptFileBody = zReceiptFileInput;
+
+/**
+ * The Receipt File is `UPLOADING`; the browser sends its bytes to `uploadUrl`.
+ */
+export const zCreateReceiptFileResponse = zReceiptUploadEnvelope;
+
+export const zDeleteReceiptFilePath = z.object({
+  id: z.string()
+});
+
+/**
+ * The Receipt File and its object were deleted.
+ */
+export const zDeleteReceiptFileResponse = z.void();
+
+export const zCompleteReceiptFilePath = z.object({
+  id: z.string()
+});
+
+/**
+ * The Receipt File is `READY`.
+ */
+export const zCompleteReceiptFileResponse = zReceiptFileEnvelope;
+
+export const zGetReceiptFileContentPath = z.object({
+  id: z.string()
+});
+
+/**
+ * An RFC 9457 problem.
+ */
+export const zGetReceiptFileContentResponse = zProblem;

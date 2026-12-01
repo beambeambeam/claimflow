@@ -86,6 +86,7 @@ export const pendingClaim = (overrides: Partial<Claim> = {}): Claim => ({
       expenseDate: "2026-11-03",
       amount: "15000.00",
       receiptRef: "TG-1",
+      receiptFiles: [],
     },
   ],
   history: [
