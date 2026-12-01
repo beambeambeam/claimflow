@@ -281,7 +281,7 @@ Tested code commit: `6889cc6` on `feat/decision-summary`, rebased onto `sprint-3
 
 ### F-11 test results
 
-F-11/02 (#125) on `feat/receipt-files-new-claim`, tested code commit `28f15da`, rebased onto `sprint-3` at `8522541`. Go, run in `apps/api`: all packages pass with coverage 100%; `golangci-lint` reports 0 issues; `govulncheck` found no vulnerabilities. Web: `bun run check` passes, and the full suite passes locally (29 files, 246 tests). F-11/03 tests (F11-TEST-16 to 22) and the release checks (F11-TEST-23 to 25) have not run yet.
+F-11/02 (#125) on `feat/receipt-files-new-claim`, tested code commit `28f15da`, rebased onto `sprint-3` at `8522541`. Go, run in `apps/api`: all packages pass with coverage 100%; `golangci-lint` reports 0 issues; `govulncheck` found no vulnerabilities. Web: `bun run check` passes, and the full suite passes locally (29 files, 246 tests). The first CI run failed the web 100% coverage gate: no test covered a failed upload `PUT`, the Remove of an attached file in Edit Claim, or an empty pick. The fix adds a fifth F11-TEST-10 case, and brings F11-TEST-21's test (`edit-claim-receipt-files.test.tsx`) into this ticket, because the Edit Claim picker ships here. The suite now has 30 files and 248 tests. F-11/03 tests (F11-TEST-16 to 22) and the release checks (F11-TEST-23 to 25) have not run yet.
 
 | Test | AC | Actual test | Result | Red and green commits |
 | --- | --- | --- | --- | --- |
@@ -294,7 +294,7 @@ F-11/02 (#125) on `feat/receipt-files-new-claim`, tested code commit `28f15da`, 
 | F11-TEST-07 | F11-AC-07 | `apps/api/receipts_test.go` · `TestF11TEST07UploaderDeletesUnattachedFile` | pass | red c81474c, green b1f41ed (#125) |
 | F11-TEST-08 | F11-AC-08 | `apps/api/receipts_test.go` · `TestF11TEST08DownloadRedirectsToPresignedGet` | pass | red c81474c, green b1f41ed (#125) |
 | F11-TEST-09 | F11-AC-09 | `apps/api/receipts_test.go` · `TestF11TEST09DownloadFollowsClaimVisibility` | pass | red c81474c, green b1f41ed (#125) |
-| F11-TEST-10 | F11-AC-10 | `apps/web/src/features/claims/__test__/receipt-file-picker.test.tsx` · `F11-TEST-10 (F11-AC-10): Receipt File picker on New Claim` (four cases) | pass (local) | written with the picker in the web commit, so no separate red commit (#125) |
+| F11-TEST-10 | F11-AC-10 | `apps/web/src/features/claims/__test__/receipt-file-picker.test.tsx` · `F11-TEST-10 (F11-AC-10): Receipt File picker on New Claim` (five cases) | pass (local) | written with the picker in the web commit, so no separate red commit (#125) |
 | F11-TEST-11 | F11-AC-11 | `apps/web/src/features/claims/__test__/claim-detail-page.test.tsx` · `F11-TEST-11 (F11-AC-11): Receipt Files on Claim Detail` | pass (local) | written with the file list in the web commit, so no separate red commit (#125) |
 | F11-TEST-12 | F11-AC-13 | Manual: read `.env.schema` and `.env.example`; secret scan | not run | variables added in c58e215 (#125) |
 | F11-TEST-13 | F11-AC-03, F11-AC-04 | `apps/api/internal/claim/receipt_sniff_test.go` · `TestF11TEST13ContentMatchesOnlyItsType` | pass | red c81474c, green b1f41ed (#125) |
