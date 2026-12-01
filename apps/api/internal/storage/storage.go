@@ -37,6 +37,12 @@ type Object struct {
 	ContentType string
 }
 
+// Listed is one object of a List.
+type Listed struct {
+	Key          string
+	LastModified time.Time
+}
+
 // Store is the bucket. Its methods take object keys, never URLs.
 type Store struct {
 	bucket  string
@@ -138,6 +144,25 @@ func (s *Store) ReadPrefix(ctx context.Context, key string, n int64) ([]byte, er
 	}
 
 	return prefix, nil
+}
+
+// List returns every object whose key starts with prefix.
+func (s *Store) List(ctx context.Context, prefix string) ([]Listed, error) {
+	var listed []Listed
+
+	pages := s3.NewListObjectsV2Paginator(s.client, &s3.ListObjectsV2Input{Bucket: &s.bucket, Prefix: &prefix})
+	for pages.HasMorePages() {
+		page, err := pages.NextPage(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("list objects: %w", err)
+		}
+
+		for _, object := range page.Contents {
+			listed = append(listed, Listed{Key: aws.ToString(object.Key), LastModified: aws.ToTime(object.LastModified)})
+		}
+	}
+
+	return listed, nil
 }
 
 // Delete deletes the object at key. A missing object is not an error.

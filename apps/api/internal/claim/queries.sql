@@ -265,3 +265,24 @@ FROM receipt_files rf
 JOIN line_items li ON li.id = rf.line_item_id
 WHERE li.claim_id = sqlc.arg(claim_id)
 ORDER BY li.line_no, rf.id;
+
+-- name: DeleteClaimReceiptFiles :many
+-- DeleteClaimReceiptFiles deletes the Receipt Files of a claim's line items and returns their object keys, so the
+-- objects can be deleted after the commit (BR-10).
+DELETE FROM receipt_files
+WHERE line_item_id IN (SELECT id FROM line_items WHERE claim_id = sqlc.arg(claim_id))
+RETURNING object_key;
+
+-- name: ListUnattachedReceiptFilesBefore :many
+-- ListUnattachedReceiptFilesBefore returns the Receipt Files no line item holds that were created before a time.
+SELECT id, object_key FROM receipt_files
+WHERE line_item_id IS NULL AND created_at < sqlc.arg(before)
+ORDER BY id;
+
+-- name: ListSweepReceiptFiles :many
+-- ListSweepReceiptFiles returns every Receipt File with what the sweep needs, and the claim number of an attached one.
+SELECT rf.id, rf.object_key, rf.state, rf.created_at, c.claim_no
+FROM receipt_files rf
+LEFT JOIN line_items li ON li.id = rf.line_item_id
+LEFT JOIN claims c ON c.id = li.claim_id
+ORDER BY rf.id;

@@ -24,6 +24,7 @@ type Store interface {
 	Head(ctx context.Context, key string) (storage.Object, error)
 	ReadPrefix(ctx context.Context, key string, n int64) ([]byte, error)
 	Delete(ctx context.Context, key string) error
+	List(ctx context.Context, prefix string) ([]storage.Listed, error)
 }
 
 // Limits of a Receipt File (BR-18).
@@ -32,6 +33,8 @@ const (
 	MaxReceiptFileSize = 10 * 1024 * 1024
 	// MaxReceiptFiles is the most Receipt Files one line item holds.
 	MaxReceiptFiles = 5
+	// receiptPrefix is the start of every Receipt File's object key.
+	receiptPrefix = "receipts/"
 	// receiptURLExpiry is how long a presigned upload or download works.
 	receiptURLExpiry = 5 * time.Minute
 	// sniffLength is how many leading bytes the complete check reads, the most http.DetectContentType looks at.
@@ -347,7 +350,7 @@ func deleteRow(ctx context.Context, queries *db.Queries, id uuid.UUID) error {
 
 // receiptKey is the object key of a Receipt File. It never holds the filename.
 func receiptKey(id uuid.UUID) string {
-	return "receipts/" + id.String()
+	return receiptPrefix + id.String()
 }
 
 // matchesType reports whether the leading bytes of a file sniff as contentType. http.DetectContentType knows the

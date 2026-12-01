@@ -315,6 +315,34 @@ func (q *Queries) DeleteClaimLineItems(ctx context.Context, claimID uuid.UUID) e
 	return err
 }
 
+const deleteClaimReceiptFiles = `-- name: DeleteClaimReceiptFiles :many
+DELETE FROM receipt_files
+WHERE line_item_id IN (SELECT id FROM line_items WHERE claim_id = $1)
+RETURNING object_key
+`
+
+// DeleteClaimReceiptFiles deletes the Receipt Files of a claim's line items and returns their object keys, so the
+// objects can be deleted after the commit (BR-10).
+func (q *Queries) DeleteClaimReceiptFiles(ctx context.Context, claimID uuid.UUID) ([]string, error) {
+	rows, err := q.db.Query(ctx, deleteClaimReceiptFiles, claimID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var object_key string
+		if err := rows.Scan(&object_key); err != nil {
+			return nil, err
+		}
+		items = append(items, object_key)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const deleteDraftClaim = `-- name: DeleteDraftClaim :execrows
 DELETE FROM claims WHERE id = $1 AND version = $2 AND status = 'DRAFT'
 `
@@ -1229,6 +1257,81 @@ func (q *Queries) ListReviewClaims(ctx context.Context, arg ListReviewClaimsPara
 			&i.RequesterName,
 			&i.RequesterPosition,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listSweepReceiptFiles = `-- name: ListSweepReceiptFiles :many
+SELECT rf.id, rf.object_key, rf.state, rf.created_at, c.claim_no
+FROM receipt_files rf
+LEFT JOIN line_items li ON li.id = rf.line_item_id
+LEFT JOIN claims c ON c.id = li.claim_id
+ORDER BY rf.id
+`
+
+type ListSweepReceiptFilesRow struct {
+	ID        uuid.UUID
+	ObjectKey string
+	State     ReceiptFileState
+	CreatedAt pgtype.Timestamptz
+	ClaimNo   pgtype.Text
+}
+
+// ListSweepReceiptFiles returns every Receipt File with what the sweep needs, and the claim number of an attached one.
+func (q *Queries) ListSweepReceiptFiles(ctx context.Context) ([]ListSweepReceiptFilesRow, error) {
+	rows, err := q.db.Query(ctx, listSweepReceiptFiles)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListSweepReceiptFilesRow
+	for rows.Next() {
+		var i ListSweepReceiptFilesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ObjectKey,
+			&i.State,
+			&i.CreatedAt,
+			&i.ClaimNo,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listUnattachedReceiptFilesBefore = `-- name: ListUnattachedReceiptFilesBefore :many
+SELECT id, object_key FROM receipt_files
+WHERE line_item_id IS NULL AND created_at < $1
+ORDER BY id
+`
+
+type ListUnattachedReceiptFilesBeforeRow struct {
+	ID        uuid.UUID
+	ObjectKey string
+}
+
+// ListUnattachedReceiptFilesBefore returns the Receipt Files no line item holds that were created before a time.
+func (q *Queries) ListUnattachedReceiptFilesBefore(ctx context.Context, before pgtype.Timestamptz) ([]ListUnattachedReceiptFilesBeforeRow, error) {
+	rows, err := q.db.Query(ctx, listUnattachedReceiptFilesBefore, before)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListUnattachedReceiptFilesBeforeRow
+	for rows.Next() {
+		var i ListUnattachedReceiptFilesBeforeRow
+		if err := rows.Scan(&i.ID, &i.ObjectKey); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

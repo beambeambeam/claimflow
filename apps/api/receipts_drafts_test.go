@@ -423,3 +423,27 @@ func TestF11TEST22SweepDeletesAbandonedFiles(t *testing.T) {
 		t.Fatalf("status = %s, want SUBMITTED", submitted.Status)
 	}
 }
+
+// The sweep fails, and says so, when the database or the bucket does not answer.
+func TestSweepFailsWhenADependencyIsDown(t *testing.T) {
+	pool := pgtest.New(t)
+	seedDemoUsers(t, pool)
+	bucket := storagetest.Start(t)
+	config := bucket.Config()
+	now := func() time.Time { return claimsNow }
+
+	if err := sweep(t.Context(), "postgres://%zz", &config, now, &bytes.Buffer{}); err == nil {
+		t.Fatal("sweep with a bad database URL succeeded")
+	}
+
+	router := newRouterAt(discardLogger(), bucketEnv(0, bucket), pool, func() time.Time { return claimsNow.Add(-25 * time.Hour) })
+	readyReceipt(t, router, loginAs(t, router, "req.anan"), "old.png", "image/png", pngBytes)
+	bucket.Close()
+
+	// The old file's object delete fails, then, with no old file left, the list fails.
+	for range 2 {
+		if err := sweep(t.Context(), pool.Config().ConnString(), &config, now, &bytes.Buffer{}); err == nil {
+			t.Fatal("sweep with the bucket down succeeded")
+		}
+	}
+}
