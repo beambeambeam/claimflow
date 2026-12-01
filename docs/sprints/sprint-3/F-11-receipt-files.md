@@ -269,7 +269,7 @@ Operation IDs `createReceiptFile`, `completeReceiptFile`, `deleteReceiptFile`, `
 | F11-AC-12 | FR-15, FR-16 | F-11/02 | On the seeded compose stack, a requester attaches a PNG and a PDF, submits, and the assigned reviewer opens both through the real presigned URLs and bucket CORS. |
 | F11-AC-13 | NFR-04 | F-11/02 | The `S3_*` and `AWS_*` variables are in `.env.schema` and `.env.example`, the two keys are `@sensitive`, and no real key is in Git. |
 | F11-AC-14 | FR-15, BR-08, BR-18, NFR-06 | F-11/03 | Save-draft and edit attach and detach Receipt Files with the §1.5 rules, on `DRAFT` and `RETURNED` claims. Kept files move to the new line-item rows. Submit and resubmit take no body and keep the attached files. |
-| F11-AC-15 | BR-03, BR-08, BR-13, BR-18 | F-11/03 | Detaching a Receipt File of a `SUBMITTED`, `PENDING_FINANCE`, `APPROVED`, `REJECTED`, or `WITHDRAWN` claim through an edit gives 409 `INVALID_TRANSITION` BR-03. Deleting any attached Receipt File gives 409 `CONFLICT`. Nothing changes. |
+| F11-AC-15 | BR-03, BR-08, BR-18 | F-11/03 | Detaching a Receipt File of a `SUBMITTED`, `PENDING_FINANCE`, `APPROVED`, `REJECTED`, or `WITHDRAWN` claim through an edit gives 409 `INVALID_TRANSITION` BR-03. Deleting any attached Receipt File gives 409 `CONFLICT`. Nothing changes. |
 | F11-AC-16 | BR-10 | F-11/03 | Deleting a Draft deletes its Receipt Files: the rows in the transaction and the objects after the commit. |
 | F11-AC-17 | NFR-02 | F-11/03 | A Draft's Receipt Files can be opened only by its requester. |
 | F11-AC-18 | BR-11, FR-07 | F-11/03 | Attaching or removing Receipt Files writes no history entry. Withdraw, reject, approve, and the final decisions keep the files. |
