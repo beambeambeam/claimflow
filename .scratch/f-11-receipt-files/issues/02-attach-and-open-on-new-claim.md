@@ -32,7 +32,7 @@ sequenceDiagram
     participant S as S3 (RustFS / AWS)
     participant D as PostgreSQL
     B->>A: POST /receipt-files {filename, contentType, size}
-    A->>A: type in JPEG/PNG/WebP/PDF? (415) size 1 B–10 MB? (413)
+    A->>A: type in JPEG/PNG/WebP/PDF? (415) size ≥ 1 B? (422) ≤ 10 MB? (413)
     A->>D: INSERT receipt_files (UPLOADING)
     A-->>B: 201 {id, uploadUrl, uploadHeaders, expiresAt}
     B->>S: PUT uploadUrl (Content-Type, Content-Length signed)
@@ -99,7 +99,7 @@ sequenceDiagram
 From the F-11 contract, the ACs assigned to F-11/02. The contract text is the full criterion.
 
 - [ ] `bun run deps:up` and `docker compose up --build` start RustFS with the bucket and CORS ready; `/ready` fails when the bucket is unreachable.
-- [ ] Create rejects a wrong type (415) or a size outside 1 B–10 MB (413) with a field message, and returns a presigned PUT with type and size signed and a 5-minute expiry.
+- [ ] Create rejects a wrong type (415), an empty file (422), or a file over 10 MB (413) with a field message, and returns a presigned PUT with type and size signed and a 5-minute expiry.
 - [ ] Complete marks the file `READY` only when the stored size, type, and first bytes match. Otherwise it deletes the object and the row.
 - [ ] Object keys are `receipts/<uuidv7>`, with no user input.
 - [ ] Create links `READY` Receipt Files per line item in one transaction. A wrong owner, an unknown, used, or not-`READY` ID, or more than 5 files gives a field error, and nothing is saved. A line item with no files is valid.

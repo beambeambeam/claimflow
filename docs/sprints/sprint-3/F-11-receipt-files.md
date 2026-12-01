@@ -87,7 +87,7 @@ A Receipt File is **editable** while it is unattached, or attached to a `DRAFT` 
 | --- | --- |
 | `filename` | Required, 1–255 characters after trimming. Shown in the UI and in the download's `Content-Disposition`. It is never part of the object key. |
 | `contentType` | One of `image/jpeg`, `image/png`, `image/webp`, `application/pdf`. Anything else → 415, field `contentType`, rule BR-18. |
-| `size` | Integer bytes, 1 to 10,485,760. 0, or more than 10,485,760 → 413, field `size`, rule BR-18. |
+| `size` | Integer bytes, 1 to 10,485,760. 0 → 422 `VALIDATION_FAILED`, "File is empty."; more than 10,485,760 → 413 `FILE_TOO_LARGE`. Both use field `size` and rule BR-18. |
 
 `ReceiptUpload` (create response):
 
@@ -146,7 +146,7 @@ The API signs URLs for `S3_PUBLIC_ENDPOINT`, not `S3_ENDPOINT`: a signature cove
 
 | Case | Result |
 | --- | --- |
-| Create `size` 0 / 1 / 10,485,760 / 10,485,761 | 413 / 201 / 201 / 413 |
+| Create `size` 0 / 1 / 10,485,760 / 10,485,761 | 422 / 201 / 201 / 413 |
 | Create `contentType` `image/heic`, `image/gif`, `text/plain` | 415 |
 | Create as `fin.wanida` | 403 |
 | Complete before the `PUT` | 409, row deleted |
@@ -231,7 +231,7 @@ The picker of §2.1 shows the line item's attached files as finished rows. **Rem
 
 | Method | Path | Request | Success | Errors | Auth |
 | --- | --- | --- | --- | --- | --- |
-| POST | `/receipt-files` | `ReceiptFileInput` | 201 `{ "data": ReceiptUpload }` | 400, 401, 403, 413, 415 | session; `receipt:create` |
+| POST | `/receipt-files` | `ReceiptFileInput` | 201 `{ "data": ReceiptUpload }` | 400, 401, 403, 413, 415, 422 | session; `receipt:create` |
 | POST | `/receipt-files/{id}/complete` | – | 200 `{ "data": ReceiptFile }` | 401, 403, 404, 409, 415 | session; uploader |
 | DELETE | `/receipt-files/{id}` | – | 204 | 401, 403, 404, 409 | session; uploader |
 | GET | `/receipt-files/{id}/content` | – | 302, `Location` presigned `GET` | 401, 403, 404 | session; policy |
@@ -256,7 +256,7 @@ Operation IDs `createReceiptFile`, `completeReceiptFile`, `deleteReceiptFile`, `
 | --- | --- | --- | --- |
 | F11-AC-01 | NFR-10 | F-11/02 | `bun run deps:up` and `docker compose up --build` start RustFS with the bucket and its CORS ready, and `app` starts only after `rustfs-init`. `db:up` no longer exists. |
 | F11-AC-02 | NFR-10 | F-11/02 | `/ready` returns 503 when the bucket cannot be reached and 200 when both the database and the bucket answer. `/health` does not check the bucket. |
-| F11-AC-03 | FR-15, BR-18, NFR-08 | F-11/02 | Create rejects a type outside the four with 415 and a size outside 1 B–10 MB with 413, each with a field message. Otherwise it returns a presigned `PUT` for `receipts/<uuidv7>` with `Content-Type` and `Content-Length` signed and a 5-minute expiry. `fin.wanida` gets 403. |
+| F11-AC-03 | FR-15, BR-18, NFR-08 | F-11/02 | Create rejects a type outside the four with 415, an empty file with 422, and a file over 10 MB with 413, each with a field message. Otherwise it returns a presigned `PUT` for `receipts/<uuidv7>` with `Content-Type` and `Content-Length` signed and a 5-minute expiry. `fin.wanida` gets 403. |
 | F11-AC-04 | FR-15, BR-18 | F-11/02 | Complete marks the file `READY` only when the stored size, type, and first bytes match. A missing object gives 409, and a mismatch gives 415; both delete the object and the row. Only the uploader can complete. |
 | F11-AC-05 | FR-02, FR-15, BR-18, NFR-06, NFR-08 | F-11/02 | `POST /claims` attaches `READY` Receipt Files per line item in the claim's transaction. Each §1.5 failure gives a 422 BR-18 field error on that line item, and nothing is saved. A line item with no files is valid, and the receipt reference is still required. |
 | F11-AC-06 | FR-16 | F-11/02 | `GET /claims/{id}` returns `receiptFiles` on each line item. |
@@ -286,7 +286,7 @@ Go tests use the real `internal/storage` adapter against an in-process `gofakes3
 | --- | --- | --- | --- | --- | --- | --- |
 | F11-TEST-01 | F11-AC-01 | F-11/02 | Manual | Fresh clone, no volumes | `bun run deps:up`; `docker compose up --build`; `aws s3api get-bucket-cors` against RustFS | Both start; the bucket exists with the §1.11 CORS; `app` starts after `rustfs-init` |
 | F11-TEST-02 | F11-AC-02 | F-11/02 | Integration | Router with `gofakes3`; then with the server stopped | `GET /ready`; `GET /health` | 200; then 503 for `/ready` and 200 for `/health` |
-| F11-TEST-03 | F11-AC-03 | F-11/02 | Integration | Seed users | Create as `req.anan` with sizes 0, 1, 10,485,760, 10,485,761 and types `image/png`, `application/pdf`, `image/heic`, `text/plain`; as `fin.wanida` | 413, 201, 201, 413; 201, 201, 415, 415 with field messages; key `receipts/<id>`, signed `content-length` and `content-type`, expiry 5 min; 403 |
+| F11-TEST-03 | F11-AC-03 | F-11/02 | Integration | Seed users | Create as `req.anan` with sizes 0, 1, 10,485,760, 10,485,761 and types `image/png`, `application/pdf`, `image/heic`, `text/plain`; as `fin.wanida` | 422, 201, 201, 413; 201, 201, 415, 415 with field messages; key `receipts/<id>`, signed `content-length` and `content-type`, expiry 5 min; 403 |
 | F11-TEST-04 | F11-AC-04 | F-11/02 | Integration | Created files; objects written directly | Complete with a matching PNG; with no object; with a wrong size; with ZIP bytes as `image/png`; as `req.ploy`; twice | 200 `READY`; 409; 415; 415, each with row and object gone; 403; second call 200 |
 | F11-TEST-05 | F11-AC-05 | F-11/02 | Integration | `READY` files of `req.anan`, one `UPLOADING`, one of `req.ploy`, one attached | `POST /claims` with each bad ID; with 5 and 6 on one line item; with none; with a missing receipt reference | 422 BR-18 at `items[i].receiptFileIds` and no claim, line item, or link saved; 201 and 422; 201; 422 |
 | F11-TEST-06 | F11-AC-06 | F-11/02 | Integration | Claim with 2 files on line 1 | `GET /claims/{id}` | `items[0].receiptFiles` has both in upload order; `items[1].receiptFiles` is `[]` |
@@ -326,4 +326,4 @@ The Sprint 3 Product DoD (`docs/sprints/sprint-3/definition-of-done.md`) applies
 | Version | Date | Change | Author |
 | --- | --- | --- | --- |
 | 0.1 | 2026-11-28 | Initial contract (F-11/01), from the F-11 spec and ADR-0002 | beambeambeam |
-| 0.2 | 2026-12-01 | Review of #123: submit takes no body, so files attach only on create and edit (§1.5, §1.8, §3, F11-AC-14, F11-TEST-16); the sweep deletes only unattached rows whose object is missing (§1.10, F11-AC-20, F11-TEST-22); the `size` bounds wording (§1.4) | beambeambeam |
+| 0.2 | 2026-12-01 | Review of #123: submit takes no body, so files attach only on create and edit (§1.5, §1.8, §3, F11-AC-14, F11-TEST-16); the sweep deletes only unattached rows whose object is missing (§1.10, F11-AC-20, F11-TEST-22); the `size` bounds wording, and 422 for an empty file (§1.4, §1.8, §3, F11-AC-03, F11-TEST-03) | beambeambeam |

@@ -445,7 +445,7 @@ sequenceDiagram
 
 | Step | Rule |
 | --- | --- |
-| Create | The declared type must be JPEG, PNG, WebP, or PDF (415) and the size 1 byte to 10 MB (413), with a field message (NFR-08). The API inserts an `UPLOADING` row and returns a presigned `PUT` for `receipts/<id>` with `Content-Type` and `Content-Length` signed and a 5-minute expiry. |
+| Create | The declared type must be JPEG, PNG, WebP, or PDF (415) and the size 1 byte to 10 MB (422 when empty, 413 when larger), with a field message (NFR-08). The API inserts an `UPLOADING` row and returns a presigned `PUT` for `receipts/<id>` with `Content-Type` and `Content-Length` signed and a 5-minute expiry. |
 | Complete | Uploader only. `HeadObject` must find the object with the declared size and type. The first 512 bytes must sniff as the declared type. On a match the row becomes `READY`. A missing object → 409 `CONFLICT`; a wrong size or type → 415. On either failure the API deletes the object and the row. |
 | Attach | `items[].receiptFileIds` in the claim create and edit bodies. Submit takes no body and submits the attached files as saved. Each ID must exist, belong to the actor, be `READY`, and not be attached to another line item. A line item ends with at most 5. A failure is a 422 field error `items[i].receiptFileIds` with rule BR-18, and nothing is saved. Links are written in the claim's transaction (NFR-06). Omitting an attached ID from an edit detaches it, and the sweep removes it later. |
 | Frozen | A Receipt File attached to a claim that is not `DRAFT` or `RETURNED` cannot be detached or deleted: 409 `INVALID_TRANSITION`, rule BR-03. |
@@ -499,7 +499,7 @@ Errors use **RFC 9457 Problem Details** (`Content-Type: application/problem+json
 | 404 | `NOT_FOUND` | Claim or Receipt File does not exist |
 | 409 | `INVALID_TRANSITION` | Action not allowed from the current status (BR-03, BR-10, BR-16), or return limit reached (BR-14). `errors[0].rule` names the rule. |
 | 409 | `CONFLICT` | The claim changed since the client loaded it, or a concurrent change won (BR-13). Also: a Receipt File is completed before its object is in the bucket (F-11). |
-| 413 | `FILE_TOO_LARGE` | A Receipt File is empty or larger than 10 MB (BR-18) |
+| 413 | `FILE_TOO_LARGE` | A Receipt File is larger than 10 MB (BR-18). An empty one is a 422 `VALIDATION_FAILED`. |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | A Receipt File is not JPEG, PNG, WebP, or PDF, or its content does not match its type (BR-18) |
 | 422 | `VALIDATION_FAILED` | Business-rule validation failed (BR-04 to BR-07, BR-12, BR-18) |
 | 428 | `PRECONDITION_REQUIRED` | A change to an existing claim without `If-Match` |
