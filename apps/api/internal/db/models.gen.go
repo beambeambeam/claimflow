@@ -154,6 +154,48 @@ func (ns NullExpenseCategory) Value() (driver.Value, error) {
 	return string(ns.ExpenseCategory), nil
 }
 
+type ReceiptFileState string
+
+const (
+	ReceiptFileStateUPLOADING ReceiptFileState = "UPLOADING"
+	ReceiptFileStateREADY     ReceiptFileState = "READY"
+)
+
+func (e *ReceiptFileState) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = ReceiptFileState(s)
+	case string:
+		*e = ReceiptFileState(s)
+	default:
+		return fmt.Errorf("unsupported scan type for ReceiptFileState: %T", src)
+	}
+	return nil
+}
+
+type NullReceiptFileState struct {
+	ReceiptFileState ReceiptFileState
+	Valid            bool // Valid is true if ReceiptFileState is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullReceiptFileState) Scan(value interface{}) error {
+	if value == nil {
+		ns.ReceiptFileState, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.ReceiptFileState.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullReceiptFileState) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.ReceiptFileState), nil
+}
+
 type Account struct {
 	ID         uuid.UUID
 	UserID     uuid.UUID
@@ -202,6 +244,18 @@ type LineItem struct {
 	ExpenseDate  pgtype.Date
 	AmountSatang money.Satang
 	ReceiptRef   string
+}
+
+type ReceiptFile struct {
+	ID          uuid.UUID
+	ObjectKey   string
+	UploaderID  uuid.UUID
+	Filename    string
+	ContentType string
+	SizeBytes   int32
+	State       ReceiptFileState
+	LineItemID  uuid.NullUUID
+	CreatedAt   pgtype.Timestamptz
 }
 
 type Session struct {

@@ -23,7 +23,7 @@ func TestMain(m *testing.M) {
 var fixedNow = time.Date(2026, time.November, 5, 10, 0, 0, 0, time.FixedZone("ICT", 7*60*60))
 
 func newService(pool *pgxpool.Pool) Service {
-	return NewService(pool, func() time.Time { return fixedNow })
+	return NewService(pool, nil, func() time.Time { return fixedNow })
 }
 
 // member inserts a member of role with the given reviewer (uuid.Nil for none) and returns the id.
@@ -248,7 +248,7 @@ func TestGetReadsNullableClaimFields(t *testing.T) {
 
 // A scope outside the module's is a programming error, so List fails before it reads anything.
 func TestListUnknownScopeFails(t *testing.T) {
-	if _, err := NewService(nil, time.Now).List(t.Context(), Actor{}, &Query{Scope: "everyone", Page: 1, PageSize: 20}); err == nil {
+	if _, err := NewService(nil, nil, time.Now).List(t.Context(), Actor{}, &Query{Scope: "everyone", Page: 1, PageSize: 20}); err == nil {
 		t.Fatal("List error = nil, want an unknown scope error")
 	}
 }

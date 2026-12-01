@@ -40,13 +40,15 @@ type Pool interface {
 
 // Service is the claim module (SDS §3.1).
 type Service struct {
-	pool Pool
-	now  func() time.Time
+	pool  Pool
+	store Store
+	now   func() time.Time
 }
 
-// NewService returns a Service over pool. now is the clock for submission times and the claim number year; tests inject a fixed one.
-func NewService(pool Pool, now func() time.Time) Service {
-	return Service{pool: pool, now: now}
+// NewService returns a Service over pool and the Receipt File bucket store. now is the clock for submission times and
+// the claim number year; tests inject a fixed one.
+func NewService(pool Pool, store Store, now func() time.Time) Service {
+	return Service{pool: pool, store: store, now: now}
 }
 
 // Create stores a claim and its line items in one transaction. When submit is true it also writes a SUBMIT history entry

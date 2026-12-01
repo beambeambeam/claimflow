@@ -21,6 +21,7 @@ import (
 
 	"github.com/beambeambeam/claimflow/apps/api/env"
 	"github.com/beambeambeam/claimflow/apps/api/internal/pgtest"
+	"github.com/beambeambeam/claimflow/apps/api/internal/storage/storagetest"
 )
 
 const testVersion = "v1.2.3-test"
@@ -28,9 +29,15 @@ const testVersion = "v1.2.3-test"
 // testBcryptCost keeps hashing fast in tests, which run under -race. Only F01-TEST-10 uses the NFR-01 cost.
 const testBcryptCost = bcrypt.MinCost
 
+// testBucket is the in-memory receipt bucket that testEnv points every router at.
+var testBucket *storagetest.Server
+
 func TestMain(m *testing.M) {
 	gin.SetMode(gin.TestMode)
-	os.Exit(pgtest.Run(m))
+	testBucket = storagetest.New()
+	code := pgtest.Run(m)
+	testBucket.Close()
+	os.Exit(code)
 }
 
 func discardLogger() *slog.Logger {
@@ -209,13 +216,25 @@ func TestLoggerUsesCloudLoggingFields(t *testing.T) {
 }
 
 func testEnv(port int) *env.Env {
+	return bucketEnv(port, testBucket)
+}
+
+// bucketEnv is testEnv with the receipt bucket of bucket.
+func bucketEnv(port int, bucket *storagetest.Server) *env.Env {
+	config := bucket.Config()
+
 	return &env.Env{
-		GinMode:     gin.TestMode,
-		Port:        int64(port),
-		DatabaseUrl: "postgres://claimflow@127.0.0.1:1/claimflow",
-		BcryptCost:  int64(testBcryptCost),
-		LogLevel:    "info",
-		AppVersion:  testVersion,
+		GinMode:            gin.TestMode,
+		Port:               int64(port),
+		DatabaseUrl:        "postgres://claimflow@127.0.0.1:1/claimflow",
+		BcryptCost:         int64(testBcryptCost),
+		LogLevel:           "info",
+		AppVersion:         testVersion,
+		S3Bucket:           config.Bucket,
+		S3Region:           config.Region,
+		S3Endpoint:         &config.Endpoint,
+		AwsAccessKeyId:     config.AccessKeyID,
+		AwsSecretAccessKey: config.SecretAccessKey,
 	}
 }
 

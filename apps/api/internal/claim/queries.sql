@@ -221,3 +221,47 @@ WHERE (c.requester_id = sqlc.arg(actor_id)
   AND (sqlc.narg(from_at)::timestamptz IS NULL OR coalesce(c.first_submitted_at, c.created_at) >= sqlc.narg(from_at)::timestamptz)
   AND (sqlc.narg(before_at)::timestamptz IS NULL OR coalesce(c.first_submitted_at, c.created_at) < sqlc.narg(before_at)::timestamptz)
   AND (sqlc.narg(title)::text IS NULL OR c.title ILIKE sqlc.narg(title)::text ESCAPE '\');
+
+-- name: InsertReceiptFile :exec
+INSERT INTO receipt_files (id, object_key, uploader_id, filename, content_type, size_bytes, created_at)
+VALUES (sqlc.arg(id), sqlc.arg(object_key), sqlc.arg(uploader_id), sqlc.arg(filename), sqlc.arg(content_type),
+        sqlc.arg(size_bytes), sqlc.arg(now));
+
+-- name: GetReceiptFile :one
+-- GetReceiptFile returns a Receipt File and, when it is attached, the claim of its line item.
+SELECT rf.id, rf.object_key, rf.uploader_id, rf.filename, rf.content_type, rf.size_bytes, rf.state,
+       rf.line_item_id, li.claim_id
+FROM receipt_files rf
+LEFT JOIN line_items li ON li.id = rf.line_item_id
+WHERE rf.id = sqlc.arg(id);
+
+-- name: MarkReceiptFileReady :exec
+UPDATE receipt_files SET state = 'READY' WHERE id = sqlc.arg(id);
+
+-- name: DeleteReceiptFile :exec
+DELETE FROM receipt_files WHERE id = sqlc.arg(id);
+
+-- name: DeleteUnattachedReceiptFile :execrows
+-- DeleteUnattachedReceiptFile deletes the file only while no line item holds it, so a delete that races an attach
+-- changes nothing.
+DELETE FROM receipt_files WHERE id = sqlc.arg(id) AND line_item_id IS NULL;
+
+-- name: LockReceiptFiles :many
+-- LockReceiptFiles reads the Receipt Files that a claim save wants to attach and locks them until the transaction
+-- ends, so two saves cannot attach one file twice (BR-18).
+SELECT rf.id, rf.uploader_id, rf.state, li.claim_id
+FROM receipt_files rf
+LEFT JOIN line_items li ON li.id = rf.line_item_id
+WHERE rf.id = ANY(sqlc.arg(ids)::uuid[])
+FOR UPDATE OF rf;
+
+-- name: AttachReceiptFiles :exec
+UPDATE receipt_files SET line_item_id = sqlc.arg(line_item_id) WHERE id = ANY(sqlc.arg(ids)::uuid[]);
+
+-- name: ListClaimReceiptFiles :many
+-- ListClaimReceiptFiles returns the Receipt Files of a claim's line items, by line, in upload order (UUIDv7).
+SELECT li.line_no, rf.id, rf.filename, rf.content_type, rf.size_bytes
+FROM receipt_files rf
+JOIN line_items li ON li.id = rf.line_item_id
+WHERE li.claim_id = sqlc.arg(claim_id)
+ORDER BY li.line_no, rf.id;

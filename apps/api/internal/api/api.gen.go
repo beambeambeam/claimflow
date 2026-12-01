@@ -180,6 +180,7 @@ func (e ProblemType) Valid() bool {
 const (
 	ProblemCodeBadRequest           ProblemCode = "BAD_REQUEST"
 	ProblemCodeConflict             ProblemCode = "CONFLICT"
+	ProblemCodeFileTooLarge         ProblemCode = "FILE_TOO_LARGE"
 	ProblemCodeForbidden            ProblemCode = "FORBIDDEN"
 	ProblemCodeInternal             ProblemCode = "INTERNAL"
 	ProblemCodeInvalidTransition    ProblemCode = "INVALID_TRANSITION"
@@ -187,6 +188,7 @@ const (
 	ProblemCodePreconditionRequired ProblemCode = "PRECONDITION_REQUIRED"
 	ProblemCodeUnauthenticated      ProblemCode = "UNAUTHENTICATED"
 	ProblemCodeUnavailable          ProblemCode = "UNAVAILABLE"
+	ProblemCodeUnsupportedMediaType ProblemCode = "UNSUPPORTED_MEDIA_TYPE"
 	ProblemCodeValidationFailed     ProblemCode = "VALIDATION_FAILED"
 )
 
@@ -196,6 +198,8 @@ func (e ProblemCode) Valid() bool {
 	case ProblemCodeBadRequest:
 		return true
 	case ProblemCodeConflict:
+		return true
+	case ProblemCodeFileTooLarge:
 		return true
 	case ProblemCodeForbidden:
 		return true
@@ -210,6 +214,8 @@ func (e ProblemCode) Valid() bool {
 	case ProblemCodeUnauthenticated:
 		return true
 	case ProblemCodeUnavailable:
+		return true
+	case ProblemCodeUnsupportedMediaType:
 		return true
 	case ProblemCodeValidationFailed:
 		return true
@@ -227,6 +233,30 @@ const (
 func (e ReadyStatus) Valid() bool {
 	switch e {
 	case ReadyStatusOk:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReceiptFileContentType.
+const (
+	ReceiptFileContentTypeJpeg ReceiptFileContentType = "image/jpeg"
+	ReceiptFileContentTypePdf  ReceiptFileContentType = "application/pdf"
+	ReceiptFileContentTypePng  ReceiptFileContentType = "image/png"
+	ReceiptFileContentTypeWebp ReceiptFileContentType = "image/webp"
+)
+
+// Valid indicates whether the value is a known member of the ReceiptFileContentType enum.
+func (e ReceiptFileContentType) Valid() bool {
+	switch e {
+	case ReceiptFileContentTypeJpeg:
+		return true
+	case ReceiptFileContentTypePdf:
+		return true
+	case ReceiptFileContentTypePng:
+		return true
+	case ReceiptFileContentTypeWebp:
 		return true
 	default:
 		return false
@@ -437,7 +467,10 @@ type LineItem struct {
 	Description string             `json:"description"`
 	ExpenseDate openapi_types.Date `json:"expenseDate"`
 	LineNo      int                `json:"lineNo"`
-	ReceiptRef  string             `json:"receiptRef"`
+
+	// ReceiptFiles The line item's Receipt Files in upload order.
+	ReceiptFiles []ReceiptFile `json:"receiptFiles"`
+	ReceiptRef   string        `json:"receiptRef"`
 }
 
 // LineItemInput defines model for LineItemInput.
@@ -449,7 +482,10 @@ type LineItemInput struct {
 	Category    ExpenseCategory    `json:"category"`
 	Description string             `json:"description"`
 	ExpenseDate openapi_types.Date `json:"expenseDate"`
-	ReceiptRef  string             `json:"receiptRef"`
+
+	// ReceiptFileIds The `READY` Receipt Files of the session user to attach to this line item. The claim module checks the count and each id (422, BR-18). Omitted means none.
+	ReceiptFileIds *[]string `json:"receiptFileIds,omitempty"`
+	ReceiptRef     string    `json:"receiptRef"`
 }
 
 // LoginRequest defines model for LoginRequest.
@@ -515,6 +551,49 @@ type Ready struct {
 // ReadyStatus defines model for Ready.Status.
 type ReadyStatus string
 
+// ReceiptFile defines model for ReceiptFile.
+type ReceiptFile struct {
+	// ContentType A type the bucket accepts (BR-18).
+	ContentType ReceiptFileContentType `json:"contentType"`
+	Filename    string                 `json:"filename"`
+	Id          string                 `json:"id"`
+	Size        int64                  `json:"size"`
+}
+
+// ReceiptFileContentType A type the bucket accepts (BR-18).
+type ReceiptFileContentType string
+
+// ReceiptFileEnvelope defines model for ReceiptFileEnvelope.
+type ReceiptFileEnvelope struct {
+	Data ReceiptFile `json:"data"`
+}
+
+// ReceiptFileInput The module checks `contentType` and `size` (BR-18), so a wrong type is a 415 and a wrong size a 413 or 422 rather than a 400.
+type ReceiptFileInput struct {
+	ContentType string `json:"contentType"`
+	Filename    string `json:"filename"`
+	Size        int64  `json:"size"`
+}
+
+// ReceiptUpload defines model for ReceiptUpload.
+type ReceiptUpload struct {
+	ExpiresAt time.Time `json:"expiresAt"`
+	Id        string    `json:"id"`
+
+	// UploadHeaders The headers the `PUT` must send. The browser adds `Content-Length` itself.
+	UploadHeaders struct {
+		ContentType string `json:"Content-Type"`
+	} `json:"uploadHeaders"`
+
+	// UploadUrl A presigned `PUT` for the object `receipts/<id>`.
+	UploadUrl string `json:"uploadUrl"`
+}
+
+// ReceiptUploadEnvelope defines model for ReceiptUploadEnvelope.
+type ReceiptUploadEnvelope struct {
+	Data ReceiptUpload `json:"data"`
+}
+
 // StatusCounts The claims in scope by current status. Every key is present, `0` for an empty status.
 type StatusCounts struct {
 	APPROVED       int `json:"APPROVED"`
@@ -549,6 +628,9 @@ type ClaimId = string
 
 // IfMatch defines model for IfMatch.
 type IfMatch = string
+
+// ReceiptFileId defines model for ReceiptFileId.
+type ReceiptFileId = string
 
 // ClaimChanged defines model for ClaimChanged.
 type ClaimChanged = ClaimEnvelope
@@ -682,6 +764,9 @@ type ReturnClaimJSONRequestBody = ClaimDecision
 // WithdrawClaimJSONRequestBody defines body for WithdrawClaim for application/json ContentType.
 type WithdrawClaimJSONRequestBody = ClaimWithdrawal
 
+// CreateReceiptFileJSONRequestBody defines body for CreateReceiptFile for application/json ContentType.
+type CreateReceiptFileJSONRequestBody = ReceiptFileInput
+
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
 	// Login Check the username and password, then start a session.
@@ -732,9 +817,21 @@ type ServerInterface interface {
 	// GetHealth Liveness. Does not use the database.
 	// (GET /health)
 	GetHealth(c *gin.Context)
-	// GetReady Readiness. Returns 503 when the database is unreachable.
+	// GetReady Readiness. Returns 503 when the database or the receipt bucket is unreachable.
 	// (GET /ready)
 	GetReady(c *gin.Context)
+	// CreateReceiptFile Start the upload of a Receipt File (F-11).
+	// (POST /receipt-files)
+	CreateReceiptFile(c *gin.Context)
+	// DeleteReceiptFile Delete an unattached Receipt File (F-11).
+	// (DELETE /receipt-files/{id})
+	DeleteReceiptFile(c *gin.Context, id ReceiptFileId)
+	// CompleteReceiptFile Check an uploaded Receipt File and mark it `READY` (F-11).
+	// (POST /receipt-files/{id}/complete)
+	CompleteReceiptFile(c *gin.Context, id ReceiptFileId)
+	// GetReceiptFileContent Open a Receipt File (F-11).
+	// (GET /receipt-files/{id}/content)
+	GetReceiptFileContent(c *gin.Context, id ReceiptFileId)
 	// GetDecisionSummary The decision summary of the session user's scope (F-10).
 	// (GET /reports/summary)
 	GetDecisionSummary(c *gin.Context, params GetDecisionSummaryParams)
@@ -1390,6 +1487,94 @@ func (siw *ServerInterfaceWrapper) GetReady(c *gin.Context) {
 	siw.Handler.GetReady(c)
 }
 
+// CreateReceiptFile operation middleware
+func (siw *ServerInterfaceWrapper) CreateReceiptFile(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CreateReceiptFile(c)
+}
+
+// DeleteReceiptFile operation middleware
+func (siw *ServerInterfaceWrapper) DeleteReceiptFile(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ReceiptFileId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.DeleteReceiptFile(c, id)
+}
+
+// CompleteReceiptFile operation middleware
+func (siw *ServerInterfaceWrapper) CompleteReceiptFile(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ReceiptFileId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CompleteReceiptFile(c, id)
+}
+
+// GetReceiptFileContent operation middleware
+func (siw *ServerInterfaceWrapper) GetReceiptFileContent(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ReceiptFileId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetReceiptFileContent(c, id)
+}
+
 // GetDecisionSummary operation middleware
 func (siw *ServerInterfaceWrapper) GetDecisionSummary(c *gin.Context) {
 
@@ -1470,6 +1655,10 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.POST(options.BaseURL+"/claims/:id/return", wrapper.ReturnClaim)
 	router.POST(options.BaseURL+"/claims/:id/withdraw", wrapper.WithdrawClaim)
 	router.GET(options.BaseURL+"/reports/summary", wrapper.GetDecisionSummary)
+	router.POST(options.BaseURL+"/receipt-files", wrapper.CreateReceiptFile)
+	router.DELETE(options.BaseURL+"/receipt-files/:id", wrapper.DeleteReceiptFile)
+	router.POST(options.BaseURL+"/receipt-files/:id/complete", wrapper.CompleteReceiptFile)
+	router.GET(options.BaseURL+"/receipt-files/:id/content", wrapper.GetReceiptFileContent)
 }
 
 type ClaimChangedResponseHeaders struct {
@@ -3338,6 +3527,458 @@ func (response GetReadydefaultApplicationProblemPlusJSONResponse) VisitGetReadyR
 	return err
 }
 
+type CreateReceiptFileRequestObject struct {
+	Body *CreateReceiptFileJSONRequestBody
+}
+
+type CreateReceiptFileResponseObject interface {
+	VisitCreateReceiptFileResponse(w http.ResponseWriter) error
+}
+
+type CreateReceiptFile201JSONResponse ReceiptUploadEnvelope
+
+func (response CreateReceiptFile201JSONResponse) VisitCreateReceiptFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateReceiptFile400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CreateReceiptFile400ApplicationProblemPlusJSONResponse) VisitCreateReceiptFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateReceiptFile401ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateReceiptFile401ApplicationProblemPlusJSONResponse) VisitCreateReceiptFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateReceiptFile403ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateReceiptFile403ApplicationProblemPlusJSONResponse) VisitCreateReceiptFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateReceiptFile413ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateReceiptFile413ApplicationProblemPlusJSONResponse) VisitCreateReceiptFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(413)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateReceiptFile415ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateReceiptFile415ApplicationProblemPlusJSONResponse) VisitCreateReceiptFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(415)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateReceiptFile422ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateReceiptFile422ApplicationProblemPlusJSONResponse) VisitCreateReceiptFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateReceiptFiledefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CreateReceiptFiledefaultApplicationProblemPlusJSONResponse) VisitCreateReceiptFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteReceiptFileRequestObject struct {
+	Id ReceiptFileId `json:"id"`
+}
+
+type DeleteReceiptFileResponseObject interface {
+	VisitDeleteReceiptFileResponse(w http.ResponseWriter) error
+}
+
+type DeleteReceiptFile204Response struct {
+}
+
+func (response DeleteReceiptFile204Response) VisitDeleteReceiptFileResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteReceiptFile400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteReceiptFile400ApplicationProblemPlusJSONResponse) VisitDeleteReceiptFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteReceiptFile401ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteReceiptFile401ApplicationProblemPlusJSONResponse) VisitDeleteReceiptFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteReceiptFile403ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteReceiptFile403ApplicationProblemPlusJSONResponse) VisitDeleteReceiptFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteReceiptFile404ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteReceiptFile404ApplicationProblemPlusJSONResponse) VisitDeleteReceiptFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteReceiptFile409ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteReceiptFile409ApplicationProblemPlusJSONResponse) VisitDeleteReceiptFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteReceiptFiledefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response DeleteReceiptFiledefaultApplicationProblemPlusJSONResponse) VisitDeleteReceiptFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteReceiptFileRequestObject struct {
+	Id ReceiptFileId `json:"id"`
+}
+
+type CompleteReceiptFileResponseObject interface {
+	VisitCompleteReceiptFileResponse(w http.ResponseWriter) error
+}
+
+type CompleteReceiptFile200JSONResponse ReceiptFileEnvelope
+
+func (response CompleteReceiptFile200JSONResponse) VisitCompleteReceiptFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteReceiptFile400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CompleteReceiptFile400ApplicationProblemPlusJSONResponse) VisitCompleteReceiptFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteReceiptFile401ApplicationProblemPlusJSONResponse Problem
+
+func (response CompleteReceiptFile401ApplicationProblemPlusJSONResponse) VisitCompleteReceiptFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteReceiptFile403ApplicationProblemPlusJSONResponse Problem
+
+func (response CompleteReceiptFile403ApplicationProblemPlusJSONResponse) VisitCompleteReceiptFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteReceiptFile404ApplicationProblemPlusJSONResponse Problem
+
+func (response CompleteReceiptFile404ApplicationProblemPlusJSONResponse) VisitCompleteReceiptFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteReceiptFile409ApplicationProblemPlusJSONResponse Problem
+
+func (response CompleteReceiptFile409ApplicationProblemPlusJSONResponse) VisitCompleteReceiptFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteReceiptFile415ApplicationProblemPlusJSONResponse Problem
+
+func (response CompleteReceiptFile415ApplicationProblemPlusJSONResponse) VisitCompleteReceiptFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(415)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteReceiptFiledefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CompleteReceiptFiledefaultApplicationProblemPlusJSONResponse) VisitCompleteReceiptFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReceiptFileContentRequestObject struct {
+	Id ReceiptFileId `json:"id"`
+}
+
+type GetReceiptFileContentResponseObject interface {
+	VisitGetReceiptFileContentResponse(w http.ResponseWriter) error
+}
+
+type GetReceiptFileContent302ResponseHeaders struct {
+	Location string
+}
+
+type GetReceiptFileContent302Response struct {
+	Headers GetReceiptFileContent302ResponseHeaders
+}
+
+func (response GetReceiptFileContent302Response) VisitGetReceiptFileContentResponse(w http.ResponseWriter) error {
+	w.Header().Set("Location", fmt.Sprint(response.Headers.Location))
+	w.WriteHeader(302)
+	return nil
+}
+
+type GetReceiptFileContent400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetReceiptFileContent400ApplicationProblemPlusJSONResponse) VisitGetReceiptFileContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReceiptFileContent401ApplicationProblemPlusJSONResponse Problem
+
+func (response GetReceiptFileContent401ApplicationProblemPlusJSONResponse) VisitGetReceiptFileContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReceiptFileContent403ApplicationProblemPlusJSONResponse Problem
+
+func (response GetReceiptFileContent403ApplicationProblemPlusJSONResponse) VisitGetReceiptFileContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReceiptFileContent404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetReceiptFileContent404ApplicationProblemPlusJSONResponse) VisitGetReceiptFileContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReceiptFileContentdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetReceiptFileContentdefaultApplicationProblemPlusJSONResponse) VisitGetReceiptFileContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetDecisionSummaryRequestObject struct {
 	Params GetDecisionSummaryParams
 }
@@ -3471,9 +4112,21 @@ type StrictServerInterface interface {
 	// GetHealth Liveness. Does not use the database.
 	// (GET /health)
 	GetHealth(ctx context.Context, request GetHealthRequestObject) (GetHealthResponseObject, error)
-	// GetReady Readiness. Returns 503 when the database is unreachable.
+	// GetReady Readiness. Returns 503 when the database or the receipt bucket is unreachable.
 	// (GET /ready)
 	GetReady(ctx context.Context, request GetReadyRequestObject) (GetReadyResponseObject, error)
+	// CreateReceiptFile Start the upload of a Receipt File (F-11).
+	// (POST /receipt-files)
+	CreateReceiptFile(ctx context.Context, request CreateReceiptFileRequestObject) (CreateReceiptFileResponseObject, error)
+	// DeleteReceiptFile Delete an unattached Receipt File (F-11).
+	// (DELETE /receipt-files/{id})
+	DeleteReceiptFile(ctx context.Context, request DeleteReceiptFileRequestObject) (DeleteReceiptFileResponseObject, error)
+	// CompleteReceiptFile Check an uploaded Receipt File and mark it `READY` (F-11).
+	// (POST /receipt-files/{id}/complete)
+	CompleteReceiptFile(ctx context.Context, request CompleteReceiptFileRequestObject) (CompleteReceiptFileResponseObject, error)
+	// GetReceiptFileContent Open a Receipt File (F-11).
+	// (GET /receipt-files/{id}/content)
+	GetReceiptFileContent(ctx context.Context, request GetReceiptFileContentRequestObject) (GetReceiptFileContentResponseObject, error)
 	// GetDecisionSummary The decision summary of the session user's scope (F-10).
 	// (GET /reports/summary)
 	GetDecisionSummary(ctx context.Context, request GetDecisionSummaryRequestObject) (GetDecisionSummaryResponseObject, error)
@@ -4157,6 +4810,126 @@ func (sh *strictHandler) GetReady(ctx *gin.Context) {
 	}
 }
 
+// CreateReceiptFile operation middleware
+func (sh *strictHandler) CreateReceiptFile(ctx *gin.Context) {
+	var request CreateReceiptFileRequestObject
+
+	var body CreateReceiptFileJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateReceiptFile(ctx, request.(CreateReceiptFileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateReceiptFile")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(CreateReceiptFileResponseObject); ok {
+		if err := validResponse.VisitCreateReceiptFileResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteReceiptFile operation middleware
+func (sh *strictHandler) DeleteReceiptFile(ctx *gin.Context, id ReceiptFileId) {
+	var request DeleteReceiptFileRequestObject
+
+	request.Id = id
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteReceiptFile(ctx, request.(DeleteReceiptFileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteReceiptFile")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(DeleteReceiptFileResponseObject); ok {
+		if err := validResponse.VisitDeleteReceiptFileResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CompleteReceiptFile operation middleware
+func (sh *strictHandler) CompleteReceiptFile(ctx *gin.Context, id ReceiptFileId) {
+	var request CompleteReceiptFileRequestObject
+
+	request.Id = id
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.CompleteReceiptFile(ctx, request.(CompleteReceiptFileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CompleteReceiptFile")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(CompleteReceiptFileResponseObject); ok {
+		if err := validResponse.VisitCompleteReceiptFileResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetReceiptFileContent operation middleware
+func (sh *strictHandler) GetReceiptFileContent(ctx *gin.Context, id ReceiptFileId) {
+	var request GetReceiptFileContentRequestObject
+
+	request.Id = id
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.GetReceiptFileContent(ctx, request.(GetReceiptFileContentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetReceiptFileContent")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(GetReceiptFileContentResponseObject); ok {
+		if err := validResponse.VisitGetReceiptFileContentResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetDecisionSummary operation middleware
 func (sh *strictHandler) GetDecisionSummary(ctx *gin.Context, params GetDecisionSummaryParams) {
 	var request GetDecisionSummaryRequestObject
@@ -4188,124 +4961,143 @@ func (sh *strictHandler) GetDecisionSummary(ctx *gin.Context, params GetDecision
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
-	"7nv9xcMqwRhEL3lq3L69/f8DAA==",
+	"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",
+	"AQA=",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

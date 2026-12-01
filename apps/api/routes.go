@@ -17,6 +17,7 @@ import (
 var operationPermissions = map[string]auth.Permission{
 	"CreateClaim":        {Resource: "claim", Action: "create"},
 	"GetDecisionSummary": {Resource: "report", Action: "read"},
+	"CreateReceiptFile":  {Resource: "receipt", Action: "create"},
 }
 
 // pathParam matches a path parameter in a contract path, such as {id}.

@@ -21,13 +21,15 @@ type Actor struct {
 	Role string
 }
 
-// LineItemInput is one line item of a new claim. ExpenseDate is a calendar date.
+// LineItemInput is one line item of a new claim. ExpenseDate is a calendar date. ReceiptFileIDs are the Receipt Files
+// to attach; an id that the request could not parse is uuid.Nil, which matches no file.
 type LineItemInput struct {
-	Category    db.ExpenseCategory
-	Description string
-	ExpenseDate time.Time
-	Amount      money.Satang
-	ReceiptRef  string
+	Category       db.ExpenseCategory
+	Description    string
+	ExpenseDate    time.Time
+	Amount         money.Satang
+	ReceiptRef     string
+	ReceiptFileIDs []uuid.UUID
 }
 
 // Input is the content of a new claim. It has no total: the module calculates it (BR-08).
@@ -44,14 +46,15 @@ type Member struct {
 	Position string
 }
 
-// LineItem is a stored line item.
+// LineItem is a stored line item with its Receipt Files in upload order.
 type LineItem struct {
-	LineNo      int
-	Category    db.ExpenseCategory
-	Description string
-	ExpenseDate time.Time
-	Amount      money.Satang
-	ReceiptRef  string
+	LineNo       int
+	Category     db.ExpenseCategory
+	Description  string
+	ExpenseDate  time.Time
+	Amount       money.Satang
+	ReceiptRef   string
+	ReceiptFiles []ReceiptFile
 }
 
 // HistoryEntry is one row of the append-only claim history (BR-11). FromStatus is nil for a claim submitted directly.

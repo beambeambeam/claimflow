@@ -68,6 +68,20 @@ func (q *Queries) ApprovedTotalsByMonthCategory(ctx context.Context, arg Approve
 	return items, nil
 }
 
+const attachReceiptFiles = `-- name: AttachReceiptFiles :exec
+UPDATE receipt_files SET line_item_id = $1 WHERE id = ANY($2::uuid[])
+`
+
+type AttachReceiptFilesParams struct {
+	LineItemID uuid.NullUUID
+	Ids        []uuid.UUID
+}
+
+func (q *Queries) AttachReceiptFiles(ctx context.Context, arg AttachReceiptFilesParams) error {
+	_, err := q.db.Exec(ctx, attachReceiptFiles, arg.LineItemID, arg.Ids)
+	return err
+}
+
 const averageDecisionHours = `-- name: AverageDecisionHours :one
 SELECT count(*)::int AS decided,
        COALESCE(round(avg(extract(epoch FROM c.decided_at - c.first_submitted_at)) / 3600, 1), 0)::float8 AS hours
@@ -328,6 +342,15 @@ func (q *Queries) DeleteExpiredSessions(ctx context.Context, now pgtype.Timestam
 	return err
 }
 
+const deleteReceiptFile = `-- name: DeleteReceiptFile :exec
+DELETE FROM receipt_files WHERE id = $1
+`
+
+func (q *Queries) DeleteReceiptFile(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteReceiptFile, id)
+	return err
+}
+
 const deleteSession = `-- name: DeleteSession :exec
 DELETE FROM session WHERE id = $1
 `
@@ -336,6 +359,20 @@ DELETE FROM session WHERE id = $1
 func (q *Queries) DeleteSession(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, deleteSession, id)
 	return err
+}
+
+const deleteUnattachedReceiptFile = `-- name: DeleteUnattachedReceiptFile :execrows
+DELETE FROM receipt_files WHERE id = $1 AND line_item_id IS NULL
+`
+
+// DeleteUnattachedReceiptFile deletes the file only while no line item holds it, so a delete that races an attach
+// changes nothing.
+func (q *Queries) DeleteUnattachedReceiptFile(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteUnattachedReceiptFile, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const getClaim = `-- name: GetClaim :one
@@ -454,6 +491,44 @@ func (q *Queries) GetCredentialForLogin(ctx context.Context, arg GetCredentialFo
 		&i.Username,
 		&i.Role,
 		&i.PasswordHash,
+	)
+	return i, err
+}
+
+const getReceiptFile = `-- name: GetReceiptFile :one
+SELECT rf.id, rf.object_key, rf.uploader_id, rf.filename, rf.content_type, rf.size_bytes, rf.state,
+       rf.line_item_id, li.claim_id
+FROM receipt_files rf
+LEFT JOIN line_items li ON li.id = rf.line_item_id
+WHERE rf.id = $1
+`
+
+type GetReceiptFileRow struct {
+	ID          uuid.UUID
+	ObjectKey   string
+	UploaderID  uuid.UUID
+	Filename    string
+	ContentType string
+	SizeBytes   int32
+	State       ReceiptFileState
+	LineItemID  uuid.NullUUID
+	ClaimID     uuid.NullUUID
+}
+
+// GetReceiptFile returns a Receipt File and, when it is attached, the claim of its line item.
+func (q *Queries) GetReceiptFile(ctx context.Context, id uuid.UUID) (GetReceiptFileRow, error) {
+	row := q.db.QueryRow(ctx, getReceiptFile, id)
+	var i GetReceiptFileRow
+	err := row.Scan(
+		&i.ID,
+		&i.ObjectKey,
+		&i.UploaderID,
+		&i.Filename,
+		&i.ContentType,
+		&i.SizeBytes,
+		&i.State,
+		&i.LineItemID,
+		&i.ClaimID,
 	)
 	return i, err
 }
@@ -675,6 +750,35 @@ func (q *Queries) InsertLoadClaim(ctx context.Context, arg InsertLoadClaimParams
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const insertReceiptFile = `-- name: InsertReceiptFile :exec
+INSERT INTO receipt_files (id, object_key, uploader_id, filename, content_type, size_bytes, created_at)
+VALUES ($1, $2, $3, $4, $5,
+        $6, $7)
+`
+
+type InsertReceiptFileParams struct {
+	ID          uuid.UUID
+	ObjectKey   string
+	UploaderID  uuid.UUID
+	Filename    string
+	ContentType string
+	SizeBytes   int32
+	Now         pgtype.Timestamptz
+}
+
+func (q *Queries) InsertReceiptFile(ctx context.Context, arg InsertReceiptFileParams) error {
+	_, err := q.db.Exec(ctx, insertReceiptFile,
+		arg.ID,
+		arg.ObjectKey,
+		arg.UploaderID,
+		arg.Filename,
+		arg.ContentType,
+		arg.SizeBytes,
+		arg.Now,
+	)
+	return err
 }
 
 const insertSeedClaim = `-- name: InsertSeedClaim :execrows
@@ -910,6 +1014,49 @@ func (q *Queries) ListClaimLineItems(ctx context.Context, claimID uuid.UUID) ([]
 	return items, nil
 }
 
+const listClaimReceiptFiles = `-- name: ListClaimReceiptFiles :many
+SELECT li.line_no, rf.id, rf.filename, rf.content_type, rf.size_bytes
+FROM receipt_files rf
+JOIN line_items li ON li.id = rf.line_item_id
+WHERE li.claim_id = $1
+ORDER BY li.line_no, rf.id
+`
+
+type ListClaimReceiptFilesRow struct {
+	LineNo      int16
+	ID          uuid.UUID
+	Filename    string
+	ContentType string
+	SizeBytes   int32
+}
+
+// ListClaimReceiptFiles returns the Receipt Files of a claim's line items, by line, in upload order (UUIDv7).
+func (q *Queries) ListClaimReceiptFiles(ctx context.Context, claimID uuid.UUID) ([]ListClaimReceiptFilesRow, error) {
+	rows, err := q.db.Query(ctx, listClaimReceiptFiles, claimID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListClaimReceiptFilesRow
+	for rows.Next() {
+		var i ListClaimReceiptFilesRow
+		if err := rows.Scan(
+			&i.LineNo,
+			&i.ID,
+			&i.Filename,
+			&i.ContentType,
+			&i.SizeBytes,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listFinanceClaims = `-- name: ListFinanceClaims :many
 SELECT c.id, c.claim_no, c.status, c.title, c.total_satang, c.submitted_at, c.created_at,
        r.id AS requester_id, r.name AS requester_name, r.position AS requester_position
@@ -1120,6 +1267,57 @@ func (q *Queries) ListUserIDsByUsername(ctx context.Context, usernames []string)
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockReceiptFiles = `-- name: LockReceiptFiles :many
+SELECT rf.id, rf.uploader_id, rf.state, li.claim_id
+FROM receipt_files rf
+LEFT JOIN line_items li ON li.id = rf.line_item_id
+WHERE rf.id = ANY($1::uuid[])
+FOR UPDATE OF rf
+`
+
+type LockReceiptFilesRow struct {
+	ID         uuid.UUID
+	UploaderID uuid.UUID
+	State      ReceiptFileState
+	ClaimID    uuid.NullUUID
+}
+
+// LockReceiptFiles reads the Receipt Files that a claim save wants to attach and locks them until the transaction
+// ends, so two saves cannot attach one file twice (BR-18).
+func (q *Queries) LockReceiptFiles(ctx context.Context, ids []uuid.UUID) ([]LockReceiptFilesRow, error) {
+	rows, err := q.db.Query(ctx, lockReceiptFiles, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []LockReceiptFilesRow
+	for rows.Next() {
+		var i LockReceiptFilesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.UploaderID,
+			&i.State,
+			&i.ClaimID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const markReceiptFileReady = `-- name: MarkReceiptFileReady :exec
+UPDATE receipt_files SET state = 'READY' WHERE id = $1
+`
+
+func (q *Queries) MarkReceiptFileReady(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, markReceiptFileReady, id)
+	return err
 }
 
 const nextClaimSequence = `-- name: NextClaimSequence :one
