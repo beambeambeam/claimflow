@@ -33,10 +33,8 @@ type Config struct {
 
 // Object is what the bucket knows about one object.
 type Object struct {
-	Key          string
-	Size         int64
-	ContentType  string
-	LastModified time.Time
+	Size        int64
+	ContentType string
 }
 
 // Store is the bucket. Its methods take object keys, never URLs.
@@ -119,10 +117,8 @@ func (s *Store) Head(ctx context.Context, key string) (Object, error) {
 	}
 
 	return Object{
-		Key:          key,
-		Size:         aws.ToInt64(output.ContentLength),
-		ContentType:  aws.ToString(output.ContentType),
-		LastModified: aws.ToTime(output.LastModified),
+		Size:        aws.ToInt64(output.ContentLength),
+		ContentType: aws.ToString(output.ContentType),
 	}, nil
 }
 

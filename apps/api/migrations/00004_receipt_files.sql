@@ -13,8 +13,8 @@ CREATE TABLE receipt_files (
         CHECK (content_type IN ('image/jpeg', 'image/png', 'image/webp', 'application/pdf')),
     size_bytes   INTEGER            NOT NULL CHECK (size_bytes BETWEEN 1 AND 10485760),
     state        receipt_file_state NOT NULL DEFAULT 'UPLOADING',
-    -- An edit replaces a claim's line items, so the module detaches kept files before it deletes the old rows and
-    -- attaches them to the new ones. SET NULL only covers a line item deleted some other way.
+    -- An edit replaces a claim's line items: deleting the old rows sets this to NULL, and the module then attaches the
+    -- kept files to the new rows. A file the edit omits stays unattached.
     line_item_id UUID REFERENCES line_items (id) ON DELETE SET NULL,
     created_at   TIMESTAMPTZ        NOT NULL,
     CHECK (line_item_id IS NULL OR state = 'READY')
