@@ -96,8 +96,7 @@ export const ReceiptFilePicker = ({
           label="Add receipt file"
           mode="dropzone"
           onChange={(picked) => {
-            const list = picked === null ? [] : [picked].flat();
-            setNotice(list.length === 0 ? null : onAdd(list));
+            setNotice(picked === null ? null : onAdd([picked].flat()));
           }}
           value={[]}
         />
