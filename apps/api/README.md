@@ -18,14 +18,20 @@ Copy `.env.example` to `.env` for local values. Never commit `.env`.
 | `LOG_LEVEL` | `info` | `debug`, `info`, `warn`, or `error` |
 | `APP_VERSION` | `dev` | Release tag or git SHA that `/health` returns |
 | `WEB_DIR` | unset | Folder of the web build that the API serves outside `/api`, with `index.html` for client routes. The image sets `/app/web`; leave it unset in development, where the Vite server serves the web app |
+| `S3_BUCKET` | `claimflow-receipts` | Bucket of the Receipt Files |
+| `S3_REGION` | `ap-southeast-1` | Region of the bucket |
+| `S3_ENDPOINT` | unset | S3 endpoint the API reaches. Set it for RustFS (`http://localhost:9000`); unset, the SDK uses the regional AWS endpoint and virtual-hosted addressing |
+| `S3_PUBLIC_ENDPOINT` | `S3_ENDPOINT` | Endpoint that presigned URLs are signed for, the one the browser reaches. Compose sets it to `http://localhost:9000` while the API reaches `rustfs:9000` |
+| `AWS_ACCESS_KEY_ID` | – (required, sensitive) | Access key of the bucket. Locally the RustFS root key |
+| `AWS_SECRET_ACCESS_KEY` | – (required, sensitive) | Secret key of the bucket. Never commit a real value |
 | `SEED_USER_PASSWORD` | unset | Password for the seven demo users. Read only by `api seed`, which fails when it is unset. Never commit a value |
 
 ## Database
 
-PostgreSQL 17 runs in Docker Compose. From the repo root:
+PostgreSQL 17 and RustFS run in Docker Compose. From the repo root:
 
 ```sh
-bun run db:up      # start PostgreSQL on localhost:5432 (user, password, and database: claimflow)
+bun run deps:up    # start PostgreSQL on localhost:5432 (user, password, and database: claimflow) and RustFS on localhost:9000
 bun run --cwd apps/api migrate up
 ```
 
@@ -35,7 +41,11 @@ bun run --cwd apps/api migrate up
 
 `bun run seed:load` runs `api seed-load` under `varlock run`. It adds the F-10 load dataset: 240 claims with the fixed numbers `CLM-LOAD-0001` to `CLM-LOAD-0240`, with line items and history. Run `seed` first, because the load claims belong to the base seed users. A second run adds no claim twice. Each timed run of the root `bun run perf` approves `--rounds` submitted load claims, so a second run against the same deployment needs a database reset and `seed:load` again.
 
-`bun run db:down` stops the database and keeps its volume.
+`bun run db:down` stops the database and RustFS and keeps their volumes.
+
+## Receipt Files
+
+Receipt Files live in an S3 bucket, never in the database (ADR-0002). The browser uploads and downloads them through 5-minute presigned URLs, so the API never carries file bytes. `internal/storage` is the only package that imports the AWS SDK. Locally, `deps:up` runs RustFS and the one-shot `rustfs-init`, which creates the bucket and sets its CORS.
 
 ## Code generation
 
@@ -60,11 +70,13 @@ The contract is `openapi.yaml`. Paths start at `/api/v1`.
 | Method | Path | Response |
 | --- | --- | --- |
 | `GET` | `/api/v1/health` | 200 `{"status":"ok","version":"<APP_VERSION>"}`. Does not use the database |
-| `GET` | `/api/v1/ready` | 200 `{"status":"ok"}` when the database answers, else 503 `UNAVAILABLE` |
+| `GET` | `/api/v1/ready` | 200 `{"status":"ok"}` when the database answers and the receipt bucket is reachable, else 503 `UNAVAILABLE` |
 
 ## Tests
 
-Integration tests use `internal/pgtest`. It starts one PostgreSQL container per test package with [testcontainers-go](https://golang.testcontainers.org), migrates a template database once, and gives each test a fresh copy. Docker must run.
+Integration tests use `internal/pgtest` for the database and `internal/storage/storagetest`, an in-memory S3 server ([gofakes3](https://github.com/johannesboyne/gofakes3)), for the bucket.
+
+`internal/pgtest` starts one PostgreSQL container per test package with [testcontainers-go](https://golang.testcontainers.org), migrates a template database once, and gives each test a fresh copy. Docker must run.
 
 ## Scripts
 
