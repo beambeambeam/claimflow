@@ -127,7 +127,7 @@ These run inside `Create` and `Edit` in the claim's transaction (NFR-06), after 
 2. `HeadObject` on the key. No object → delete the row, 409 `CONFLICT`, "The upload did not finish. Try again."
 3. The stored `Content-Length` must equal `size` and the stored `Content-Type` must equal `contentType`. Otherwise go to 5.
 4. `GetObject` with `Range: bytes=0-511`, then `http.DetectContentType`. PDF needs the `%PDF-` prefix; the three image types need their own signatures. A match → `READY`, 200.
-5. On a mismatch, delete the object and the row, then 415 `UNSUPPORTED_MEDIA_TYPE`, field `file`, rule BR-18, "This file's content does not match its type."
+5. On a mismatch, delete the object and the row, then 415 `UNSUPPORTED_MEDIA_TYPE`, field `contentType`, rule BR-18, "This file's content does not match its type."
 
 ### 1.7 Access
 
@@ -326,4 +326,4 @@ The Sprint 3 Product DoD (`docs/sprints/sprint-3/definition-of-done.md`) applies
 | Version | Date | Change | Author |
 | --- | --- | --- | --- |
 | 0.1 | 2026-11-28 | Initial contract (F-11/01), from the F-11 spec and ADR-0002 | beambeambeam |
-| 0.2 | 2026-12-01 | Review of #123: submit takes no body, so files attach only on create and edit (§1.5, §1.8, §3, F11-AC-14, F11-TEST-16); the sweep deletes only unattached rows whose object is missing (§1.10, F11-AC-20, F11-TEST-22); the `size` bounds wording, and 422 for an empty file (§1.4, §1.8, §3, F11-AC-03, F11-TEST-03) | beambeambeam |
+| 0.2 | 2026-12-01 | Review of #123: submit takes no body, so files attach only on create and edit (§1.5, §1.8, §3, F11-AC-14, F11-TEST-16); the sweep deletes only unattached rows whose object is missing (§1.10, F11-AC-20, F11-TEST-22); the `size` bounds wording, and 422 for an empty file (§1.4, §1.8, §3, F11-AC-03, F11-TEST-03); field `contentType` on a content mismatch (§1.6) | beambeambeam |
