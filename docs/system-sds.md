@@ -2,8 +2,8 @@
 
 - **Product:** ClaimFlow – Department Expense Reimbursement System (repository: `beambeambeam/claimflow`)
 - **Team:** 1005, 1045
-- **Version:** 0.21 (draft for Deliverable 1)
-- **Last updated:** 2026-11-28
+- **Version:** 0.22 (draft for Deliverable 1)
+- **Last updated:** 2026-12-02
 - **Baseline:** `docs/srs.md` v0.4 · Glossary: `GLOSSARY.md` · Decisions: `docs/adr/`
 
 This document defines the system-wide design: architecture, data model, the API contract and its conventions, roles and access, authentication, configuration, and deployment. Each feature contract in `docs/sprints/` refines it with exact operations in `apps/api/openapi.yaml`, screens, and schema changes.
@@ -26,19 +26,19 @@ flowchart LR
         H --> CM[Claim module<br/>policy + lifecycle + rules<br/>+ Receipt Files]
         H --> AM[Auth module]
         CM & AM --> DB[internal/db<br/>sqlc over pgx]
-        CM --> ST[internal/storage<br/>aws-sdk-go-v2 S3 client]
+        CM --> ST[internal/storage<br/>cloud.google.com/go/storage]
     end
 
     DB -- "SQL over TCP" --> PG[(PostgreSQL)]
-    ST -- "HeadObject, GetObject range,<br/>DeleteObject, presign" --> S3[(S3 bucket<br/>RustFS locally, AWS S3 in production)]
-    B -- "PUT / GET with presigned URL<br/>(Receipt File bytes only)" --> S3
+    ST -- "attributes, range read,<br/>delete, list, sign" --> GCS[(GCS bucket<br/>fake-gcs-server locally)]
+    B -- "PUT / GET with signed URL<br/>(Receipt File bytes only)" --> GCS
     SPEC[(openapi.yaml)] -. generates .-> H
     SPEC -. generates .-> CL[web API client] -.-> B
 ```
 
 - **Local:** the web dev server (`:3000`) proxies `/api` to the API (`:8080`), so the browser stays on one origin. This proxy already exists in the repo.
 - **Production:** the API container also serves the built web files (Section 9), so there is one origin and cookies work without any CORS setup.
-- **Receipt Files (F-11):** the browser sends and fetches Receipt File bytes straight to and from the S3 bucket with presigned URLs that the API signs after its own checks. The API never carries file bytes (ADR-0002). Only the bucket needs CORS; the app still needs none.
+- **Receipt Files (F-11):** the browser sends and fetches Receipt File bytes straight to and from the GCS bucket with V4 signed URLs that the API signs after its own checks. The API never carries file bytes (ADR-0002). Only the bucket needs CORS; the app still needs none.
 
 ### 1.2 Technology stack
 
@@ -63,8 +63,8 @@ flowchart LR
 | CSRF | `net/http.CrossOriginProtection` (Go 1.25+) | to add | Standard library check that uses the browser's Fetch metadata; no tokens |
 | Logging | `log/slog` JSON with request ID | to add | One log line per request that can be found from an error response |
 | Configuration | varlock (`.env.schema`, generated `env/env.go`) + committed `.env.example` | in repo | Typed, validated environment with sensitive-value handling; `.env.example` documents it (NFR-04) |
-| Object storage (F-11) | `aws-sdk-go-v2` (`service/s3` and `s3.PresignClient`), RustFS `1.0.7` in the compose stack, an AWS S3 bucket in production | to add | One S3 API for both environments; presigned URLs keep file bytes off the API (ADR-0002). `feature/s3/manager` is deprecated and `transfermanager` is 0.x, so neither is used. |
-| Tests | Go `testing` + `gotestsum`; `testcontainers-go` (PostgreSQL) for integration; `gofakes3` (in-process S3) for the storage adapter; Vitest via `vp test` + Testing Library + MSW (web); Playwright (E2E) | partly in repo | Covers all three test levels the course requires |
+| Object storage (F-11) | `cloud.google.com/go/storage` with V4 signed URLs; a GCS bucket in `asia-southeast1` in production, fake-gcs-server in the compose stack | to add | One cloud with Cloud Run, and no storage key: on Cloud Run the runtime service account signs through IAM. Signed URLs keep file bytes off the API (ADR-0002). |
+| Tests | Go `testing` + `gotestsum`; `testcontainers-go` (PostgreSQL) for integration; fake-gcs-server's `fakestorage` (in-process GCS) for the storage adapter; Vitest via `vp test` + Testing Library + MSW (web); Playwright (E2E) | partly in repo | Covers all three test levels the course requires |
 | Packaging | Docker (API image already builds in CI); the image also contains the web build | in repo | Lab 5 |
 
 ### 1.3 Module responsibilities
@@ -77,8 +77,8 @@ flowchart LR
 | Claim module (`internal/claim`) | **All claim business rules** (BR-01 to BR-17): the claim policy, the lifecycle, totals, the conditional update, history, transactions. | Know about HTTP or Gin. |
 | Auth module (`internal/auth`) | Login, logout, sessions, bans, route-level permissions. | Know about claims. |
 | `internal/db` (sqlc) | Generated queries and row types. | Make permission decisions. |
-| `internal/storage` | The S3 adapter: presign PUT and GET, head and read the first bytes of an object, delete, list, and head bucket (F-11). | Know about claims, Receipt File rules, or who may see a file. |
-| S3 bucket | Receipt File bytes, private, keyed `receipts/<uuidv7>`. CORS lets the web origin `PUT` and `GET`. | Hold any record of which claim a file belongs to; that is in PostgreSQL. |
+| `internal/storage` | The GCS adapter: sign PUT and GET, read an object's attributes and first bytes, delete, list, and the readiness ping (F-11). | Know about claims, Receipt File rules, or who may see a file. |
+| GCS bucket | Receipt File bytes, private, keyed `receipts/<uuidv7>`. CORS lets the web origin `PUT` and `GET`. | Hold any record of which claim a file belongs to; that is in PostgreSQL. |
 | PostgreSQL | Durable storage. Constraints and triggers are the last line of defence: FKs, CHECKs, unique indexes, the append-only history trigger. | – |
 
 **Where rules are enforced:** in the claim module, backed up by database constraints. Tests call the claim module's interface (Section 3.1) against a real PostgreSQL, so they cover how the rules are called, not only the rules alone.
@@ -128,7 +128,7 @@ apps/api/
     httperr/                       # shared: RFC 9457 problem responses and request IDs (Section 4.2)
     system/                        # shared: /health and /ready (Section 4.3)
     money/                         # shared: the money.Satang type (Section 2.3)
-    storage/                       # shared: the S3 adapter over aws-sdk-go-v2 (F-11, Section 3.4)
+    storage/                       # shared: the GCS adapter over cloud.google.com/go/storage (F-11, Section 3.4)
     pgtest/                        # shared, tests only: one PostgreSQL container per package, a fresh database per test
   migrations/                      # goose SQL migrations (one schema for all features)
 ```
@@ -285,7 +285,7 @@ Indexes: `(requester_id, status)` and `(assigned_reviewer_id, status)`.
 | amount_satang | BIGINT | NOT NULL, CHECK `> 0 AND <= 2000000` (BR-05). CHECK `category <> 'MEALS' OR amount_satang <= 150000` (BR-12). |
 | receipt_ref | VARCHAR(50) | NOT NULL (D-09). Still required when the line item has Receipt Files. |
 
-**`receipt_files`** (F-11) – one row per Receipt File. The bytes are in the S3 bucket under `object_key`.
+**`receipt_files`** (F-11) – one row per Receipt File. The bytes are in the GCS bucket under `object_key`.
 
 | Field | Type | Constraints |
 | --- | --- | --- |
@@ -337,7 +337,7 @@ Indexes: `(line_item_id)` and `(uploader_id, created_at)`. The limit of 5 Receip
 
 | Command (in `apps/api`) | Purpose |
 | --- | --- |
-| `bun run deps:up` (repo root) | `docker compose up -d --wait db rustfs rustfs-init`: PostgreSQL 17 and RustFS with named volumes, and the one-shot bucket and CORS setup, for local development. It replaces `db:up`. |
+| `bun run deps:up` (repo root) | `docker compose up -d --wait db gcs gcs-init`: PostgreSQL 17 and fake-gcs-server with named volumes, and the one-shot bucket setup, for local development. It replaces `db:up`. |
 | `bun run migrate up\|down\|status` | Runs `api migrate`, a subcommand of the API binary. goose applies the SQL files in `migrations/`, which are embedded in the binary, under a PostgreSQL advisory lock. The API never migrates at startup. |
 | `bun run migrate:new <name> sql` | Adds a goose SQL migration file |
 | `bun run generate` | Regenerate `env/env.go` (varlock), `internal/api` (oapi-codegen), and `internal/db` (sqlc); generated code is committed, and CI fails if regenerating changes it |
@@ -422,21 +422,21 @@ Each call runs in one transaction (`pgx.BeginFunc`, NFR-06):
 
 ### 3.4 Receipt Files (F-11)
 
-Receipt File rules live in `internal/claim/receipt.go` behind the methods in Section 3.1. The bucket is reached through a small `Store` interface that `claim` defines and `internal/storage` implements, so `claim` never imports the AWS SDK.
+Receipt File rules live in `internal/claim/receipt.go` behind the methods in Section 3.1. The bucket is reached through a small `Store` interface that `claim` defines and `internal/storage` implements, so `claim` never imports the GCS client.
 
 ```mermaid
 sequenceDiagram
     participant B as Browser
     participant A as API (claim module)
     participant D as PostgreSQL
-    participant S as S3 bucket
+    participant S as GCS bucket
     B->>A: POST /receipt-files {filename, contentType, size}
     A->>A: type and size checks (BR-18)
     A->>D: insert receipt_files (UPLOADING)
     A-->>B: 201 {id, uploadUrl, uploadHeaders, expiresAt}
-    B->>S: PUT uploadUrl (Content-Type, Content-Length signed)
+    B->>S: PUT uploadUrl with uploadHeaders (Content-Type, x-goog-content-length-range signed)
     B->>A: POST /receipt-files/{id}/complete
-    A->>S: HeadObject, then GET Range bytes=0-511
+    A->>S: object attributes, then read bytes 0-511
     A->>D: state = READY
     A-->>B: 200 ReceiptFile
     B->>A: POST /claims {items: [{..., receiptFileIds}]}
@@ -445,16 +445,16 @@ sequenceDiagram
 
 | Step | Rule |
 | --- | --- |
-| Create | The declared type must be JPEG, PNG, WebP, or PDF (415) and the size 1 byte to 10 MB (422 when empty, 413 when larger), with a field message (NFR-08). The API inserts an `UPLOADING` row and returns a presigned `PUT` for `receipts/<id>` with `Content-Type` and `Content-Length` signed and a 5-minute expiry. |
-| Complete | Uploader only. `HeadObject` must find the object with the declared size and type. The first 512 bytes must sniff as the declared type. On a match the row becomes `READY`. A missing object → 409 `CONFLICT`; a wrong size or type → 415. On either failure the API deletes the object and the row. |
+| Create | The declared type must be JPEG, PNG, WebP, or PDF (415) and the size 1 byte to 10 MB (422 when empty, 413 when larger), with a field message (NFR-08). The API inserts an `UPLOADING` row and returns a V4 signed `PUT` for `receipts/<id>` with a 5-minute expiry. `Content-Type` and `x-goog-content-length-range: 0,<size>` are signed and returned in `uploadHeaders`, so the bucket rejects a larger body. |
+| Complete | Uploader only. The object must exist, and its attributes must show the declared size and type. The first 512 bytes must sniff as the declared type. On a match the row becomes `READY`. A missing object → 409 `CONFLICT`; a wrong size or type → 415. On either failure the API deletes the object and the row. |
 | Attach | `items[].receiptFileIds` in the claim create and edit bodies. Submit takes no body and submits the attached files as saved. Each ID must exist, belong to the actor, be `READY`, and not be attached to another line item. A line item ends with at most 5. A failure is a 422 field error `items[i].receiptFileIds` with rule BR-18, and nothing is saved. Links are written in the claim's transaction (NFR-06). Omitting an attached ID from an edit detaches it, and the sweep removes it later. |
 | Frozen | A Receipt File attached to a claim that is not `DRAFT` or `RETURNED` cannot be detached: the edit gives 409 `INVALID_TRANSITION`, rule BR-03. |
 | Delete | Uploader only, and only while the file is unattached; an attached file gives 409 `CONFLICT` and leaves its line item only through a claim edit (BR-13). The row is deleted in the transaction and the object after the commit. If the object delete fails, the row stays deleted and the sweep removes the object. |
-| Download | `GET /receipt-files/{id}/content` → 302 to a presigned `GET` with a 5-minute expiry, `response-content-type` set to the stored type, and `response-content-disposition` set to `inline` with the original filename. Visibility follows Section 5.2. |
+| Download | `GET /receipt-files/{id}/content` → 302 to a V4 signed `GET` with a 5-minute expiry, `response-content-type` set to the stored type, and `response-content-disposition` set to `inline` with the original filename. Visibility follows Section 5.2. |
 | Sweep | Deletes unattached Receipt Files older than 24 hours (row and object), objects under `receipts/` with no row, and unattached rows whose object is missing. It never deletes an attached row; it reports one whose object is missing. |
 
-- **Two endpoints, one config.** The API calls the bucket at `S3_ENDPOINT`. It signs URLs for `S3_PUBLIC_ENDPOINT`, because the signed host must be the one the browser reaches (`localhost:9000` locally, while the API reaches `rustfs:9000` inside compose). Path-style addressing is on only when an endpoint is set. In production both are unset, so the SDK uses the regional AWS endpoint.
-- **Checksums.** Both SDK clients set `RequestChecksumCalculation` and `ResponseChecksumValidation` to `WhenRequired`, so RustFS and other S3-compatible stores accept the requests.
+- **Keyless signing.** On Cloud Run the client uses the runtime service account and signs through the IAM `signBlob` call, so no storage key exists. The account has `roles/storage.objectUser` on the bucket and `roles/iam.serviceAccountTokenCreator` on itself (Section 9).
+- **Local signing.** When `STORAGE_EMULATOR_HOST` is set, the client talks to fake-gcs-server and signs with a fixed dummy signer, because fake-gcs-server does not check signatures. URLs are signed for `GCS_PUBLIC_HOST`, the host the browser reaches (`localhost:4443`, while the API reaches `gcs:4443` inside compose). It defaults to `STORAGE_EMULATOR_HOST`. This is the only difference between local and production.
 - **History.** Attaching or removing a Receipt File writes no history entry of its own. Withdraw, reject, and approve keep the files.
 
 ## 4. API contract and conventions
@@ -531,9 +531,9 @@ The contract holds the exact shapes. All paths are under `/api/v1`.
 | POST | `/receipt-files` | Start a Receipt File upload `{ filename, contentType, size }` → 201 `{ id, uploadUrl, uploadHeaders, expiresAt }` | `receipt:create` | 3 |
 | POST | `/receipt-files/{id}/complete` | Check the stored object and mark the Receipt File `READY` | session; uploader | 3 |
 | DELETE | `/receipt-files/{id}` | Delete an unattached Receipt File | session; uploader | 3 |
-| GET | `/receipt-files/{id}/content` | 302 to a presigned download URL | session; policy | 3 |
+| GET | `/receipt-files/{id}/content` | 302 to a signed download URL | session; policy | 3 |
 | GET | `/health` | Liveness, no auth, no DB: `{ status, version }` | none | 1 |
-| GET | `/ready` | Readiness, no auth: pings the database and runs `HeadBucket` (F-11); 503 if either fails | none | 1 |
+| GET | `/ready` | Readiness, no auth: pings the database and lists at most one object in the bucket (F-11); 503 if either fails | none | 1 |
 
 **Filters (FR-13, Sprint 3):** `status` and `category` match exactly (a claim matches `category` if any line item has it). `from`/`to` are inclusive Asia/Bangkok dates on the first submission date, or on the creation date for drafts. `q` is a case-insensitive substring match on the title.
 
@@ -732,18 +732,15 @@ Configuration is declared in each app's varlock `.env.schema`:
 | `SEED_USER_PASSWORD` | – | seed only | **yes** |
 | `APP_VERSION` | git SHA / release tag, set at build | no | no |
 | `WEB_DIR` | `/app/web` in the image; unset in development | no | no |
-| `S3_BUCKET` | `claimflow-receipts` | yes (F-11) | no |
-| `S3_REGION` | `ap-southeast-1`; any value for RustFS | yes (F-11) | no |
-| `S3_ENDPOINT` | `http://localhost:9000` locally, `http://rustfs:9000` in compose; unset in production | no | no |
-| `S3_PUBLIC_ENDPOINT` | `http://localhost:9000`; defaults to `S3_ENDPOINT` | no | no |
-| `AWS_ACCESS_KEY_ID` | – | yes (F-11) | **yes** |
-| `AWS_SECRET_ACCESS_KEY` | – | yes (F-11) | **yes** |
+| `GCS_BUCKET` | `claimflow-receipts` locally; the production bucket name | yes (F-11) | no |
+| `STORAGE_EMULATOR_HOST` | `localhost:4443` locally, `gcs:4443` in compose; unset in production. Read by the GCS client | no | no |
+| `GCS_PUBLIC_HOST` | `localhost:4443` in compose; defaults to `STORAGE_EMULATOR_HOST`; unset in production | no | no |
 
 Business limits (amount caps, the high-value threshold, the 8-hour session lifetime, the return limit) come from the SRS, so they are constants in code and not configuration.
 
 `apps/web` keeps its existing `API_URL` for the dev proxy. The web bundle contains no secrets.
 
-On GCP, sensitive values live in **Secret Manager** and are injected into Cloud Run as environment variables (Lab 5). The AWS key pair for the Receipt File bucket is stored the same way (F-11).
+On GCP, sensitive values live in **Secret Manager** and are injected into Cloud Run as environment variables (Lab 5). The Receipt File bucket needs no secret: the runtime service account reaches it and signs URLs through IAM (F-11).
 
 ## 9. Deployment design (implemented in Lab 5)
 
@@ -761,16 +758,16 @@ flowchart LR
     Mig --> CR[Cloud Run: claimflow]
     CR -- Cloud SQL connector --> SQL[(Cloud SQL<br/>PostgreSQL 17)]
     SM[Secret Manager] -. env vars .-> CR
-    CR -- "aws-sdk-go-v2" --> AS3[(AWS S3 bucket<br/>ap-southeast-1)]
+    CR -- "runtime service account" --> GB[(cpe334-claimflow-receipts<br/>asia-southeast1)]
 ```
 
 | Concern | Design |
 | --- | --- |
 | Image | One image from the root `Dockerfile`, built with the repository root as context. A web stage runs `vp build`, the Go stage builds the API, and the Alpine runtime (varlock, runs as `nobody`, port 8080) contains the binary and the web `dist/` at `/app/web` (`WEB_DIR`). The build argument `APP_VERSION` sets the version. Migrations and the seed are subcommands of the same binary. |
 | Web delivery | The Gin router serves `dist/` for every path outside `/api`, falling back to `index.html` for client-side routes. Hashed assets get `Cache-Control: public, max-age=31536000, immutable`, and `index.html` gets `no-cache`. One origin means the session cookie works without CORS. Only the Receipt File bucket has CORS, for the web origin (F-11). |
-| Local | `docker compose up --build` runs `postgres:17` (named volume, so data survives restarts – NFR-05), a one-shot `migrate` service (`migrate up`, then `seed`), `rustfs/rustfs:1.0.7` (named volume, `/health` healthcheck, S3 port on loopback), a one-shot `rustfs-init` (`amazon/aws-cli`) that creates the bucket and sets CORS for `http://localhost:3000` and `http://localhost:8080`, and the image as `app`, which waits for `rustfs-init` (NFR-10). |
+| Local | `docker compose up --build` runs `postgres:17` (named volume, so data survives restarts – NFR-05), a one-shot `migrate` service (`migrate up`, then `seed`), fake-gcs-server as `gcs` (named volume, port on loopback, `-public-host localhost:4443`), a one-shot `gcs-init` that creates the bucket, and the image as `app`, which waits for `gcs-init` (NFR-10). |
 | Cloud runtime | **Cloud Run** (stateless) + **Cloud SQL for PostgreSQL 17** (durable). Sessions are stored in the DB, so instance restarts do not log users out. The startup probe calls `/ready`, so a revision gets traffic only once it can reach the database. |
-| Object storage (F-11) | An AWS S3 bucket in `ap-southeast-1`, created by the idempotent `deploy/aws-storage.sh`: Block Public Access on, SSE-S3, versioning off, CORS for the Cloud Run URL, and a lifecycle rule that aborts incomplete multipart uploads after 1 day. The API uses an IAM user whose policy allows only `s3:GetObject`, `s3:PutObject`, `s3:DeleteObject`, and `s3:ListBucket` on that bucket. The production image contains no storage server. |
+| Object storage (F-11) | The GCS bucket `cpe334-claimflow-receipts` in `asia-southeast1`, the Cloud Run region, created by the idempotent `deploy/setup.sh`: uniform bucket-level access, public access prevention, versioning off, soft delete off, and CORS for the Cloud Run URL (`PUT`, `GET`, `Content-Type`, `x-goog-content-length-range`). The script creates the bucket and its IAM bindings in step 9, before the image, migrate job, and service (steps 10 to 12), and sets CORS in step 13 from the service URL read with `gcloud run services describe`. The runtime service account has `roles/storage.objectUser` on this bucket only and `roles/iam.serviceAccountTokenCreator` on itself, so it signs URLs through the IAM Credentials API with no key. The deploy passes only `GCS_BUCKET`. The production image contains no storage server. |
 | Migrations | `goose up` runs as a Cloud Run job before the new revision gets traffic. The app never changes the schema on startup. |
 | Logs | `slog` JSON on stdout with Cloud Logging field names (`severity`, `message`), one line per request with `requestId`, method, route, status, and latency. Sensitive values are never logged. |
 | Release identity | Images are tagged with the full git SHA only and deployed by digest; `/health` returns that SHA as `version`. A semantic-release tag `vG.X.Y.Z` (G = generation, from `release.config.js`) maps to its SHA with `git rev-list -n 1 vG.X.Y.Z`. |
@@ -805,14 +802,14 @@ Tests go through each module's interface. They test behaviour, not internals, so
 | Policy matrix (Go) | `testing`, table-driven, in-process | `claim.Allowed`: every role × ownership/assignment × status → visible and allowed actions | `rev.malee` on her own `SUBMITTED` claim → no `approve` |
 | Value types (Go) | `testing`, table-driven | `money.Satang` JSON decoding, clock-based date window | BR-05 boundaries: `"0.00"`, `"0.01"`, `"20000.00"`, `"20000.01"`, `"1.005"`; BR-07 at Bangkok midnight |
 | Claim module (Go) | `claim.Service` against `pgtest` PostgreSQL, fixed clock | Every BR through `Create`/`Edit`/`Act`; transactions; history rows; the history trigger | Self-approval → `ErrForbidden`; status and history unchanged |
-| HTTP (Go) | `httptest` + full router + `pgtest`; the real `internal/storage` adapter against an in-process `gofakes3` server (F-11) | Contract validation, problem responses, cookies, cross-origin protection, the route inventory and access tests (5.3), Receipt File rules | Anonymous request to every operation → 401 |
+| HTTP (Go) | `httptest` + full router + `pgtest`; the real `internal/storage` adapter against an in-process fake-gcs-server (`fakestorage`, F-11) | Contract validation, problem responses, cookies, cross-origin protection, the route inventory and access tests (5.3), Receipt File rules | Anonymous request to every operation → 401 |
 | Concurrency (Go) | Two goroutines `Act` on the same claim with the same version | BR-13 | Exactly one success, one `ErrConflict`, one history row |
 | Unit/component (web) | Vitest via `vp test`, Testing Library, MSW handlers typed from the generated client | Forms, problem → field messages, `allowedActions` → buttons, navigation by permission | Finance user sees no "New Claim" link |
-| E2E | Playwright against a local seeded stack before each release, not in CI (Product DoD item 4) | Critical journeys; the only proof of the real presign, CORS, and RustFS path (F-11) | Requester submits → reviewer approves → requester sees Approved with history |
+| E2E | Playwright against a local seeded stack before each release, not in CI (Product DoD item 4) | Critical journeys; the only proof of the browser `PUT`, CORS, and fake-gcs-server path (F-11) | Requester submits → reviewer approves → requester sees Approved with history |
 
 Test files follow each language's standard layout:
 
-- **Go:** `_test.go` files sit in the same folder as the code they test. The Go toolchain requires this: `go test` finds tests only in the package folder, and only a test file in that folder can test unexported code. Shared test helpers live in `internal/pgtest`. `gofakes3` does not check presigned signatures, so router tests write the object directly in place of the browser's `PUT`. It starts one PostgreSQL container per test package, migrates a template database once, and gives each test a fresh database copied from the template (`CREATE DATABASE ... TEMPLATE`), so tests stay independent without migrating again.
+- **Go:** `_test.go` files sit in the same folder as the code they test. The Go toolchain requires this: `go test` finds tests only in the package folder, and only a test file in that folder can test unexported code. Shared test helpers live in `internal/pgtest`. fake-gcs-server does not check signatures, so router tests write the object directly in place of the browser's `PUT`. It starts one PostgreSQL container per test package, migrates a template database once, and gives each test a fresh database copied from the template (`CREATE DATABASE ... TEMPLATE`), so tests stay independent without migrating again.
 - **Web:** `*.test.ts(x)` files sit in a `__test__/` folder (Section 1.4.2).
 
 Both apps require **100% coverage**: the API through `.testcoverage.yml`, the web through `test.coverage.thresholds` in `apps/web/vite.config.ts`. Only generated code is excluded. For the API that is `env/`, `internal/api/`, and `internal/db/`; for the web it is `src/lib/api/` and `src/routeTree.gen.ts`. The mapping from AC to test IDs is in each feature's STS and in `docs/traceability.md`.
@@ -837,7 +834,7 @@ Both apps require **100% coverage**: the API through `.testcoverage.yml`, the we
 | SD-14 | RFC 9457 problem details with `code` and `errors` extensions | Custom error envelope | A standard format that HTTP tools understand, defined once in the contract. |
 | SD-15 | One image: the API serves the web build | Cloud Storage + CDN; a separate web service | One origin for the cookie, one deploy, no CORS for the app. Since F-11 only the Receipt File bucket has CORS (SD-17). |
 | SD-16 | Server-computed `allowedActions` on every claim | Web derives buttons from role and status | Rules live only in the claim policy; the web cannot drift from them. |
-| SD-17 | Receipt Files in S3; the browser moves the bytes with presigned URLs; downloads are a 302 to a presigned `GET` | Go CDK through the API (#61); GCS XML API with HMAC keys; keyless web identity federation | ADR-0002. The API stays small and fast, and one S3 API serves RustFS and AWS. |
+| SD-17 | Receipt Files in GCS through `cloud.google.com/go/storage`; the browser moves the bytes with V4 signed URLs that the runtime service account signs; downloads are a 302 to a signed `GET` | AWS S3 with an access key; GCS XML API with HMAC keys; RustFS locally; Go CDK through the API (#61) | ADR-0002. One cloud with Cloud Run, no storage key, and the API stays small and fast. |
 | SD-18 | Receipt File rules in `claim`; the bucket client in the shared `internal/storage` | A separate `receipt` feature | Who may see or change a file depends on its claim, and `depguard` forbids importing `claim` from another feature (1.4.1). |
 
 ## 12. Revision history
@@ -865,3 +862,4 @@ Both apps require **100% coverage**: the API through `.testcoverage.yml`, the we
 | 0.14 | 2026-11-18 | 9.1 matches the live rulesets: admin bypass on `sprint` and `lab`, up to date before merging on all three, no last-push approval rule (#53) | 1005 |
 | 0.13 | 2026-11-17 | Lab 5 (#53): the root `Dockerfile` and `WEB_DIR` (8, 9); the `migrate` compose service (9); `image` replaces `api_image` and is a required check in the `main`, `sprint`, and `lab` rulesets; the `lab` ruleset is documented (9, 9.1) | 1005 |
 | 0.21 | 2026-11-28 | F-11 Receipt Files (Sprint 3), SRS 0.4 (ADR-0002): storage path (1.1); `aws-sdk-go-v2`, RustFS, `gofakes3` (1.2, 10); `internal/storage` and `receipt.go` (1.3, 1.4.1); `receipt_files` (2.1, 2.2); `deps:up` replaces `db:up`, and `sweep` (2.5); Receipt File methods and rules (3.1, 3.4); 413, 415 (4.2); the `/receipt-files` operations and the bucket check in `/ready` (4.3); `receipt:create` (5.1); Receipt File visibility (5.2, 5.3); upload UI (7.1, 7.2); `S3_*` and `AWS_*` (8); RustFS in compose and the AWS bucket (9); SD-15 amended; SD-17, SD-18 | beambeambeam |
+| 0.22 | 2026-12-02 | F-11 storage moves from AWS S3 to GCS (ADR-0002 rewritten, F-11 contract 0.4): `cloud.google.com/go/storage` and fake-gcs-server (1.1, 1.2, 10); the GCS adapter (1.3, 1.4.1); `deps:up` starts `gcs` and `gcs-init` (2.5); signed `x-goog-content-length-range`, keyless signing, local signing (3.4); `/ready` lists one object (4.3); `GCS_BUCKET`, `STORAGE_EMULATOR_HOST`, `GCS_PUBLIC_HOST`, and no storage secret (8); the GCS bucket and IAM in `deploy/setup.sh` (9); SD-17 | beambeambeam |
