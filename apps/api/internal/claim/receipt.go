@@ -139,7 +139,7 @@ func (s Service) CompleteReceiptFile(ctx context.Context, actor Actor, id uuid.U
 	if errors.Is(err, storage.ErrNotFound) {
 		return ReceiptFile{}, errors.Join(ErrUploadIncomplete, deleteRow(ctx, queries, id))
 	}
-	if err != nil { // coverage-ignore
+	if err != nil {
 		return ReceiptFile{}, err
 	}
 
@@ -431,8 +431,7 @@ func (s Service) Sweep(ctx context.Context) (SweepReport, error) {
 			continue
 		}
 
-		// The bucket answered the list just before, so a test cannot make this delete fail.
-		if err := s.store.Delete(ctx, object.Key); err != nil { // coverage-ignore
+		if err := s.store.Delete(ctx, object.Key); err != nil {
 			return report, fmt.Errorf("delete receipt object: %w", err)
 		}
 		report.Objects++
@@ -453,9 +452,8 @@ func (s Service) Sweep(ctx context.Context) (SweepReport, error) {
 			continue
 		}
 
-		// The bucket answered the list just before, so a test cannot make this delete fail.
 		deleted, err := s.deleteUnattached(ctx, queries, row.ID, row.ObjectKey)
-		if err != nil { // coverage-ignore
+		if err != nil {
 			return report, err
 		}
 		if deleted {
