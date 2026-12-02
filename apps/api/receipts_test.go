@@ -170,8 +170,8 @@ func TestF11TEST03CreateChecksSizeAndType(t *testing.T) {
 		t.Fatalf("upload path = %q, want %q", location.Path, want)
 	}
 
-	if location.Host != testBucket.Host {
-		t.Fatalf("upload host = %q, want %q", location.Host, testBucket.Host)
+	if location.Host != testBucket.PublicHost {
+		t.Fatalf("upload host = %q, want %q", location.Host, testBucket.PublicHost)
 	}
 
 	query := location.Query()

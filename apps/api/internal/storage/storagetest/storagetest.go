@@ -5,7 +5,9 @@ package storagetest
 
 import (
 	"context"
+	"net"
 	"net/http/httptest"
+	"strconv"
 	"testing"
 	"time"
 
@@ -19,10 +21,13 @@ const Bucket = "claimflow-receipts"
 
 // Server is one fake GCS server with the Bucket.
 type Server struct {
-	// Host is the host:port the Server listens on, which signed URLs name too.
+	// Host is the host:port the Store calls, as `gcs:4443` inside compose.
 	Host string
-	fake *fakestorage.Server
-	http *httptest.Server
+	// PublicHost is the same listener under another name, the one signed URLs name, as `localhost:4443` for the
+	// browser. fake-gcs-server serves path-style object requests only on it, as in compose.
+	PublicHost string
+	fake       *fakestorage.Server
+	http       *httptest.Server
 	// at is the fixed write time of a Server from StartAt, and zero on the wall clock.
 	at time.Time
 }
@@ -44,12 +49,13 @@ func StartAt(t *testing.T, at time.Time) *Server {
 }
 
 // newAt starts a Server that writes objects at at, or at the wall-clock time when at is zero. The listener comes
-// first, because fake-gcs-server accepts path-style object requests only on its public host.
+// first, because the public host names its port.
 func newAt(at time.Time) *Server {
 	listener := httptest.NewUnstartedServer(nil)
 	host := listener.Listener.Addr().String()
+	public := "localhost:" + strconv.Itoa(listener.Listener.Addr().(*net.TCPAddr).Port)
 
-	fake, err := fakestorage.NewServerWithOptions(fakestorage.Options{NoListener: true, Scheme: "http", PublicHost: host})
+	fake, err := fakestorage.NewServerWithOptions(fakestorage.Options{NoListener: true, Scheme: "http", PublicHost: public})
 	if err != nil { // coverage-ignore
 		panic(err)
 	}
@@ -58,7 +64,7 @@ func newAt(at time.Time) *Server {
 	listener.Config.Handler = fake.HTTPHandler()
 	listener.Start()
 
-	return &Server{Host: host, fake: fake, http: listener, at: at}
+	return &Server{Host: host, PublicHost: public, fake: fake, http: listener, at: at}
 }
 
 // Advance moves the clock of a Server from StartAt. A Server from New or Start has no clock to move.
@@ -78,7 +84,7 @@ func Start(t *testing.T) *Server {
 
 // Config is the storage configuration that reaches the Server.
 func (s *Server) Config() storage.Config {
-	return storage.Config{Bucket: Bucket, EmulatorHost: s.Host}
+	return storage.Config{Bucket: Bucket, EmulatorHost: s.Host, PublicHost: s.PublicHost}
 }
 
 // Store returns a Store on the Server.

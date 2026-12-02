@@ -71,7 +71,9 @@ func New(ctx context.Context, cfg *Config) (*Store, error) {
 
 	var options []option.ClientOption
 	if cfg.EmulatorHost != "" {
-		options = append(options, option.WithEndpoint("http://"+cfg.EmulatorHost+"/storage/v1/"), option.WithoutAuthentication())
+		// fake-gcs-server serves the XML API's path-style reads only on its public host, so reads go through the JSON API.
+		options = append(options,
+			option.WithEndpoint("http://"+cfg.EmulatorHost+"/storage/v1/"), option.WithoutAuthentication(), storage.WithJSONReads())
 
 		public := cfg.PublicHost
 		if public == "" {
