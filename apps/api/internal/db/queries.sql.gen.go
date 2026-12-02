@@ -1377,6 +1377,7 @@ SELECT rf.id, rf.uploader_id, rf.state, li.claim_id
 FROM receipt_files rf
 LEFT JOIN line_items li ON li.id = rf.line_item_id
 WHERE rf.id = ANY($1::uuid[])
+ORDER BY rf.id
 FOR UPDATE OF rf
 `
 
@@ -1388,7 +1389,8 @@ type LockReceiptFilesRow struct {
 }
 
 // LockReceiptFiles reads the Receipt Files that a claim save wants to attach and locks them until the transaction
-// ends, so two saves cannot attach one file twice (BR-18).
+// ends, so two saves cannot attach one file twice (BR-18). It locks in ID order, so two saves that share files cannot
+// deadlock.
 func (q *Queries) LockReceiptFiles(ctx context.Context, ids []uuid.UUID) ([]LockReceiptFilesRow, error) {
 	rows, err := q.db.Query(ctx, lockReceiptFiles, ids)
 	if err != nil {
