@@ -199,7 +199,7 @@ func TestF11TEST17FrozenClaimsKeepTheirFiles(t *testing.T) {
 			decodeProblem(t, receiptRequest(t, router, anan, http.MethodDelete, "/"+claim.file, ""), http.StatusConflict, "CONFLICT")
 
 			if status != "DRAFT" {
-				// F-05's edit check answers first, with its rule BR-10 (F11-AC-15 names BR-03).
+				// F-05's edit check answers first, with its rule BR-10 (F11-AC-15, contract v0.3).
 				expectTransition(t, putClaim(t, router, anan, claim.id, claim.version, itemWithFiles()), "BR-10", "Only a draft or a returned claim can be edited.")
 			}
 
