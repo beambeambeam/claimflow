@@ -60,14 +60,14 @@ After F-02/01, the work splits into three paths (rules, My Claims, detail → de
 
 - **Goal:** high-value claims need a final Finance decision; users can filter and search; reviewers and Finance see decision summaries; requesters attach Receipt Files that reviewers and Finance can open; the product meets NFR-07 with realistic data.
 - **Features:** F-08 Two-stage high-value approval · F-09 Filter and search · F-10 Decision summaries · F-11 Receipt Files
-- **Responsibilities established:** SR-05 (performance, NFR-07). SR-01, SR-04, SR-06 re-verified; F-11 also re-verifies SR-02 (S3 credentials from env) and SR-07 (compose runs RustFS).
+- **Responsibilities established:** SR-05 (performance, NFR-07). SR-01, SR-04, SR-06 re-verified; F-11 also re-verifies SR-02 (no storage key: the bucket is reached through the runtime service account) and SR-07 (compose runs fake-gcs-server).
 - **Dependencies:** F-04 → F-08 → F-10. F-03 and F-04 → F-09. F-07 → F-08/01 (withdrawing a `PendingFinance` claim is tested in F-08). F-02, F-03, F-05, F-06 → F-11.
 - **Completion outcome:**
   - **By 29 Nov (D2):** all Sprint 3 contracts written; F-08 implemented, tested, and on `main` in the D2 candidate. This is the "at least one Sprint 3 workflow" that D2 asks for.
   - **By 30 Nov:** F-09, F-10, and F-11 implemented and tested, so no main workflow is left for the exam period.
   - **1–11 Dec:** defect fixes, UAT re-tests, NFR-07 timed run on the deployed release, final regression, and the demo video only.
   - **By 13 Dec (Final):** final release on `main`, deployed on GCP.
-- **Work order (critical path):** the Sprint 3 contracts are one `docs:` PR into `sprint-3` (25–26 Nov), merged before any implementation. F-11 was added on 28 Nov; its contract is F-11/01, a `docs:` PR into `sprint-3` merged before F-11/02.
+- **Work order (critical path):** the Sprint 3 contracts are one `docs:` PR into `sprint-3` (25–26 Nov), merged before any implementation. F-11 was added on 28 Nov; its contract is F-11/01, a `docs:` PR into `sprint-3` merged before F-11/02. On 2 Dec the storage moved from AWS S3 to GCS: F-11/04 switches it (a `docs:` PR, then the code PR), and F-11/05 sets up the production bucket after it.
 
 ```mermaid
 flowchart LR
@@ -79,7 +79,8 @@ flowchart LR
     E --> F
     G[F-11/01 F-11 contract] --> H[F-11/02 attach and open on a new claim]
     H --> I[F-11/03 drafts, returned claims, and sweep]
-    H --> J[F-11/04 production S3]
+    H --> J[F-11/04 switch storage to GCS]
+    J --> K[F-11/05 production GCS bucket]
 ```
 
 After F-08/02, the work splits into two paths (filters, summary), so both students can work at the same time with separate write scopes. F-08 is on the D2 path; F-09 and F-10 follow by 30 Nov. F-11 depends only on released features, so its path runs beside F-09 and F-10.
@@ -234,3 +235,4 @@ Record every scope or date change here with its reason. Do not rewrite earlier e
 | 2026-11-23 | Sprint 2 starts on 23 Nov from `sprint-2` (cut from `main` at the Sprint 1 release). The F-05, F-06, and F-07 contracts are written on 23–24 Nov and merged before any implementation; the seven tickets (#39 to #45) follow the §2 work order, and the Sprint 2 release to `main` is planned for 27–28 Nov, before the D2 and Lab 7 deadline on 29 Nov. F-08 for D2 (§2.3) overlaps Sprint 2: the F-08 contract is written on 25–26 Nov next to the Sprint 2 tickets, and `sprint-3` is cut from `sprint-2` once F-07/01 (#45) merges, because F-08/01 tests withdrawal from `PendingFinance`. The D2 candidate on 28 Nov is still the release PR from `sprint-3` (§7). If F-08 is not done by then, the D2 candidate is the Sprint 2 release alone and the D2 report lists F-08 as incomplete (Product DoD item 10). The feature scope is unchanged. | Sprint 1 ended on 15 Nov (entry above), and Lab 5 and Lab 6 used 16–22 Nov. | Pending review |
 | 2026-11-25 | The Sprint 2 release merged to `main` on 25 Nov (#109, tag `v0.1.1.0`), not on 27–28 Nov. `sprint-3` was cut from `main` after that release, not from `sprint-2` after F-07/01 as the 2026-11-23 entry says. This is the normal §7 flow, and F-08/01 builds on the released F-07. The Sprint 3 contracts (F-08, F-09, F-10, and the Sprint 3 Product DoD) are written on 25–26 Nov and merge into `sprint-3` before any implementation; the §2.3 work order now says so. F-08 (#46, #47) targets the D2 candidate release PR from `sprint-3` on 28 Nov. If F-08 is not done by then, the D2 report lists it as incomplete (Product DoD item 10). F-09 and F-10 (#48 to #50) are done by 30 Nov. The feature scope is unchanged. | Sprint 2 finished on 25 Nov. | Pending review |
 | 2026-11-28 | F-11 Receipt Files (SRS v0.4: FR-15 to FR-17, BR-18; D-09 and EX-05 revised) joins Sprint 3. It replaces the planned extra F-EXTRA-01 (#61). Its contract (`docs/sprints/sprint-3/F-11-receipt-files.md`) is F-11/01 and merges into `sprint-3` before F-11/02 to F-11/04, which are done by 30 Nov. F-11 depends only on released features, so the F-08, F-09, and F-10 work order is unchanged. | Receipt Files were the one planned extra, and S3 storage was ready to design. | Pending review |
+| 2026-12-02 | F-11 Receipt Files move from AWS S3 to Google Cloud Storage (ADR-0002 rewritten, F-11 contract 0.4). A new F-11/04 switches the storage, first as a `docs:` PR and then as the code PR, which also updates the READMEs. The production bucket ticket (#127) becomes F-11/05, is set up in `deploy/setup.sh` with no storage key, and is blocked by F-11/04. The feature scope is unchanged. | One cloud with Cloud Run, and no long-lived key. Production held no Receipt File yet, so nothing has to move. | Pending review |

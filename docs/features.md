@@ -23,7 +23,7 @@ This document splits the SRS into **features**, which are user-visible slices de
 | F-08 | Two-stage high-value approval | A claim over 10,000.00 THB approved by a non-Finance reviewer moves to `PendingFinance`. A Finance Officer then makes the final approve or reject decision. If the assigned reviewer is a Finance Officer, their approval is final. | FR-07, FR-12, BR-01, BR-02, BR-03, BR-04, BR-09, NFR-08 | F-04 | 3 |
 | F-09 | Filter and search | Filter the claims a user may see by status, category, and date range, and search them by title. | FR-13 | F-03, F-04 | 3 |
 | F-10 | Decision summaries | Counts by status, approved total by category and month, and average decision time. Reviewers see their assigned claims; Finance sees the whole department. | FR-14 | F-04, F-08 | 3 |
-| F-11 | Receipt Files | The requester attaches photos or PDFs to each line item while the claim is new, a `Draft`, or `Returned`. Anyone who can see the claim opens them from Claim Detail. The browser moves the file bytes straight to S3 with presigned URLs (ADR-0002). An operator sweep removes files never attached. | FR-02, FR-07, FR-15, FR-16, FR-17, BR-03, BR-08, BR-10, BR-11, BR-18, NFR-02, NFR-04, NFR-06, NFR-08, NFR-10 | F-02, F-03, F-05, F-06 | 3 |
+| F-11 | Receipt Files | The requester attaches photos or PDFs to each line item while the claim is new, a `Draft`, or `Returned`. Anyone who can see the claim opens them from Claim Detail. The browser moves the file bytes straight to a Cloud Storage bucket with signed URLs (ADR-0002). An operator sweep removes files never attached. | FR-02, FR-07, FR-15, FR-16, FR-17, BR-03, BR-08, BR-10, BR-11, BR-18, NFR-02, NFR-04, NFR-06, NFR-08, NFR-10 | F-02, F-03, F-05, F-06 | 3 |
 
 ### 1.1 Dependency graph
 
@@ -102,7 +102,7 @@ Each feature and responsibility is designed in the system SDS (`docs/system-sds.
 | F-08 | 3.2 `APPROVE` → `PENDING_FINANCE`, `FINAL_APPROVE`, `FINAL_REJECT`; 4.3 `final-approve`, `final-reject`; 5.2; 5.3 `scope=finance`; 7.1 Finance Queue |
 | F-09 | 4.3 filters; 5.2 visibility; 5.3 `scope=all` |
 | F-10 | 4.4 decision summary; 5.3 matrix; 7.1 Summary |
-| F-11 | 1.1 storage path; 1.4.1 `internal/storage`; 2.2 `receipt_files`; 2.5 `deps:up`, `sweep`; 3.4 Receipt Files; 4.3 `/receipt-files`; 5.1 `receipt:create`; 5.2 Receipt File visibility; 7.1 New Claim, Edit Claim, Claim Detail; 8 `S3_*`, `AWS_*`; 9 storage; SD-17, SD-18 |
+| F-11 | 1.1 storage path; 1.4.1 `internal/storage`; 2.2 `receipt_files`; 2.5 `deps:up`, `sweep`; 3.4 Receipt Files; 4.3 `/receipt-files`; 5.1 `receipt:create`; 5.2 Receipt File visibility; 7.1 New Claim, Edit Claim, Claim Detail; 8 `GCS_BUCKET`, `STORAGE_EMULATOR_HOST`, `GCS_PUBLIC_HOST`; 9 storage; SD-17, SD-18 |
 | SR-01 | 4.2 error format; 5 roles, ownership, and permissions (route inventory test in 5.3); 6 cross-origin protection |
 | SR-02 | 8 configuration and secrets |
 | SR-03 | 2.5 migrations; 9 deployment |
