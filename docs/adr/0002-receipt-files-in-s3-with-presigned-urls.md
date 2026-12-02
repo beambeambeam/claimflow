@@ -12,5 +12,6 @@ Receipt Files are stored in an S3 bucket through `aws-sdk-go-v2`: RustFS in the 
 
 - The bucket needs CORS rules for the web origin, locally and in production.
 - An upload takes two calls: the browser PUTs to the presigned URL, then asks the API to complete it. The API checks the stored object's size and first bytes before the Receipt File can be linked.
+- The presigned PUT stays valid for its 5 minutes after Complete, so the uploader can replace the bytes after the check. The risk is low, because a download always sends the declared `Content-Type` and `Content-Disposition`, whatever the object holds.
 - Objects can be orphaned, so a sweep deletes unlinked Receipt Files and objects with no database row.
 - The production image contains no storage server. Only env vars point it at the bucket.
