@@ -291,7 +291,7 @@ F-11/03 (#126) on `feat/receipt-files-drafts-sweep`, stacked on F-11/02, tested 
 | F11-TEST-02 | F11-AC-02 | `apps/api/receipts_test.go` · `TestF11TEST02ReadyFollowsTheBucket` | pass | red c81474c, green b1f41ed (#125) |
 | F11-TEST-03 | F11-AC-03 | `apps/api/receipts_test.go` · `TestF11TEST03CreateChecksSizeAndType` | pass | red c81474c, green b1f41ed (#125) |
 | F11-TEST-04 | F11-AC-04 | `apps/api/receipts_test.go` · `TestF11TEST04CompleteChecksTheObject` | pass | red c81474c, green b1f41ed (#125) |
-| F11-TEST-05 | F11-AC-05 | `apps/api/receipts_test.go` · `TestF11TEST05CreateClaimAttachesReceiptFiles` | pass | red c81474c, green b1f41ed (#125) |
+| F11-TEST-05 | F11-AC-05 | `apps/api/receipts_test.go` · `TestF11TEST05CreateClaimAttachesReceiptFiles` | pass. A missing receipt reference gives 400 `BAD_REQUEST` from the F-02 schema check (contract v0.3) | red c81474c, green b1f41ed (#125) |
 | F11-TEST-06 | F11-AC-06 | `apps/api/receipts_test.go` · `TestF11TEST06ClaimDetailListsReceiptFiles` | pass | red c81474c, green b1f41ed (#125) |
 | F11-TEST-07 | F11-AC-07 | `apps/api/receipts_test.go` · `TestF11TEST07UploaderDeletesUnattachedFile` | pass | red c81474c, green b1f41ed (#125) |
 | F11-TEST-08 | F11-AC-08 | `apps/api/receipts_test.go` · `TestF11TEST08DownloadRedirectsToPresignedGet` | pass | red c81474c, green b1f41ed (#125) |
