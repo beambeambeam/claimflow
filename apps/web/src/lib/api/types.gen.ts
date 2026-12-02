@@ -109,14 +109,18 @@ export type ReceiptFileInput = {
 export type ReceiptUpload = {
   id: string;
   /**
-   * A presigned `PUT` for the object `receipts/<id>`.
+   * A signed `PUT` for the object `receipts/<id>`.
    */
   uploadUrl: string;
   /**
-   * The headers the `PUT` must send. The browser adds `Content-Length` itself.
+   * The headers the `PUT` must send, as given. The URL signs both. The browser adds `Content-Length` itself.
    */
   uploadHeaders: {
     'Content-Type': string;
+    /**
+     * `0,<size>`: the bucket rejects a body larger than the declared size.
+     */
+    'x-goog-content-length-range': string;
   };
   expiresAt: string;
 };

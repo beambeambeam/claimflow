@@ -349,7 +349,7 @@ export const getDecisionSummary = <ThrowOnError extends boolean = false>(options
 /**
  * Start the upload of a Receipt File (F-11).
  *
- * Needs the `receipt:create` route permission, so a Finance Officer gets 403. The module checks `contentType` (415) and `size` (422 when 0, 413 above 10,485,760 bytes), so the schema does not bound them (BR-18). The answer is a presigned `PUT` for the bucket that expires after 5 minutes.
+ * Needs the `receipt:create` route permission, so a Finance Officer gets 403. The module checks `contentType` (415) and `size` (422 when 0, 413 above 10,485,760 bytes), so the schema does not bound them (BR-18). The answer is a signed `PUT` for the bucket that expires after 5 minutes.
  */
 export const createReceiptFile = <ThrowOnError extends boolean = false>(options: Options<CreateReceiptFileData, ThrowOnError>): RequestResult<CreateReceiptFileResponses, CreateReceiptFileErrors, ThrowOnError> => (options.client ?? client).post<CreateReceiptFileResponses, CreateReceiptFileErrors, ThrowOnError>({
   requestValidator: async (data) => await z.object({
@@ -401,7 +401,7 @@ export const completeReceiptFile = <ThrowOnError extends boolean = false>(option
 /**
  * Open a Receipt File (F-11).
  *
- * An attached file follows its claim's visibility (SDS §5.2); an unattached one is visible only to its uploader. The answer redirects to a presigned `GET` that expires after 5 minutes and shows the file inline with its stored type.
+ * An attached file follows its claim's visibility (SDS §5.2); an unattached one is visible only to its uploader. The answer redirects to a signed `GET` that expires after 5 minutes and shows the file inline with its stored type.
  */
 export const getReceiptFileContent = <ThrowOnError extends boolean = false>(options: Options<GetReceiptFileContentData, ThrowOnError>): RequestResult<GetReceiptFileContentResponses, GetReceiptFileContentErrors, ThrowOnError> => (options.client ?? client).get<GetReceiptFileContentResponses, GetReceiptFileContentErrors, ThrowOnError>({
   requestValidator: async (data) => await z.object({

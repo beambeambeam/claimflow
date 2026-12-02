@@ -204,7 +204,7 @@ export const ClaimForm = ({
       .flatMap((item) => item.receiptFiles)
       .find((file) => file.key === key);
 
-  // Creates the row, sends the bytes to the presigned URL, then asks the server to check them (F-11 §1.2).
+  // Creates the row, sends the bytes to the signed URL, then asks the server to check them (F-11 §1.2).
   const upload = async (key: string, file: File) => {
     const controller = new AbortController();
     const { signal } = controller;

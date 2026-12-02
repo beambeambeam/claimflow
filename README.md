@@ -19,7 +19,7 @@ bun run --cwd apps/api migrate up
 bun run dev
 ```
 
-`deps:up` starts PostgreSQL and RustFS, the local S3-compatible store for Receipt Files, and creates the receipt bucket with its CORS. An `apps/api/.env` made before Receipt Files needs the `S3_*` and `AWS_*` lines of `apps/api/.env.example`.
+`deps:up` starts PostgreSQL and fake-gcs-server, the local GCS bucket for Receipt Files on `localhost:4443`, and creates the receipt bucket. It needs no storage key. An `apps/api/.env` made before the move to GCS needs the `GCS_BUCKET` and `STORAGE_EMULATOR_HOST` lines of `apps/api/.env.example` in place of its `S3_*` and `AWS_*` lines.
 
 The web app runs on http://localhost:3000 and the API on http://localhost:8080. The web dev server proxies `/api` requests to the API, so the browser calls the same origin and needs no CORS setup. To use another API, copy `apps/web/.env.example` to `apps/web/.env` and change `API_URL`.
 
@@ -28,7 +28,7 @@ The web app runs on http://localhost:3000 and the API on http://localhost:8080. 
 A new database needs its tables and the demo data before the app has anything to show. Set `SEED_USER_PASSWORD` in `apps/api/.env` (local only, never committed) to a password of your choice, then run:
 
 ```sh
-bun run deps:up                    # start PostgreSQL and RustFS
+bun run deps:up                    # start PostgreSQL and fake-gcs-server
 bun run --cwd apps/api migrate up  # create the tables
 bun run --cwd apps/api seed        # add the demo users and sample claims
 ```
@@ -85,7 +85,7 @@ Run these at the repository root:
 | Script | Description |
 | --- | --- |
 | `bun run dev` | Start every app dev server |
-| `bun run deps:up` / `bun run db:down` | Start local PostgreSQL and RustFS (with the receipt bucket and its CORS) / stop them |
+| `bun run deps:up` / `bun run db:down` | Start local PostgreSQL and fake-gcs-server (with the receipt bucket) / stop them |
 | `bun run generate` | Regenerate env, API server, queries, and web client |
 | `bun run build` | Build every app |
 | `bun run test` / `bun run test:coverage` | Test every app |

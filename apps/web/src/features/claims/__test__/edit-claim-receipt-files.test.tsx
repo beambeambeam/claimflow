@@ -81,7 +81,10 @@ const server = setupServer(
         data: {
           id,
           uploadUrl: `http://bucket.test/receipts/${id}`,
-          uploadHeaders: { "Content-Type": input.contentType },
+          uploadHeaders: {
+            "Content-Type": input.contentType,
+            "x-goog-content-length-range": `0,${input.size}`,
+          },
           expiresAt: "2026-12-01T10:05:00Z",
         },
       },

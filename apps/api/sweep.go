@@ -21,7 +21,12 @@ func sweep(ctx context.Context, databaseURL string, cfg *storage.Config, now fun
 	}
 	defer pool.Close()
 
-	report, err := claim.NewService(pool, storage.New(cfg), now).Sweep(ctx)
+	store, err := storage.New(ctx, cfg)
+	if err != nil { // coverage-ignore
+		return fmt.Errorf("storage client: %w", err)
+	}
+
+	report, err := claim.NewService(pool, store, now).Sweep(ctx)
 	if err != nil {
 		return fmt.Errorf("sweep: %w", err)
 	}

@@ -130,7 +130,7 @@ func draftRouter(t *testing.T, pool *pgxpool.Pool) http.Handler {
 	t.Helper()
 
 	seedDemoUsers(t, pool)
-	return newRouterAt(discardLogger(), testEnv(0), pool, func() time.Time { return draftHTTPNow })
+	return newRouterAt(discardLogger(), testEnv(0), pool, testBucket.Store(), func() time.Time { return draftHTTPNow })
 }
 
 func TestF05TEST05OnlyOwnerCanOpenDraft(t *testing.T) {

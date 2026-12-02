@@ -22,11 +22,8 @@ func setVarlockEnv(t *testing.T, overrides map[string]any) {
 		"BCRYPT_COST":           12,
 		"LOG_LEVEL":             "debug",
 		"APP_VERSION":           "v1.0.0",
-		"S3_BUCKET":             "claimflow-receipts",
-		"S3_REGION":             "ap-southeast-1",
-		"S3_ENDPOINT":           "http://localhost:9000",
-		"AWS_ACCESS_KEY_ID":     "claimflow-local",
-		"AWS_SECRET_ACCESS_KEY": "claimflow-local-secret",
+		"GCS_BUCKET":            "claimflow-receipts",
+		"STORAGE_EMULATOR_HOST": "localhost:4443",
 	}
 
 	for key, value := range overrides {
@@ -58,20 +55,17 @@ func TestLoadConfig(t *testing.T) {
 		t.Fatalf("loadConfig() error = %v", err)
 	}
 
-	endpoint := "http://localhost:9000"
+	emulator := "localhost:4443"
 	want := env.Env{
-		GinMode:            "debug",
-		Port:               9000,
-		DatabaseUrl:        "postgres://claimflow@localhost:5432/claimflow",
-		CookieSecure:       false,
-		BcryptCost:         12,
-		LogLevel:           "debug",
-		AppVersion:         "v1.0.0",
-		S3Bucket:           "claimflow-receipts",
-		S3Region:           "ap-southeast-1",
-		S3Endpoint:         &endpoint,
-		AwsAccessKeyId:     "claimflow-local",
-		AwsSecretAccessKey: "claimflow-local-secret",
+		GinMode:             "debug",
+		Port:                9000,
+		DatabaseUrl:         "postgres://claimflow@localhost:5432/claimflow",
+		CookieSecure:        false,
+		BcryptCost:          12,
+		LogLevel:            "debug",
+		AppVersion:          "v1.0.0",
+		GcsBucket:           "claimflow-receipts",
+		StorageEmulatorHost: &emulator,
 	}
 	if !reflect.DeepEqual(cfg, want) {
 		t.Fatalf("loadConfig() = %+v, want %+v", cfg, want)

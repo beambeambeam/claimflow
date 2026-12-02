@@ -445,7 +445,7 @@ export const getDecisionSummaryOptions = (options?: Options<GetDecisionSummaryDa
 /**
  * Start the upload of a Receipt File (F-11).
  *
- * Needs the `receipt:create` route permission, so a Finance Officer gets 403. The module checks `contentType` (415) and `size` (422 when 0, 413 above 10,485,760 bytes), so the schema does not bound them (BR-18). The answer is a presigned `PUT` for the bucket that expires after 5 minutes.
+ * Needs the `receipt:create` route permission, so a Finance Officer gets 403. The module checks `contentType` (415) and `size` (422 when 0, 413 above 10,485,760 bytes), so the schema does not bound them (BR-18). The answer is a signed `PUT` for the bucket that expires after 5 minutes.
  */
 export const createReceiptFileMutation = (options?: Partial<Options<CreateReceiptFileData>>): UseMutationOptions<CreateReceiptFileResponse, CreateReceiptFileError, Options<CreateReceiptFileData>> => {
   const mutationOptions: UseMutationOptions<CreateReceiptFileResponse, CreateReceiptFileError, Options<CreateReceiptFileData>> = {
@@ -504,7 +504,7 @@ export const getReceiptFileContentQueryKey = (options: Options<GetReceiptFileCon
 /**
  * Open a Receipt File (F-11).
  *
- * An attached file follows its claim's visibility (SDS §5.2); an unattached one is visible only to its uploader. The answer redirects to a presigned `GET` that expires after 5 minutes and shows the file inline with its stored type.
+ * An attached file follows its claim's visibility (SDS §5.2); an unattached one is visible only to its uploader. The answer redirects to a signed `GET` that expires after 5 minutes and shows the file inline with its stored type.
  */
 export const getReceiptFileContentOptions = (options: Options<GetReceiptFileContentData>) => queryOptions<GetReceiptFileContentResponse, GetReceiptFileContentError, GetReceiptFileContentResponse, ReturnType<typeof getReceiptFileContentQueryKey>>({
   queryFn: async ({ queryKey, signal }) => {

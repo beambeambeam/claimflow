@@ -209,7 +209,7 @@ func fullySeededRouter(t *testing.T, pool *pgxpool.Pool) http.Handler {
 		t.Fatalf("seed: %v", err)
 	}
 
-	return newRouterAt(discardLogger(), testEnv(0), pool, func() time.Time { return claimsNow })
+	return newRouterAt(discardLogger(), testEnv(0), pool, testBucket.Store(), func() time.Time { return claimsNow })
 }
 
 // seededClaimID returns the id of the seeded claim with claimNo.

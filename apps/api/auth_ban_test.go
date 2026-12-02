@@ -50,7 +50,7 @@ func TestF01TEST05BannedUsersCannotLogIn(t *testing.T) {
 	insertUserWithBan(t, pool, "ban.forever", true, nil)
 	insertUserWithBan(t, pool, "ban.tomorrow", true, &tomorrow)
 	insertUserWithBan(t, pool, "ban.yesterday", true, &yesterday)
-	router := newRouter(discardLogger(), testEnv(0), pool)
+	router := newRouter(discardLogger(), testEnv(0), pool, testBucket.Store())
 
 	forever := decodeProblem(t, postLogin(t, router, "ban.forever", "correct-password"), http.StatusUnauthorized, "UNAUTHENTICATED")
 	until := decodeProblem(t, postLogin(t, router, "ban.tomorrow", "correct-password"), http.StatusUnauthorized, "UNAUTHENTICATED")
@@ -86,7 +86,7 @@ func getMeWithCookie(t *testing.T, handler http.Handler, token string) *httptest
 func TestF01TEST06BanDeletesSessions(t *testing.T) {
 	pool := pgtest.New(t)
 	userID := insertCredentialUser(t, pool)
-	router := newRouter(discardLogger(), testEnv(0), pool)
+	router := newRouter(discardLogger(), testEnv(0), pool, testBucket.Store())
 
 	login := postLogin(t, router, "req.anan", "correct-password")
 	if login.Code != http.StatusOK {

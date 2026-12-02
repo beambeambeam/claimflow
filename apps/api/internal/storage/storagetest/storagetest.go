@@ -1,15 +1,15 @@
-// Package storagetest runs an in-process S3 bucket for tests, with gofakes3 (F-11 contract §6). gofakes3 does not
-// check signatures, so a test checks a presigned URL's parts, then writes the object itself.
+// Package storagetest runs an in-process GCS bucket for tests, with fake-gcs-server's fakestorage (F-11 contract §6).
+// fake-gcs-server checks neither signatures nor the length range, so a test checks a signed URL's parts, then writes
+// the object itself.
 package storagetest
 
 import (
-	"bytes"
+	"context"
 	"net/http/httptest"
 	"testing"
 	"time"
 
-	"github.com/johannesboyne/gofakes3"
-	"github.com/johannesboyne/gofakes3/backend/s3mem"
+	"github.com/fsouza/fake-gcs-server/fakestorage"
 
 	"github.com/beambeambeam/claimflow/apps/api/internal/storage"
 )
@@ -17,18 +17,19 @@ import (
 // Bucket is the name of the test bucket.
 const Bucket = "claimflow-receipts"
 
-// Server is one fake S3 server with the Bucket.
+// Server is one fake GCS server with the Bucket.
 type Server struct {
-	URL     string
-	backend *s3mem.Backend
-	http    *httptest.Server
-	// clock is the fixed clock of a Server from StartAt, and nil on the wall clock.
-	clock gofakes3.TimeSourceAdvancer
+	// Host is the host:port the Server listens on, which signed URLs name too.
+	Host string
+	fake *fakestorage.Server
+	http *httptest.Server
+	// at is the fixed write time of a Server from StartAt, and zero on the wall clock.
+	at time.Time
 }
 
 // New starts a Server on the wall clock. The caller closes it.
 func New() *Server {
-	return newAt(gofakes3.DefaultTimeSource(), nil)
+	return newAt(time.Time{})
 }
 
 // StartAt starts a Server whose objects are written at the fixed time at, until Advance moves it. It stops when the
@@ -36,29 +37,33 @@ func New() *Server {
 func StartAt(t *testing.T, at time.Time) *Server {
 	t.Helper()
 
-	clock := gofakes3.FixedTimeSource(at)
-	server := newAt(clock, clock)
+	server := newAt(at)
 	t.Cleanup(server.Close)
 
 	return server
 }
 
-func newAt(clock gofakes3.TimeSource, advancer gofakes3.TimeSourceAdvancer) *Server {
-	backend := s3mem.New(s3mem.WithTimeSource(clock))
-	if err := backend.CreateBucket(Bucket); err != nil { // coverage-ignore
+// newAt starts a Server that writes objects at at, or at the wall-clock time when at is zero. The listener comes
+// first, because fake-gcs-server accepts path-style object requests only on its public host.
+func newAt(at time.Time) *Server {
+	listener := httptest.NewUnstartedServer(nil)
+	host := listener.Listener.Addr().String()
+
+	fake, err := fakestorage.NewServerWithOptions(fakestorage.Options{NoListener: true, Scheme: "http", PublicHost: host})
+	if err != nil { // coverage-ignore
 		panic(err)
 	}
+	fake.CreateBucketWithOpts(fakestorage.CreateBucketOpts{Name: Bucket})
 
-	// Presigned URLs are checked long after they are signed in a test with a fixed clock, so the skew check is off.
-	faker := gofakes3.New(backend, gofakes3.WithTimeSkewLimit(0))
-	server := httptest.NewServer(faker.Server())
+	listener.Config.Handler = fake.HTTPHandler()
+	listener.Start()
 
-	return &Server{URL: server.URL, backend: backend, http: server, clock: advancer}
+	return &Server{Host: host, fake: fake, http: listener, at: at}
 }
 
 // Advance moves the clock of a Server from StartAt. A Server from New or Start has no clock to move.
 func (s *Server) Advance(by time.Duration) {
-	s.clock.Advance(by)
+	s.at = s.at.Add(by)
 }
 
 // Start starts a Server that stops when the test ends.
@@ -73,16 +78,19 @@ func Start(t *testing.T) *Server {
 
 // Config is the storage configuration that reaches the Server.
 func (s *Server) Config() storage.Config {
-	return storage.Config{
-		Bucket: Bucket, Region: "ap-southeast-1", Endpoint: s.URL, AccessKeyID: "test", SecretAccessKey: "test",
-	}
+	return storage.Config{Bucket: Bucket, EmulatorHost: s.Host}
 }
 
 // Store returns a Store on the Server.
 func (s *Server) Store() *storage.Store {
 	config := s.Config()
 
-	return storage.New(&config)
+	store, err := storage.New(context.Background(), &config)
+	if err != nil { // coverage-ignore
+		panic(err)
+	}
+
+	return store
 }
 
 // Close stops the Server, so the bucket stops answering.
@@ -90,21 +98,21 @@ func (s *Server) Close() {
 	s.http.Close()
 }
 
-// Put writes an object as the browser's presigned PUT would.
+// Put writes an object as the browser's signed PUT would.
 func (s *Server) Put(t *testing.T, key, contentType string, body []byte) {
 	t.Helper()
 
-	_, err := s.backend.PutObject(Bucket, key, map[string]string{"Content-Type": contentType}, bytes.NewReader(body), int64(len(body)), nil)
-	if err != nil { // coverage-ignore
-		t.Fatalf("put %s: %v", key, err)
-	}
+	s.fake.CreateObject(fakestorage.Object{
+		ObjectAttrs: fakestorage.ObjectAttrs{BucketName: Bucket, Name: key, ContentType: contentType, Created: s.at, Updated: s.at},
+		Content:     body,
+	})
 }
 
 // Has reports whether the object at key exists.
 func (s *Server) Has(t *testing.T, key string) bool {
 	t.Helper()
 
-	_, err := s.backend.HeadObject(Bucket, key)
+	_, err := s.fake.GetObject(Bucket, key)
 
 	return err == nil
 }

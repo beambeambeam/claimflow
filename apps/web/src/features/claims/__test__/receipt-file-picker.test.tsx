@@ -66,7 +66,10 @@ const server = setupServer(
         data: {
           id,
           uploadUrl: `http://bucket.test/receipts/${id}`,
-          uploadHeaders: { "Content-Type": input.contentType },
+          uploadHeaders: {
+            "Content-Type": input.contentType,
+            "x-goog-content-length-range": `0,${input.size}`,
+          },
           expiresAt: "2026-12-01T10:05:00Z",
         },
       },
@@ -234,7 +237,7 @@ describe(
       expect(screen.queryByLabelText("Add receipt file")).toBeNull();
     });
 
-    it("uploads to the presigned URL with progress, and disables Submit and Save as draft until it completes", async () => {
+    it("uploads to the signed URL with its signed headers and progress, and disables Submit and Save as draft until it completes", async () => {
       const user = renderForm();
 
       await pick(user, png("ticket.png"));
@@ -245,7 +248,10 @@ describe(
       ]);
       expect(upload.method).toBe("PUT");
       expect(upload.url).toBe(`http://bucket.test/receipts/${fileId(1)}`);
-      expect(upload.headers).toEqual({ "Content-Type": "image/png" });
+      expect(upload.headers).toEqual({
+        "Content-Type": "image/png",
+        "x-goog-content-length-range": "0,2048",
+      });
       expect(isDisabled("Submit")).toBe(true);
       expect(isDisabled("Save as draft")).toBe(true);
 

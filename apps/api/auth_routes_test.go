@@ -28,7 +28,7 @@ func TestF01TEST12EveryOperationNeedsASession(t *testing.T) {
 		t.Fatalf("load contract: %v", err)
 	}
 
-	router := newRouter(discardLogger(), testEnv(0), pgtest.New(t))
+	router := newRouter(discardLogger(), testEnv(0), pgtest.New(t), testBucket.Store())
 
 	randomToken := make([]byte, 32)
 	if _, err := rand.Read(randomToken); err != nil {

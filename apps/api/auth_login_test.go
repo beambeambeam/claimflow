@@ -103,7 +103,7 @@ func TestF01TEST01LoginSetsHostSessionCookie(t *testing.T) {
 	cfg := testEnv(0)
 	cfg.CookieSecure = true
 
-	recorder := postLogin(t, newRouter(discardLogger(), cfg, pool), "req.anan", "correct-password")
+	recorder := postLogin(t, newRouter(discardLogger(), cfg, pool, testBucket.Store()), "req.anan", "correct-password")
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200; body = %s", recorder.Code, recorder.Body)
 	}
@@ -132,7 +132,7 @@ func TestF01TEST02LoginSetsPlainSessionCookieWhenNotSecure(t *testing.T) {
 	cfg := testEnv(0)
 	cfg.CookieSecure = false
 
-	recorder := postLogin(t, newRouter(discardLogger(), cfg, pool), "req.anan", "correct-password")
+	recorder := postLogin(t, newRouter(discardLogger(), cfg, pool, testBucket.Store()), "req.anan", "correct-password")
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200; body = %s", recorder.Code, recorder.Body)
 	}
@@ -145,7 +145,7 @@ func TestF01TEST03LoginMatchesUsernameIgnoringCase(t *testing.T) {
 	pool := pgtest.New(t)
 	userID := insertCredentialUser(t, pool)
 
-	recorder := postLogin(t, newRouter(discardLogger(), testEnv(0), pool), "REQ.Anan", "correct-password")
+	recorder := postLogin(t, newRouter(discardLogger(), testEnv(0), pool, testBucket.Store()), "REQ.Anan", "correct-password")
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200; body = %s", recorder.Code, recorder.Body)
 	}
@@ -168,7 +168,7 @@ func TestF01TEST03LoginMatchesUsernameIgnoringCase(t *testing.T) {
 func TestF01TEST04WrongPasswordAndUnknownUserLookTheSame(t *testing.T) {
 	pool := pgtest.New(t)
 	insertCredentialUser(t, pool)
-	router := newRouter(discardLogger(), testEnv(0), pool)
+	router := newRouter(discardLogger(), testEnv(0), pool, testBucket.Store())
 
 	wrongPassword := postLogin(t, router, "req.anan", "wrong-password")
 	unknownUser := postLogin(t, router, "nobody", "correct-password")
@@ -197,7 +197,7 @@ func TestF01TEST11SessionStoresHashOfCookieValue(t *testing.T) {
 	pool := pgtest.New(t)
 	insertCredentialUser(t, pool)
 
-	recorder := postLogin(t, newRouter(discardLogger(), testEnv(0), pool), "req.anan", "correct-password")
+	recorder := postLogin(t, newRouter(discardLogger(), testEnv(0), pool, testBucket.Store()), "req.anan", "correct-password")
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200; body = %s", recorder.Code, recorder.Body)
 	}
@@ -231,7 +231,7 @@ func TestLoginStoresClientAuditFields(t *testing.T) {
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set("User-Agent", "claimflow-test/1.0")
 	request.RemoteAddr = "203.0.113.7:51234"
-	newRouter(discardLogger(), testEnv(0), pool).ServeHTTP(recorder, request)
+	newRouter(discardLogger(), testEnv(0), pool, testBucket.Store()).ServeHTTP(recorder, request)
 
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200; body = %s", recorder.Code, recorder.Body)
@@ -253,7 +253,7 @@ func TestLoginStoresClientAuditFields(t *testing.T) {
 func TestLoginRejectsMalformedOrOutOfRangeRequests(t *testing.T) {
 	pool := pgtest.New(t)
 	insertCredentialUser(t, pool)
-	router := newRouter(discardLogger(), testEnv(0), pool)
+	router := newRouter(discardLogger(), testEnv(0), pool, testBucket.Store())
 
 	cases := []struct {
 		name   string

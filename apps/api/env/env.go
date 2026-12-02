@@ -33,21 +33,17 @@ type Env struct {
 	AppVersion string
 	// Password for the 7 seeded demo users. Only `api seed` reads it. Never commit a value.
 	SeedUserPassword *string
-	// S3 bucket of the Receipt Files (ADR-0002). RustFS in the compose stack, an AWS S3 bucket in production.
-	S3Bucket string
-	S3Region string
-	// S3 endpoint the API calls. Unset in production, where the SDK uses the regional AWS endpoint. Set, it turns on
-	// path-style addressing: `http://localhost:9000` against `bun run deps:up`, `http://rustfs:9000` inside compose.
-	S3Endpoint *string
-	// Endpoint that presigned URLs are signed for, the one the browser reaches. Unset, it is S3_ENDPOINT.
-	S3PublicEndpoint *string
-	// Key pair of the bucket. RustFS root credentials locally; the scoped IAM user in production.
-	AwsAccessKeyId     string
-	AwsSecretAccessKey string
+	// GCS bucket of the Receipt Files (ADR-0002). fake-gcs-server in the compose stack, a GCS bucket in production.
+	GcsBucket string
+	// host:port of fake-gcs-server, read by the GCS client too. Unset in production, where the client uses the
+	// runtime service account: `localhost:4443` against `bun run deps:up`, `gcs:4443` inside compose.
+	StorageEmulatorHost *string
+	// Host that signed URLs name, the one the browser reaches. Local only; unset, it is STORAGE_EMULATOR_HOST.
+	GcsPublicHost *string
 }
 
 // SensitiveKeys marks which keys hold sensitive values — use to build your own redaction / leak-scanning.
-var SensitiveKeys = map[string]bool{"DATABASE_URL": true, "SEED_USER_PASSWORD": true, "AWS_ACCESS_KEY_ID": true, "AWS_SECRET_ACCESS_KEY": true}
+var SensitiveKeys = map[string]bool{"DATABASE_URL": true, "SEED_USER_PASSWORD": true}
 
 // Load parses the __VARLOCK_ENV blob (injected by `varlock run`) into a typed, coerced Env.
 func Load() (Env, error) {
@@ -81,12 +77,9 @@ func Load() (Env, error) {
 		{"WEB_DIR", &e.WebDir, false},
 		{"APP_VERSION", &e.AppVersion, true},
 		{"SEED_USER_PASSWORD", &e.SeedUserPassword, false},
-		{"S3_BUCKET", &e.S3Bucket, true},
-		{"S3_REGION", &e.S3Region, true},
-		{"S3_ENDPOINT", &e.S3Endpoint, false},
-		{"S3_PUBLIC_ENDPOINT", &e.S3PublicEndpoint, false},
-		{"AWS_ACCESS_KEY_ID", &e.AwsAccessKeyId, true},
-		{"AWS_SECRET_ACCESS_KEY", &e.AwsSecretAccessKey, true},
+		{"GCS_BUCKET", &e.GcsBucket, true},
+		{"STORAGE_EMULATOR_HOST", &e.StorageEmulatorHost, false},
+		{"GCS_PUBLIC_HOST", &e.GcsPublicHost, false},
 	}
 	var missing []string
 	for _, f := range fields {
