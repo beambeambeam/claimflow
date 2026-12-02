@@ -116,6 +116,15 @@ func TestRolesGrantSubsetsOfTheStatement(t *testing.T) {
 	}
 }
 
+// F11-TEST-14 (F11-AC-09): receipt:create belongs to the requester and the reviewer only.
+func TestF11TEST14ReceiptCreateForRequesterAndReviewer(t *testing.T) {
+	for role, want := range map[api.CurrentUserRole]bool{api.RoleRequester: true, api.RoleReviewer: true, api.RoleFinance: false} {
+		if got := PermissionsOf(string(role)).Allows("receipt", "create"); got != want {
+			t.Errorf("%s receipt:create = %v, want %v", role, got, want)
+		}
+	}
+}
+
 // operationRouter serves GET /test as role through a strict handler named "TestOperation", wrapped in
 // OperationPermissions(byOperation).
 func operationRouter(role string, byOperation map[string]Permission, calls *int) *gin.Engine {

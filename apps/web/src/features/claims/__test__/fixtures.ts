@@ -82,6 +82,7 @@ export const claim = (overrides: Partial<Claim> = {}): Claim => ({
       expenseDate: "2026-11-03",
       amount: "250.00",
       receiptRef: "SRT-1",
+      receiptFiles: [],
     },
     {
       lineNo: 2,
@@ -90,6 +91,7 @@ export const claim = (overrides: Partial<Claim> = {}): Claim => ({
       expenseDate: "2026-11-04",
       amount: "1000.00",
       receiptRef: "SRT-2",
+      receiptFiles: [],
     },
   ],
   history: [

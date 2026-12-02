@@ -6,7 +6,7 @@
 - **Responsibilities verified here:** SR-01 (new endpoints), SR-02 (storage keys), SR-04 (links in the claim transaction), SR-07 (RustFS in the compose stack)
 - **Depends on:** F-02 (claim create and submit), F-03 (Claim Detail), F-05 (drafts and the claim editor), F-06 (`RETURNED` editing)
 - **Design baseline:** `docs/system-sds.md` v0.21 §1.1 storage path; §1.4.1 `internal/storage`, `receipt.go`, `sweep.go`; §2.2 `receipt_files`; §2.5 `deps:up`, `sweep`; §3.4; §4.2 413, 415; §4.3 `/receipt-files`; §5.1 `receipt:create`; §5.2; §5.3; §7.2 Receipt Files; §8; §9; SD-17, SD-18 · ADR-0002
-- **Version:** 0.1 · **Last updated:** 2026-11-28
+- **Version:** 0.3 · **Last updated:** 2026-12-02
 
 ---
 
@@ -156,7 +156,7 @@ The API signs URLs for `S3_PUBLIC_ENDPOINT`, not `S3_ENDPOINT`: a signature cove
 | Create with 5 files on one line item / 6 files | 201 / 422 BR-18 |
 | Create with no files | 201 |
 | Delete an attached file of a `DRAFT` or `SUBMITTED` claim | 409 `CONFLICT`, file unchanged |
-| Edit a `SUBMITTED` claim to drop a file | 409 `INVALID_TRANSITION` BR-03 |
+| Edit a `SUBMITTED` claim to drop a file | 409 `INVALID_TRANSITION` BR-10 |
 | Edit a `RETURNED` claim that removes one file and adds another | 200, history unchanged by the files |
 | Delete a Draft with 2 files | 204, both rows and objects gone |
 | `rev.somchai` opens a file of `req.anan`'s claim assigned to `rev.malee` | 403 |
@@ -269,7 +269,7 @@ Operation IDs `createReceiptFile`, `completeReceiptFile`, `deleteReceiptFile`, `
 | F11-AC-12 | FR-15, FR-16 | F-11/02 | On the seeded compose stack, a requester attaches a PNG and a PDF, submits, and the assigned reviewer opens both through the real presigned URLs and bucket CORS. |
 | F11-AC-13 | NFR-04 | F-11/02 | The `S3_*` and `AWS_*` variables are in `.env.schema` and `.env.example`, the two keys are `@sensitive`, and no real key is in Git. |
 | F11-AC-14 | FR-15, BR-08, BR-18, NFR-06 | F-11/03 | Save-draft and edit attach and detach Receipt Files with the §1.5 rules, on `DRAFT` and `RETURNED` claims. Kept files move to the new line-item rows. Submit and resubmit take no body and keep the attached files. |
-| F11-AC-15 | BR-03, BR-08, BR-18 | F-11/03 | Detaching a Receipt File of a `SUBMITTED`, `PENDING_FINANCE`, `APPROVED`, `REJECTED`, or `WITHDRAWN` claim through an edit gives 409 `INVALID_TRANSITION` BR-03. Deleting any attached Receipt File gives 409 `CONFLICT`. Nothing changes. |
+| F11-AC-15 | BR-03, BR-08, BR-18 | F-11/03 | Detaching a Receipt File of a `SUBMITTED`, `PENDING_FINANCE`, `APPROVED`, `REJECTED`, or `WITHDRAWN` claim through an edit gives 409 `INVALID_TRANSITION` BR-10. Deleting any attached Receipt File gives 409 `CONFLICT`. Nothing changes. |
 | F11-AC-16 | BR-10 | F-11/03 | Deleting a Draft deletes its Receipt Files: the rows in the transaction and the objects after the commit. |
 | F11-AC-17 | NFR-02 | F-11/03 | A Draft's Receipt Files can be opened only by its requester. |
 | F11-AC-18 | BR-11, FR-07 | F-11/03 | Attaching or removing Receipt Files writes no history entry. Withdraw, reject, approve, and the final decisions keep the files. |
@@ -289,7 +289,7 @@ Go tests use the real `internal/storage` adapter against an in-process `gofakes3
 | F11-TEST-02 | F11-AC-02 | F-11/02 | Integration | Router with `gofakes3`; then with the server stopped | `GET /ready`; `GET /health` | 200; then 503 for `/ready` and 200 for `/health` |
 | F11-TEST-03 | F11-AC-03 | F-11/02 | Integration | Seed users | Create as `req.anan` with sizes 0, 1, 10,485,760, 10,485,761 and types `image/png`, `application/pdf`, `image/heic`, `text/plain`; as `fin.wanida` | 422, 201, 201, 413; 201, 201, 415, 415 with field messages; key `receipts/<id>`, signed `content-length` and `content-type`, expiry 5 min; 403 |
 | F11-TEST-04 | F11-AC-04 | F-11/02 | Integration | Created files; objects written directly | Complete with a matching PNG; with no object; with a wrong size; with ZIP bytes as `image/png`; as `req.ploy`; twice | 200 `READY`; 409; 415; 415, each with row and object gone; 403; second call 200 |
-| F11-TEST-05 | F11-AC-05 | F-11/02 | Integration | `READY` files of `req.anan`, one `UPLOADING`, one of `req.ploy`, one attached | `POST /claims` with each bad ID; with 5 and 6 on one line item; with none; with a missing receipt reference | 422 BR-18 at `items[i].receiptFileIds` and no claim, line item, or link saved; 201 and 422; 201; 422 |
+| F11-TEST-05 | F11-AC-05 | F-11/02 | Integration | `READY` files of `req.anan`, one `UPLOADING`, one of `req.ploy`, one attached | `POST /claims` with each bad ID; with 5 and 6 on one line item; with none; with a missing receipt reference | 422 BR-18 at `items[i].receiptFileIds` and no claim, line item, or link saved; 201 and 422; 201; 400 `BAD_REQUEST`, the F-02 schema check |
 | F11-TEST-06 | F11-AC-06 | F-11/02 | Integration | Claim with 2 files on line 1 | `GET /claims/{id}` | `items[0].receiptFiles` has both in upload order; `items[1].receiptFiles` is `[]` |
 | F11-TEST-07 | F11-AC-07 | F-11/02 | Integration | Unattached `READY` file of `req.anan` | `DELETE` as `req.ploy`; as `req.anan`; again | 403; 204 and the object is gone; 404 |
 | F11-TEST-08 | F11-AC-08 | F-11/02 | Integration | Attached PDF named `ใบเสร็จ.pdf` | `GET /receipt-files/{id}/content` as `req.anan` | 302; `Location` has `X-Amz-Expires=300`, `response-content-type=application/pdf`, and an `inline` disposition with the encoded filename |
@@ -301,7 +301,7 @@ Go tests use the real `internal/storage` adapter against an in-process `gofakes3
 | F11-TEST-14 | F11-AC-09 | F-11/02 | Unit | `apps/api/internal/auth` | `roles` and the route inventory | `receipt:create` for `requester` and `reviewer` only; the four operations are in the inventory |
 | F11-TEST-15 | F11-AC-12 | F-11/02 | E2E | Seeded compose stack with RustFS | `apps/web/e2e/f11-receipt-files.spec.ts`: `req.anan` attaches a PNG and a PDF, submits; `rev.malee` opens both | Both upload with progress; both open in a new tab with the right type |
 | F11-TEST-16 | F11-AC-14 | F-11/03 | Integration | `req.anan`'s Draft and `RETURNED` claims with files | Save a draft with files; edit adding one and dropping one; submit; resubmit; each §1.5 failure on edit | Links follow the body, kept files on the new line-item rows; submit and resubmit keep them; 422 BR-18 and nothing saved on each failure |
-| F11-TEST-17 | F11-AC-15 | F-11/03 | Integration | One claim with a file in each frozen status; a Draft with a file | `DELETE` each file; `PUT` each frozen claim without its file | `DELETE`: 409 `CONFLICT` on every claim; `PUT`: 409 `INVALID_TRANSITION` BR-03; files and links unchanged |
+| F11-TEST-17 | F11-AC-15 | F-11/03 | Integration | One claim with a file in each frozen status; a Draft with a file | `DELETE` each file; `PUT` each frozen claim without its file | `DELETE`: 409 `CONFLICT` on every claim; `PUT`: 409 `INVALID_TRANSITION` BR-10; files and links unchanged |
 | F11-TEST-18 | F11-AC-16 | F-11/03 | Integration | Draft with 2 files; then the object delete forced to fail | `DELETE /claims/{id}` | 204; rows and objects gone; on the forced failure, rows gone and the objects left for the sweep |
 | F11-TEST-19 | F11-AC-17 | F-11/03 | Integration | `req.anan`'s Draft with a file | Download as `req.anan`, `rev.malee`, `fin.wanida` | 302, 403, 403 |
 | F11-TEST-20 | F11-AC-18 | F-11/03 | Integration | `RETURNED` claim with files | Edit adding and removing files; withdraw; on other claims approve, reject, final approve | History has no entry for the edit's files; files kept on every decided claim |
@@ -328,3 +328,4 @@ The Sprint 3 Product DoD (`docs/sprints/sprint-3/definition-of-done.md`) applies
 | --- | --- | --- | --- |
 | 0.1 | 2026-11-28 | Initial contract (F-11/01), from the F-11 spec and ADR-0002 | beambeambeam |
 | 0.2 | 2026-12-01 | Review of #123: submit takes no body, so files attach only on create and edit (§1.5, §1.8, §3, F11-AC-14, F11-TEST-16); the sweep deletes only unattached rows whose object is missing (§1.10, F11-AC-20, F11-TEST-22); the `size` bounds wording, and 422 for an empty file (§1.4, §1.8, §3, F11-AC-03, F11-TEST-03); field `contentType` on a content mismatch (§1.6); `DELETE` only for unattached files, and Edit Claim detaches on save (§1.3, §1.5, §1.7, §1.8, §2.1, §2.3, F11-AC-15, F11-TEST-17, F11-TEST-21); submitted lab and sprint reports keep `db:up` (§1.11) | beambeambeam |
+| 0.3 | 2026-12-02 | Review of #129: editing a frozen claim gives 409 `INVALID_TRANSITION` with rule BR-10, the F-05 edit check that runs first (§1.8, F11-AC-15, F11-TEST-17); a missing receipt reference gives 400 `BAD_REQUEST`, the F-02 schema check (F11-TEST-05) | beambeambeam |

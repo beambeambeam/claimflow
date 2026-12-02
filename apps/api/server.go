@@ -21,6 +21,7 @@ import (
 	"github.com/beambeambeam/claimflow/apps/api/internal/db"
 	"github.com/beambeambeam/claimflow/apps/api/internal/httperr"
 	"github.com/beambeambeam/claimflow/apps/api/internal/report"
+	"github.com/beambeambeam/claimflow/apps/api/internal/storage"
 	"github.com/beambeambeam/claimflow/apps/api/internal/system"
 )
 
@@ -111,6 +112,7 @@ func newRouter(logger *slog.Logger, cfg *env.Env, pool claim.Pool) *gin.Engine {
 // newRouterAt is newRouter with the clock that the auth and claim rules read. Tests pass a fixed clock.
 func newRouterAt(logger *slog.Logger, cfg *env.Env, pool claim.Pool, now func() time.Time) *gin.Engine {
 	queries := db.New(pool)
+	store := storage.New(storeConfig(cfg))
 	authService := auth.NewService(queries, int(cfg.BcryptCost), now)
 
 	router := gin.New()
@@ -125,9 +127,9 @@ func newRouterAt(logger *slog.Logger, cfg *env.Env, pool claim.Pool, now func() 
 	}
 
 	handler := api.NewStrictHandlerWithOptions(server{
-		Handler:       system.NewHandler(cfg.AppVersion, queries),
+		Handler:       system.NewHandler(cfg.AppVersion, queries, store),
 		authHandler:   auth.NewHandler(authService, cfg.CookieSecure),
-		claimHandler:  claim.NewHandler(claim.NewService(pool, now)),
+		claimHandler:  claim.NewHandler(claim.NewService(pool, store, now)),
 		reportHandler: report.NewHandler(report.NewService(pool)),
 	}, []api.StrictMiddlewareFunc{auth.OperationPermissions(operationPermissions)}, api.StrictGinServerOptions{
 		RequestErrorHandlerFunc:  httperr.ReportInvalid,
@@ -202,4 +204,19 @@ func requestLogger(logger *slog.Logger) gin.HandlerFunc {
 			slog.Duration("latency", time.Since(start)),
 		)
 	}
+}
+
+// storeConfig reads the receipt bucket settings.
+func storeConfig(cfg *env.Env) *storage.Config {
+	config := storage.Config{
+		Bucket: cfg.S3Bucket, Region: cfg.S3Region, AccessKeyID: cfg.AwsAccessKeyId, SecretAccessKey: cfg.AwsSecretAccessKey,
+	}
+	if cfg.S3Endpoint != nil {
+		config.Endpoint = *cfg.S3Endpoint
+	}
+	if cfg.S3PublicEndpoint != nil {
+		config.PublicEndpoint = *cfg.S3PublicEndpoint
+	}
+
+	return &config
 }

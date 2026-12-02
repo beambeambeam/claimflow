@@ -3,8 +3,8 @@
 import { type InfiniteData, infiniteQueryOptions, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { approveClaim, createClaim, deleteClaim, finalApproveClaim, finalRejectClaim, getClaim, getDecisionSummary, getHealth, getMe, getReady, listClaims, login, logout, type Options, rejectClaim, returnClaim, submitClaim, updateClaim, withdrawClaim } from '../sdk.gen';
-import type { ApproveClaimData, ApproveClaimError, ApproveClaimResponse, CreateClaimData, CreateClaimError, CreateClaimResponse, DeleteClaimData, DeleteClaimError, DeleteClaimResponse, FinalApproveClaimData, FinalApproveClaimError, FinalApproveClaimResponse, FinalRejectClaimData, FinalRejectClaimError, FinalRejectClaimResponse, GetClaimData, GetClaimError, GetClaimResponse, GetDecisionSummaryData, GetDecisionSummaryError, GetDecisionSummaryResponse, GetHealthData, GetHealthError, GetHealthResponse, GetMeData, GetMeError, GetMeResponse, GetReadyData, GetReadyError, GetReadyResponse, ListClaimsData, ListClaimsError, ListClaimsResponse, LoginData, LoginError, LoginResponse, LogoutData, LogoutError, LogoutResponse, RejectClaimData, RejectClaimError, RejectClaimResponse, ReturnClaimData, ReturnClaimError, ReturnClaimResponse, SubmitClaimData, SubmitClaimError, SubmitClaimResponse, UpdateClaimData, UpdateClaimError, UpdateClaimResponse, WithdrawClaimData, WithdrawClaimError, WithdrawClaimResponse } from '../types.gen';
+import { approveClaim, completeReceiptFile, createClaim, createReceiptFile, deleteClaim, deleteReceiptFile, finalApproveClaim, finalRejectClaim, getClaim, getDecisionSummary, getHealth, getMe, getReady, getReceiptFileContent, listClaims, login, logout, type Options, rejectClaim, returnClaim, submitClaim, updateClaim, withdrawClaim } from '../sdk.gen';
+import type { ApproveClaimData, ApproveClaimError, ApproveClaimResponse, CompleteReceiptFileData, CompleteReceiptFileError, CompleteReceiptFileResponse, CreateClaimData, CreateClaimError, CreateClaimResponse, CreateReceiptFileData, CreateReceiptFileError, CreateReceiptFileResponse, DeleteClaimData, DeleteClaimError, DeleteClaimResponse, DeleteReceiptFileData, DeleteReceiptFileError, DeleteReceiptFileResponse, FinalApproveClaimData, FinalApproveClaimError, FinalApproveClaimResponse, FinalRejectClaimData, FinalRejectClaimError, FinalRejectClaimResponse, GetClaimData, GetClaimError, GetClaimResponse, GetDecisionSummaryData, GetDecisionSummaryError, GetDecisionSummaryResponse, GetHealthData, GetHealthError, GetHealthResponse, GetMeData, GetMeError, GetMeResponse, GetReadyData, GetReadyError, GetReadyResponse, GetReceiptFileContentData, GetReceiptFileContentError, GetReceiptFileContentResponse, ListClaimsData, ListClaimsError, ListClaimsResponse, LoginData, LoginError, LoginResponse, LogoutData, LogoutError, LogoutResponse, RejectClaimData, RejectClaimError, RejectClaimResponse, ReturnClaimData, ReturnClaimError, ReturnClaimResponse, SubmitClaimData, SubmitClaimError, SubmitClaimResponse, UpdateClaimData, UpdateClaimError, UpdateClaimResponse, WithdrawClaimData, WithdrawClaimError, WithdrawClaimResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
   Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -60,7 +60,7 @@ export const getHealthOptions = (options?: Options<GetHealthData>) => queryOptio
 export const getReadyQueryKey = (options?: Options<GetReadyData>) => createQueryKey('getReady', options);
 
 /**
- * Readiness. Returns 503 when the database is unreachable.
+ * Readiness. Returns 503 when the database or the receipt bucket is unreachable.
  */
 export const getReadyOptions = (options?: Options<GetReadyData>) => queryOptions<GetReadyResponse, GetReadyError, GetReadyResponse, ReturnType<typeof getReadyQueryKey>>({
   queryFn: async ({ queryKey, signal }) => {
@@ -440,4 +440,81 @@ export const getDecisionSummaryOptions = (options?: Options<GetDecisionSummaryDa
     return data;
   },
   queryKey: getDecisionSummaryQueryKey(options)
+});
+
+/**
+ * Start the upload of a Receipt File (F-11).
+ *
+ * Needs the `receipt:create` route permission, so a Finance Officer gets 403. The module checks `contentType` (415) and `size` (422 when 0, 413 above 10,485,760 bytes), so the schema does not bound them (BR-18). The answer is a presigned `PUT` for the bucket that expires after 5 minutes.
+ */
+export const createReceiptFileMutation = (options?: Partial<Options<CreateReceiptFileData>>): UseMutationOptions<CreateReceiptFileResponse, CreateReceiptFileError, Options<CreateReceiptFileData>> => {
+  const mutationOptions: UseMutationOptions<CreateReceiptFileResponse, CreateReceiptFileError, Options<CreateReceiptFileData>> = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createReceiptFile({
+        ...options,
+        ...fnOptions,
+        throwOnError: true
+      });
+      return data;
+    }
+  };
+  return mutationOptions;
+};
+
+/**
+ * Delete an unattached Receipt File (F-11).
+ *
+ * Only the uploader can delete it. An attached file is a 409; an edit of its claim detaches it.
+ */
+export const deleteReceiptFileMutation = (options?: Partial<Options<DeleteReceiptFileData>>): UseMutationOptions<DeleteReceiptFileResponse, DeleteReceiptFileError, Options<DeleteReceiptFileData>> => {
+  const mutationOptions: UseMutationOptions<DeleteReceiptFileResponse, DeleteReceiptFileError, Options<DeleteReceiptFileData>> = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteReceiptFile({
+        ...options,
+        ...fnOptions,
+        throwOnError: true
+      });
+      return data;
+    }
+  };
+  return mutationOptions;
+};
+
+/**
+ * Check an uploaded Receipt File and mark it `READY` (F-11).
+ *
+ * Only the uploader can complete it. A missing object is a 409, and an object whose size, type, or first bytes do not match is a 415; both delete the Receipt File. Completing a `READY` file again returns it unchanged.
+ */
+export const completeReceiptFileMutation = (options?: Partial<Options<CompleteReceiptFileData>>): UseMutationOptions<CompleteReceiptFileResponse, CompleteReceiptFileError, Options<CompleteReceiptFileData>> => {
+  const mutationOptions: UseMutationOptions<CompleteReceiptFileResponse, CompleteReceiptFileError, Options<CompleteReceiptFileData>> = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await completeReceiptFile({
+        ...options,
+        ...fnOptions,
+        throwOnError: true
+      });
+      return data;
+    }
+  };
+  return mutationOptions;
+};
+
+export const getReceiptFileContentQueryKey = (options: Options<GetReceiptFileContentData>) => createQueryKey('getReceiptFileContent', options);
+
+/**
+ * Open a Receipt File (F-11).
+ *
+ * An attached file follows its claim's visibility (SDS §5.2); an unattached one is visible only to its uploader. The answer redirects to a presigned `GET` that expires after 5 minutes and shows the file inline with its stored type.
+ */
+export const getReceiptFileContentOptions = (options: Options<GetReceiptFileContentData>) => queryOptions<GetReceiptFileContentResponse, GetReceiptFileContentError, GetReceiptFileContentResponse, ReturnType<typeof getReceiptFileContentQueryKey>>({
+  queryFn: async ({ queryKey, signal }) => {
+    const { data } = await getReceiptFileContent({
+      ...options,
+      ...queryKey[0],
+      signal,
+      throwOnError: true
+    });
+    return data;
+  },
+  queryKey: getReceiptFileContentQueryKey(options)
 });

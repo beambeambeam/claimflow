@@ -23,7 +23,7 @@
   "type": "module",
   "scripts": {
     "dev": "vp run -r --parallel dev",
-    "db:up": "docker compose up -d --wait db",
+    "deps:up": "docker compose up -d --wait db rustfs rustfs-init",
     "db:down": "docker compose down",
     "generate": "vp run -r generate",
     "build": "vp run -r build",

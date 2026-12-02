@@ -72,3 +72,16 @@ func TestDecisionsWithoutSessionUserAreUnauthenticated(t *testing.T) {
 		t.Fatalf("RejectClaim error = %v, want the 401 problem", err)
 	}
 }
+
+// The routes require a session before the handlers run, so a missing user is only a guard.
+func TestReceiptFilesWithoutSessionUserAreUnauthenticated(t *testing.T) {
+	handler := NewHandler(NewService(nil, nil, time.Now))
+
+	if _, err := handler.CreateReceiptFile(t.Context(), api.CreateReceiptFileRequestObject{Body: &api.ReceiptFileInput{}}); !errors.Is(err, httperr.ErrUnauthenticated) {
+		t.Fatalf("CreateReceiptFile error = %v, want the 401 problem", err)
+	}
+
+	if _, err := handler.CompleteReceiptFile(t.Context(), api.CompleteReceiptFileRequestObject{}); !errors.Is(err, httperr.ErrUnauthenticated) {
+		t.Fatalf("CompleteReceiptFile error = %v, want the 401 problem", err)
+	}
+}

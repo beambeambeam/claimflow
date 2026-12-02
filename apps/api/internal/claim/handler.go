@@ -421,6 +421,12 @@ var moduleProblems = []struct {
 	{ErrNotFound, errClaimNotFound},
 	{ErrForbidden, httperr.ErrForbidden},
 	{ErrConflict, httperr.ErrConflict},
+	{ErrReceiptNotFound, errReceiptNotFound},
+	{ErrUnsupportedType, errUnsupportedType},
+	{ErrFileTooLarge, errFileTooLarge},
+	{ErrUploadIncomplete, errUploadIncomplete},
+	{ErrContentMismatch, errContentMismatch},
+	{ErrReceiptAttached, errReceiptAttached},
 }
 
 // problem maps a module error to its problem response. ErrForbidden is also BR-15 on Create. A ValidationError
@@ -506,15 +512,36 @@ func input(body *api.ClaimInput) Input {
 	items := make([]LineItemInput, 0, len(body.Items))
 	for _, item := range body.Items {
 		items = append(items, LineItemInput{
-			Category:    db.ExpenseCategory(item.Category),
-			Description: item.Description,
-			ExpenseDate: item.ExpenseDate.Time,
-			Amount:      item.Amount,
-			ReceiptRef:  item.ReceiptRef,
+			Category:       db.ExpenseCategory(item.Category),
+			Description:    item.Description,
+			ExpenseDate:    item.ExpenseDate.Time,
+			Amount:         item.Amount,
+			ReceiptRef:     item.ReceiptRef,
+			ReceiptFileIDs: receiptFileIDs(item.ReceiptFileIds),
 		})
 	}
 
 	return Input{Title: body.Title, Purpose: body.Purpose, Items: items}
+}
+
+// receiptFileIDs parses the Receipt File ids of a line item. An id that does not parse becomes uuid.Nil, which the
+// attach rules report as not found on its line item (F-11 §1.5).
+func receiptFileIDs(raw *[]string) []uuid.UUID {
+	if raw == nil {
+		return nil
+	}
+
+	ids := make([]uuid.UUID, 0, len(*raw))
+	for _, value := range *raw {
+		id, err := uuid.Parse(value)
+		if err != nil {
+			id = uuid.Nil
+		}
+
+		ids = append(ids, id)
+	}
+
+	return ids
 }
 
 // claimBody maps a claim to the contract's Claim. Times are sent in UTC.
@@ -575,13 +602,19 @@ func summaryBody(summary *Summary) api.ClaimSummary {
 
 // lineItemBody maps a line item to the contract's LineItem.
 func lineItemBody(item *LineItem) api.LineItem {
+	receiptFiles := make([]api.ReceiptFile, 0, len(item.ReceiptFiles))
+	for i := range item.ReceiptFiles {
+		receiptFiles = append(receiptFiles, receiptFileBody(&item.ReceiptFiles[i]))
+	}
+
 	return api.LineItem{
-		LineNo:      item.LineNo,
-		Category:    api.ExpenseCategory(item.Category),
-		Description: item.Description,
-		ExpenseDate: openapi_types.Date{Time: item.ExpenseDate},
-		Amount:      item.Amount,
-		ReceiptRef:  item.ReceiptRef,
+		LineNo:       item.LineNo,
+		Category:     api.ExpenseCategory(item.Category),
+		Description:  item.Description,
+		ExpenseDate:  openapi_types.Date{Time: item.ExpenseDate},
+		Amount:       item.Amount,
+		ReceiptRef:   item.ReceiptRef,
+		ReceiptFiles: receiptFiles,
 	}
 }
 

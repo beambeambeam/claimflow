@@ -1,5 +1,5 @@
 # The whole stack from a fresh clone: copy .env.example to .env, fill it in, then `docker compose up --build`.
-# `bun run db:up` starts only `db`, for the dev servers.
+# `bun run deps:up` starts only `db`, `rustfs`, and `rustfs-init`, for the dev servers.
 name: claimflow
 services:
   db:
@@ -18,6 +18,42 @@ services:
       interval: 2s
       timeout: 5s
       retries: 15
+
+  # S3-compatible store for Receipt Files (ADR-0002). The root keys come from RUSTFS_ACCESS_KEY and RUSTFS_SECRET_KEY.
+  rustfs:
+    image: rustfs/rustfs:1.0.7
+    environment:
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-claimflow-local}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-claimflow-local-secret}
+    ports:
+      # Loopback only: the browser uploads and downloads through presigned URLs on this port.
+      - "127.0.0.1:${S3_PORT:-9000}:9000"
+    volumes:
+      - rustfs:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9000/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+  # One-shot: creates the receipt bucket if it is missing and sets the CORS that browser uploads need. Safe to run again.
+  rustfs-init:
+    image: amazon/aws-cli:2.43.0
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        set -e
+        aws s3api head-bucket --bucket "$$S3_BUCKET" 2>/dev/null || aws s3api create-bucket --bucket "$$S3_BUCKET"
+        aws s3api put-bucket-cors --bucket "$$S3_BUCKET" --cors-configuration '{"CORSRules": [{"AllowedOrigins": ["http://localhost:3000", "http://localhost:8080"], "AllowedMethods": ["PUT", "GET"], "AllowedHeaders": ["content-type"], "ExposeHeaders": ["ETag"]}]}'
+    environment:
+      AWS_ENDPOINT_URL: http://rustfs:9000
+      AWS_ACCESS_KEY_ID: ${RUSTFS_ACCESS_KEY:-claimflow-local}
+      AWS_SECRET_ACCESS_KEY: ${RUSTFS_SECRET_KEY:-claimflow-local-secret}
+      AWS_REGION: ap-southeast-1
+      S3_BUCKET: claimflow-receipts
+    depends_on:
+      rustfs:
+        condition: service_healthy
 
   # One-shot: applies the migrations, then seeds the demo users and claims. Both are safe to run again.
   migrate:
@@ -41,6 +77,11 @@ services:
       DATABASE_URL: postgres://claimflow:claimflow@db:5432/claimflow?sslmode=disable
       # Local HTTP: no `Secure` cookie.
       COOKIE_SECURE: "false"
+      # The API reaches RustFS inside compose; the browser reaches it on the host, so URLs are signed for that.
+      S3_ENDPOINT: http://rustfs:9000
+      S3_PUBLIC_ENDPOINT: http://localhost:${S3_PORT:-9000}
+      AWS_ACCESS_KEY_ID: ${RUSTFS_ACCESS_KEY:-claimflow-local}
+      AWS_SECRET_ACCESS_KEY: ${RUSTFS_SECRET_KEY:-claimflow-local-secret}
     depends_on:
       db:
         condition: service_healthy
@@ -55,6 +96,9 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+      rustfs-init:
+        condition: service_completed_successfully
 
 volumes:
   db:
+  rustfs:

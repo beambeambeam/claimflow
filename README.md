@@ -14,10 +14,12 @@ Requires [Bun](https://bun.sh), Node.js (version in `.node-version`), Go (versio
 ```sh
 bun install
 cp apps/api/.env.example apps/api/.env
-bun run db:up
+bun run deps:up
 bun run --cwd apps/api migrate up
 bun run dev
 ```
+
+`deps:up` starts PostgreSQL and RustFS, the local S3-compatible store for Receipt Files, and creates the receipt bucket with its CORS. An `apps/api/.env` made before Receipt Files needs the `S3_*` and `AWS_*` lines of `apps/api/.env.example`.
 
 The web app runs on http://localhost:3000 and the API on http://localhost:8080. The web dev server proxies `/api` requests to the API, so the browser calls the same origin and needs no CORS setup. To use another API, copy `apps/web/.env.example` to `apps/web/.env` and change `API_URL`.
 
@@ -26,7 +28,7 @@ The web app runs on http://localhost:3000 and the API on http://localhost:8080. 
 A new database needs its tables and the demo data before the app has anything to show. Set `SEED_USER_PASSWORD` in `apps/api/.env` (local only, never committed) to a password of your choice, then run:
 
 ```sh
-bun run db:up                      # start PostgreSQL
+bun run deps:up                    # start PostgreSQL and RustFS
 bun run --cwd apps/api migrate up  # create the tables
 bun run --cwd apps/api seed        # add the demo users and sample claims
 ```
@@ -71,7 +73,7 @@ Claims, line items, and history must survive a restart of the API and the databa
 
 1. Seed the database and run the app. As `req.anan`, submit a claim. As `rev.malee`, approve it.
 2. Note what `req.anan` sees: My Claims and the claim with its items, total, and history (or save `GET /api/v1/claims` and each `GET /api/v1/claims/{id}`).
-3. Stop the API, then stop the database with `docker compose stop db`. Start it again with `bun run db:up`, which keeps the named volume, then start the API.
+3. Stop the API, then stop the database with `docker compose stop db`. Start it again with `bun run deps:up`, which keeps the named volume, then start the API.
 4. Log in as `req.anan` again and read the same pages. They must match step 2 exactly.
 
 `bun run db:down` keeps the volume too. `docker compose down -v` deletes it and all data.
@@ -83,7 +85,7 @@ Run these at the repository root:
 | Script | Description |
 | --- | --- |
 | `bun run dev` | Start every app dev server |
-| `bun run db:up` / `bun run db:down` | Start or stop local PostgreSQL |
+| `bun run deps:up` / `bun run db:down` | Start local PostgreSQL and RustFS (with the receipt bucket and its CORS) / stop them |
 | `bun run generate` | Regenerate env, API server, queries, and web client |
 | `bun run build` | Build every app |
 | `bun run test` / `bun run test:coverage` | Test every app |

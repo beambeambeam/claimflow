@@ -15,6 +15,8 @@ tags:
     description: Submit and read claims
   - name: reports
     description: Decision summaries
+  - name: receipt-files
+    description: Receipt Files in the S3 bucket (F-11)
 paths:
   /health:
     get:
@@ -34,12 +36,12 @@ paths:
   /ready:
     get:
       operationId: getReady
-      summary: Readiness. Returns 503 when the database is unreachable.
+      summary: Readiness. Returns 503 when the database or the receipt bucket is unreachable.
       tags: [system]
       security: []
       responses:
         "200":
-          description: The API can reach the database.
+          description: The API can reach the database and the receipt bucket.
           content:
             application/json:
               schema:
@@ -611,6 +613,121 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /receipt-files:
+    post:
+      operationId: createReceiptFile
+      summary: Start the upload of a Receipt File (F-11).
+      description: >-
+        Needs the `receipt:create` route permission, so a Finance Officer gets 403. The module checks `contentType` (415) and `size` (422 when 0, 413 above 10,485,760 bytes), so the schema does not bound them (BR-18). The answer is a presigned `PUT` for the bucket that expires after 5 minutes.
+      tags: [receipt-files]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReceiptFileInput"
+      responses:
+        "201":
+          description: The Receipt File is `UPLOADING`; the browser sends its bytes to `uploadUrl`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReceiptUploadEnvelope"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "413":
+          $ref: "#/components/responses/Problem"
+        "415":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /receipt-files/{id}:
+    delete:
+      operationId: deleteReceiptFile
+      summary: Delete an unattached Receipt File (F-11).
+      description: Only the uploader can delete it. An attached file is a 409; an edit of its claim detaches it.
+      tags: [receipt-files]
+      parameters:
+        - $ref: "#/components/parameters/ReceiptFileId"
+      responses:
+        "204":
+          description: The Receipt File and its object were deleted.
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /receipt-files/{id}/complete:
+    post:
+      operationId: completeReceiptFile
+      summary: Check an uploaded Receipt File and mark it `READY` (F-11).
+      description: >-
+        Only the uploader can complete it. A missing object is a 409, and an object whose size, type, or first bytes do not match is a 415; both delete the Receipt File. Completing a `READY` file again returns it unchanged.
+      tags: [receipt-files]
+      parameters:
+        - $ref: "#/components/parameters/ReceiptFileId"
+      responses:
+        "200":
+          description: The Receipt File is `READY`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReceiptFileEnvelope"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "415":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /receipt-files/{id}/content:
+    get:
+      operationId: getReceiptFileContent
+      summary: Open a Receipt File (F-11).
+      description: >-
+        An attached file follows its claim's visibility (SDS §5.2); an unattached one is visible only to its uploader. The answer redirects to a presigned `GET` that expires after 5 minutes and shows the file inline with its stored type.
+      tags: [receipt-files]
+      parameters:
+        - $ref: "#/components/parameters/ReceiptFileId"
+      responses:
+        "302":
+          description: Redirect to the file in the bucket.
+          headers:
+            Location:
+              description: The presigned `GET` URL.
+              required: true
+              schema:
+                type: string
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
 components:
   parameters:
     ClaimId:
@@ -618,6 +735,13 @@ components:
       in: path
       required: true
       description: The claim id, a UUID.
+      schema:
+        type: string
+    ReceiptFileId:
+      name: id
+      in: path
+      required: true
+      description: The Receipt File id, a UUID.
       schema:
         type: string
     IfMatch:
@@ -816,6 +940,12 @@ components:
           maxLength: 50
           pattern: *notBlank
           x-message: Enter the receipt reference (up to 50 characters).
+        receiptFileIds:
+          type: array
+          description: The `READY` Receipt Files of the session user to attach to this line item. The claim module checks the count and each id (422, BR-18). Omitted means none.
+          x-message: Choose receipt files by id.
+          items:
+            type: string
     ClaimInput:
       type: object
       description: The line-item count and every business limit are checked by the claim module (422), not by this schema. Text fields need at least one character that is not whitespace. Whitespace is the JavaScript `\s` set, written out in the pattern because Go RE2 `\s` is ASCII only. Unknown fields, including `total`, are ignored (BR-08). The `x-message` of a schema is the message of a 400 field error on it, and the web form shows the same text.
@@ -852,7 +982,16 @@ components:
           example: Staff, Section A
     LineItem:
       type: object
-      required: [lineNo, category, description, expenseDate, amount, receiptRef]
+      required:
+        [
+          lineNo,
+          category,
+          description,
+          expenseDate,
+          amount,
+          receiptRef,
+          receiptFiles,
+        ]
       properties:
         lineNo:
           type: integer
@@ -869,6 +1008,84 @@ components:
           $ref: "#/components/schemas/Money"
         receiptRef:
           type: string
+        receiptFiles:
+          type: array
+          description: The line item's Receipt Files in upload order.
+          items:
+            $ref: "#/components/schemas/ReceiptFile"
+    ReceiptFileContentType:
+      type: string
+      description: A type the bucket accepts (BR-18).
+      enum: [image/jpeg, image/png, image/webp, application/pdf]
+      x-enum-varnames:
+        [
+          ReceiptFileContentTypeJpeg,
+          ReceiptFileContentTypePng,
+          ReceiptFileContentTypeWebp,
+          ReceiptFileContentTypePdf,
+        ]
+    ReceiptFileInput:
+      type: object
+      description: The module checks `contentType` and `size` (BR-18), so a wrong type is a 415 and a wrong size a 413 or 422 rather than a 400.
+      required: [filename, contentType, size]
+      properties:
+        filename:
+          type: string
+          minLength: 1
+          maxLength: 255
+          pattern: *notBlank
+          x-message: Enter a file name (up to 255 characters).
+        contentType:
+          type: string
+          x-message: Enter the file's type.
+        size:
+          type: integer
+          format: int64
+          x-message: Enter the file's size in bytes.
+    ReceiptUpload:
+      type: object
+      required: [id, uploadUrl, uploadHeaders, expiresAt]
+      properties:
+        id:
+          type: string
+        uploadUrl:
+          type: string
+          description: A presigned `PUT` for the object `receipts/<id>`.
+        uploadHeaders:
+          type: object
+          description: The headers the `PUT` must send. The browser adds `Content-Length` itself.
+          required: [Content-Type]
+          properties:
+            Content-Type:
+              type: string
+        expiresAt:
+          type: string
+          format: date-time
+    ReceiptUploadEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/ReceiptUpload"
+    ReceiptFile:
+      type: object
+      required: [id, filename, contentType, size]
+      properties:
+        id:
+          type: string
+        filename:
+          type: string
+        contentType:
+          $ref: "#/components/schemas/ReceiptFileContentType"
+        size:
+          type: integer
+          format: int64
+    ReceiptFileEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/ReceiptFile"
     HistoryEntry:
       type: object
       required: [id, action, fromStatus, toStatus, actor, comment, createdAt]
@@ -1106,6 +1323,8 @@ components:
         - PRECONDITION_REQUIRED
         - INTERNAL
         - UNAVAILABLE
+        - FILE_TOO_LARGE
+        - UNSUPPORTED_MEDIA_TYPE
       x-enum-varnames:
         - ProblemCodeBadRequest
         - ProblemCodeUnauthenticated
@@ -1117,6 +1336,8 @@ components:
         - ProblemCodePreconditionRequired
         - ProblemCodeInternal
         - ProblemCodeUnavailable
+        - ProblemCodeFileTooLarge
+        - ProblemCodeUnsupportedMediaType
     FieldError:
       type: object
       required: [field, rule, message]

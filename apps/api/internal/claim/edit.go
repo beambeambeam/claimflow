@@ -25,6 +25,9 @@ func (s Service) Edit(ctx context.Context, actor Actor, id uuid.UUID, version in
 		if err := checkRules(in, time.Time{}, time.Time{}); err != nil {
 			return err
 		}
+		if err := checkReceiptFiles(ctx, queries, actor, id, in.Items); err != nil {
+			return err
+		}
 
 		if current != version {
 			return ErrConflict
@@ -61,6 +64,8 @@ func (s Service) Edit(ctx context.Context, actor Actor, id uuid.UUID, version in
 
 // Delete removes a draft and lets the database cascade the deletion to its line items.
 func (s Service) Delete(ctx context.Context, actor Actor, id uuid.UUID, version int) error {
+	var keys []string
+
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		queries := db.New(tx)
 		current, err := checkContentAction(ctx, queries, actor, id, version, ActionDelete)
@@ -69,6 +74,12 @@ func (s Service) Delete(ctx context.Context, actor Actor, id uuid.UUID, version 
 		}
 		if current != version {
 			return ErrConflict
+		}
+
+		// The Draft's Receipt Files go with it: the rows here, the objects after the commit (F11-AC-16).
+		keys, err = queries.DeleteClaimReceiptFiles(ctx, id)
+		if err != nil { // coverage-ignore
+			return fmt.Errorf("delete receipt files: %w", err)
 		}
 
 		changed, err := queries.DeleteDraftClaim(ctx, db.DeleteDraftClaimParams{
@@ -85,6 +96,10 @@ func (s Service) Delete(ctx context.Context, actor Actor, id uuid.UUID, version 
 	})
 	if err != nil {
 		return fmt.Errorf("delete claim: %w", err)
+	}
+
+	for _, key := range keys {
+		_ = s.store.Delete(ctx, key) //nolint:errcheck // the sweep deletes an object left behind
 	}
 
 	return nil

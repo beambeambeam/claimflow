@@ -75,7 +75,7 @@ func TestGetMeRequiresSessionAndReturnsCurrentUser(t *testing.T) {
 		t.Fatalf("data = %+v, want req.anan as requester with id %s", body.Data, userID)
 	}
 
-	wantPermissions := map[string][]string{"claim": {"create", "list"}}
+	wantPermissions := map[string][]string{"claim": {"create", "list"}, "receipt": {"create"}}
 	if !maps.EqualFunc(body.Data.Permissions, wantPermissions, slices.Equal) {
 		t.Fatalf("permissions = %v, want %v", body.Data.Permissions, wantPermissions)
 	}
@@ -152,8 +152,8 @@ func TestF01TEST07GetMeReturnsThePermissionsOfEachRole(t *testing.T) {
 		role        string
 		permissions map[string][]string
 	}{
-		{"req.anan", "requester", map[string][]string{"claim": {"create", "list"}}},
-		{"rev.malee", "reviewer", map[string][]string{"claim": {"create", "list"}, "review": {"list"}, "report": {"read"}}},
+		{"req.anan", "requester", map[string][]string{"claim": {"create", "list"}, "receipt": {"create"}}},
+		{"rev.malee", "reviewer", map[string][]string{"claim": {"create", "list"}, "review": {"list"}, "report": {"read"}, "receipt": {"create"}}},
 		{"fin.wanida", "finance", map[string][]string{"review": {"list"}, "finance": {"list"}, "report": {"read"}}},
 	}
 

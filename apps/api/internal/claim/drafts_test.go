@@ -23,7 +23,7 @@ func draftOwner(t *testing.T, pool *pgxpool.Pool) (Service, Actor) {
 	reviewerID := member(t, pool, "rev.malee", "reviewer", uuid.Nil)
 	owner := Actor{ID: member(t, pool, "req.anan", "requester", reviewerID)}
 
-	return NewService(pool, func() time.Time { return draftNow }), owner
+	return NewService(pool, nil, func() time.Time { return draftNow }), owner
 }
 
 func saveDraft(t *testing.T, service Service, owner Actor, input Input) Claim {
@@ -262,7 +262,7 @@ func TestReturnedClaimCanBeEditedAndUsesItsOriginalReviewAssignment(t *testing.T
 	pool := pgtest.New(t)
 	service, owner := draftOwner(t, pool)
 	first := draftNow.AddDate(0, 0, -5)
-	start := NewService(pool, func() time.Time { return first })
+	start := NewService(pool, nil, func() time.Time { return first })
 	original, err := start.Create(t.Context(), owner, validInput(), true)
 	if err != nil {
 		t.Fatalf("first submission: %v", err)

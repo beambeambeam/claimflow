@@ -6,9 +6,10 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 )
 
-// main serves the API, or runs `api migrate up|down|status`, `api seed`, or `api seed-load`.
+// main serves the API, or runs `api migrate up|down|status`, `api seed`, `api seed-load`, or `api sweep`.
 func main() { // coverage-ignore
 	if err := runUntilSignal(os.Args[1:]); err != nil {
 		fmt.Fprintln(os.Stderr, "api:", err)
@@ -32,6 +33,10 @@ func runUntilSignal(args []string) error { // coverage-ignore
 
 	if len(args) > 0 && args[0] == "seed-load" {
 		return seedLoad(ctx, cfg.DatabaseUrl, os.Stdout)
+	}
+
+	if len(args) > 0 && args[0] == "sweep" {
+		return sweep(ctx, cfg.DatabaseUrl, storeConfig(&cfg), time.Now, os.Stdout)
 	}
 
 	if len(args) > 0 && args[0] == "seed" {
