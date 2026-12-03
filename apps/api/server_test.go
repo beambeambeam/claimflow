@@ -29,7 +29,7 @@ const testVersion = "v1.2.3-test"
 // testBcryptCost keeps hashing fast in tests, which run under -race. Only F01-TEST-10 uses the NFR-01 cost.
 const testBcryptCost = bcrypt.MinCost
 
-// testBucket is the in-memory receipt bucket that testEnv points every router at.
+// testBucket is the in-memory receipt bucket that testEnv points every server at, and whose Store the routers use.
 var testBucket *storagetest.Server
 
 func TestMain(m *testing.M) {
@@ -105,7 +105,7 @@ func TestProblemResponses(t *testing.T) {
 
 	pool := pgtest.New(t)
 	insertCredentialUser(t, pool)
-	router := newRouter(slog.New(slog.NewJSONHandler(&logs, nil)), testEnv(0), pool)
+	router := newRouter(slog.New(slog.NewJSONHandler(&logs, nil)), testEnv(0), pool, testBucket.Store())
 	// The test routes are outside the contract, so RequireSession fails closed on them: they need a session.
 	login := postLogin(t, router, "req.anan", "correct-password")
 	if login.Code != http.StatusOK {
@@ -158,7 +158,7 @@ func logLineHas(logs, requestID, text string) bool {
 func TestEveryResponseHasRequestID(t *testing.T) {
 	var logs bytes.Buffer
 
-	recorder := get(t, newRouter(slog.New(slog.NewJSONHandler(&logs, nil)), testEnv(0), pgtest.New(t)), "/api/v1/health")
+	recorder := get(t, newRouter(slog.New(slog.NewJSONHandler(&logs, nil)), testEnv(0), pgtest.New(t), testBucket.Store()), "/api/v1/health")
 
 	requestID := recorder.Header().Get("X-Request-Id")
 	if requestID == "" {
@@ -177,7 +177,7 @@ func TestHealthAndReadyFollowTheDatabase(t *testing.T) {
 		t.Fatalf("start postgres: %v", err)
 	}
 
-	router := newRouter(discardLogger(), testEnv(0), server.New(t))
+	router := newRouter(discardLogger(), testEnv(0), server.New(t), testBucket.Store())
 
 	assertHealthy := func() {
 		t.Helper()
@@ -216,25 +216,15 @@ func TestLoggerUsesCloudLoggingFields(t *testing.T) {
 }
 
 func testEnv(port int) *env.Env {
-	return bucketEnv(port, testBucket)
-}
-
-// bucketEnv is testEnv with the receipt bucket of bucket.
-func bucketEnv(port int, bucket *storagetest.Server) *env.Env {
-	config := bucket.Config()
-
 	return &env.Env{
-		GinMode:            gin.TestMode,
-		Port:               int64(port),
-		DatabaseUrl:        "postgres://claimflow@127.0.0.1:1/claimflow",
-		BcryptCost:         int64(testBcryptCost),
-		LogLevel:           "info",
-		AppVersion:         testVersion,
-		S3Bucket:           config.Bucket,
-		S3Region:           config.Region,
-		S3Endpoint:         &config.Endpoint,
-		AwsAccessKeyId:     config.AccessKeyID,
-		AwsSecretAccessKey: config.SecretAccessKey,
+		GinMode:             gin.TestMode,
+		Port:                int64(port),
+		DatabaseUrl:         "postgres://claimflow@127.0.0.1:1/claimflow",
+		BcryptCost:          int64(testBcryptCost),
+		LogLevel:            "info",
+		AppVersion:          testVersion,
+		GcsBucket:           storagetest.Bucket,
+		StorageEmulatorHost: &testBucket.Host,
 	}
 }
 
@@ -348,13 +338,13 @@ func getWhenReady(t *testing.T, url string) string {
 	return ""
 }
 
-// Presigned URLs are signed for the public endpoint, which the browser reaches, when it is set (F-11 §1.7).
-func TestStoreConfigUsesThePublicEndpoint(t *testing.T) {
+// Signed URLs name the public host, which the browser reaches, when it is set (F-11 §1.7).
+func TestStoreConfigUsesThePublicHost(t *testing.T) {
 	cfg := testEnv(0)
-	public := "http://localhost:9000"
-	cfg.S3PublicEndpoint = &public
+	public := "localhost:4443"
+	cfg.GcsPublicHost = &public
 
-	if got := storeConfig(cfg); got.Endpoint != *cfg.S3Endpoint || got.PublicEndpoint != public {
-		t.Fatalf("storeConfig() = %+v, want endpoint %s and public endpoint %s", got, *cfg.S3Endpoint, public)
+	if got := storeConfig(cfg); got.Bucket != storagetest.Bucket || got.EmulatorHost != testBucket.Host || got.PublicHost != public {
+		t.Fatalf("storeConfig() = %+v, want bucket %s, emulator host %s, and public host %s", got, storagetest.Bucket, testBucket.Host, public)
 	}
 }

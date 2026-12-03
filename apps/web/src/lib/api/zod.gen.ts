@@ -114,7 +114,8 @@ export const zReceiptUpload = z.object({
   id: z.string(),
   uploadUrl: z.string(),
   uploadHeaders: z.object({
-    'Content-Type': z.string()
+    'Content-Type': z.string(),
+    'x-goog-content-length-range': z.string()
   }),
   expiresAt: z.iso.datetime()
 });

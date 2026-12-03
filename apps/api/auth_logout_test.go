@@ -27,7 +27,7 @@ func postLogout(t *testing.T, handler http.Handler, token string) *httptest.Resp
 func TestF01TEST08LogoutEndsSession(t *testing.T) {
 	pool := pgtest.New(t)
 	userID := insertCredentialUser(t, pool)
-	router := newRouter(discardLogger(), testEnv(0), pool)
+	router := newRouter(discardLogger(), testEnv(0), pool, testBucket.Store())
 
 	login := postLogin(t, router, "req.anan", "correct-password")
 	if login.Code != http.StatusOK {
@@ -60,7 +60,7 @@ func TestF01TEST08LogoutEndsSession(t *testing.T) {
 // cookie, or with a token of no session, gets 401.
 func TestLogoutNeedsSession(t *testing.T) {
 	pool := pgtest.New(t)
-	router := newRouter(discardLogger(), testEnv(0), pool)
+	router := newRouter(discardLogger(), testEnv(0), pool, testBucket.Store())
 
 	decodeProblem(t, postLogout(t, router, ""), http.StatusUnauthorized, "UNAUTHENTICATED")
 	decodeProblem(t, postLogout(t, router, "unknown-token"), http.StatusUnauthorized, "UNAUTHENTICATED")
@@ -74,7 +74,7 @@ func TestLogoutClearsHostCookieWhenSecure(t *testing.T) {
 
 	cfg := testEnv(0)
 	cfg.CookieSecure = true
-	router := newRouter(discardLogger(), cfg, pool)
+	router := newRouter(discardLogger(), cfg, pool, testBucket.Store())
 
 	token := sessionToken(t, postLogin(t, router, "req.anan", "correct-password"), "__Host-sid", sessionAttributes)
 

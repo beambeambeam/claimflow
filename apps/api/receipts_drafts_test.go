@@ -239,7 +239,7 @@ func TestF11TEST18DeletingADraftDeletesItsFiles(t *testing.T) {
 
 	t.Run("object delete fails", func(t *testing.T) {
 		bucket := storagetest.Start(t)
-		down := newRouterAt(discardLogger(), bucketEnv(0, bucket), pool, func() time.Time { return claimsNow })
+		down := newRouterAt(discardLogger(), testEnv(0), pool, bucket.Store(), func() time.Time { return claimsNow })
 		token := loginAs(t, down, "req.anan")
 
 		kept := readyReceipt(t, down, token, "kept.png", "image/png", pngBytes)
@@ -359,7 +359,7 @@ func TestF11TEST22SweepDeletesAbandonedFiles(t *testing.T) {
 	young := now.Add(-time.Hour)
 
 	bucket := storagetest.StartAt(t, old)
-	router := newRouterAt(discardLogger(), bucketEnv(0, bucket), pool, func() time.Time { return young })
+	router := newRouterAt(discardLogger(), testEnv(0), pool, bucket.Store(), func() time.Time { return young })
 	token := loginAs(t, router, "req.anan")
 
 	// The 25 h objects: an unattached file's and one with no row.
@@ -436,7 +436,7 @@ func TestSweepFailsWhenADependencyIsDown(t *testing.T) {
 		t.Fatal("sweep with a bad database URL succeeded")
 	}
 
-	router := newRouterAt(discardLogger(), bucketEnv(0, bucket), pool, func() time.Time { return claimsNow.Add(-25 * time.Hour) })
+	router := newRouterAt(discardLogger(), testEnv(0), pool, bucket.Store(), func() time.Time { return claimsNow.Add(-25 * time.Hour) })
 	readyReceipt(t, router, loginAs(t, router, "req.anan"), "old.png", "image/png", pngBytes)
 	bucket.Close()
 

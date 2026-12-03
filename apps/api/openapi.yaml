@@ -618,7 +618,7 @@ paths:
       operationId: createReceiptFile
       summary: Start the upload of a Receipt File (F-11).
       description: >-
-        Needs the `receipt:create` route permission, so a Finance Officer gets 403. The module checks `contentType` (415) and `size` (422 when 0, 413 above 10,485,760 bytes), so the schema does not bound them (BR-18). The answer is a presigned `PUT` for the bucket that expires after 5 minutes.
+        Needs the `receipt:create` route permission, so a Finance Officer gets 403. The module checks `contentType` (415) and `size` (422 when 0, 413 above 10,485,760 bytes), so the schema does not bound them (BR-18). The answer is a signed `PUT` for the bucket that expires after 5 minutes.
       tags: [receipt-files]
       requestBody:
         required: true
@@ -705,7 +705,7 @@ paths:
       operationId: getReceiptFileContent
       summary: Open a Receipt File (F-11).
       description: >-
-        An attached file follows its claim's visibility (SDS §5.2); an unattached one is visible only to its uploader. The answer redirects to a presigned `GET` that expires after 5 minutes and shows the file inline with its stored type.
+        An attached file follows its claim's visibility (SDS §5.2); an unattached one is visible only to its uploader. The answer redirects to a signed `GET` that expires after 5 minutes and shows the file inline with its stored type.
       tags: [receipt-files]
       parameters:
         - $ref: "#/components/parameters/ReceiptFileId"
@@ -714,7 +714,7 @@ paths:
           description: Redirect to the file in the bucket.
           headers:
             Location:
-              description: The presigned `GET` URL.
+              description: The signed `GET` URL.
               required: true
               schema:
                 type: string
@@ -1050,14 +1050,17 @@ components:
           type: string
         uploadUrl:
           type: string
-          description: A presigned `PUT` for the object `receipts/<id>`.
+          description: A signed `PUT` for the object `receipts/<id>`.
         uploadHeaders:
           type: object
-          description: The headers the `PUT` must send. The browser adds `Content-Length` itself.
-          required: [Content-Type]
+          description: The headers the `PUT` must send, as given. The URL signs both. The browser adds `Content-Length` itself.
+          required: [Content-Type, x-goog-content-length-range]
           properties:
             Content-Type:
               type: string
+            x-goog-content-length-range:
+              type: string
+              description: "`0,<size>`: the bucket rejects a body larger than the declared size."
         expiresAt:
           type: string
           format: date-time

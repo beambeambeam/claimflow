@@ -17,11 +17,11 @@ import (
 	"github.com/beambeambeam/claimflow/apps/api/internal/storage"
 )
 
-// Store is the S3 bucket as the claim module needs it (F-11 §1.9). internal/storage implements it, so the module never
-// imports the AWS SDK.
+// Store is the GCS bucket as the claim module needs it (F-11 §1.9). internal/storage implements it, so the module never
+// imports the GCS client.
 type Store interface {
-	PresignPut(ctx context.Context, key, contentType string, size int64, expires time.Duration) (string, error)
-	PresignGet(ctx context.Context, key, contentType, disposition string, expires time.Duration) (string, error)
+	SignPut(key, contentType string, size int64, expires time.Duration) (storage.Upload, error)
+	SignGet(key, contentType, disposition string, expires time.Duration) (string, error)
 	Head(ctx context.Context, key string) (storage.Object, error)
 	ReadPrefix(ctx context.Context, key string, n int64) ([]byte, error)
 	Delete(ctx context.Context, key string) error
@@ -36,7 +36,7 @@ const (
 	MaxReceiptFiles = 5
 	// receiptPrefix is the start of every Receipt File's object key.
 	receiptPrefix = "receipts/"
-	// receiptURLExpiry is how long a presigned upload or download works.
+	// receiptURLExpiry is how long a signed upload or download works.
 	receiptURLExpiry = 5 * time.Minute
 	// sniffLength is how many leading bytes the complete check reads, the most http.DetectContentType looks at.
 	sniffLength = 512
@@ -69,12 +69,11 @@ type ReceiptFileInput struct {
 	Size        int64
 }
 
-// ReceiptUpload is a new Receipt File and the presigned PUT that uploads its bytes.
+// ReceiptUpload is a new Receipt File and the signed PUT that uploads its bytes.
 type ReceiptUpload struct {
-	ID          uuid.UUID
-	URL         string
-	ContentType string
-	ExpiresAt   time.Time
+	ID uuid.UUID
+	storage.Upload
+	ExpiresAt time.Time
 }
 
 // ReceiptFile is a READY Receipt File as a line item shows it.
@@ -85,7 +84,7 @@ type ReceiptFile struct {
 	Size        int64
 }
 
-// CreateReceiptFile records a new UPLOADING Receipt File for the actor and returns its presigned upload (F-11 §1.4).
+// CreateReceiptFile records a new UPLOADING Receipt File for the actor and returns its signed upload (F-11 §1.4).
 // A type outside the four is ErrUnsupportedType, an empty file a ValidationError on size, and a file over
 // MaxReceiptFileSize ErrFileTooLarge.
 func (s Service) CreateReceiptFile(ctx context.Context, actor Actor, in ReceiptFileInput) (ReceiptUpload, error) {
@@ -111,12 +110,12 @@ func (s Service) CreateReceiptFile(ctx context.Context, actor Actor, in ReceiptF
 		return ReceiptUpload{}, fmt.Errorf("insert receipt file: %w", err)
 	}
 
-	url, err := s.store.PresignPut(ctx, key, in.ContentType, in.Size, receiptURLExpiry)
+	upload, err := s.store.SignPut(key, in.ContentType, in.Size, receiptURLExpiry)
 	if err != nil { // coverage-ignore
-		return ReceiptUpload{}, fmt.Errorf("presign upload: %w", err)
+		return ReceiptUpload{}, fmt.Errorf("sign upload: %w", err)
 	}
 
-	return ReceiptUpload{ID: id, URL: url, ContentType: in.ContentType, ExpiresAt: now.Add(receiptURLExpiry)}, nil
+	return ReceiptUpload{ID: id, Upload: upload, ExpiresAt: now.Add(receiptURLExpiry)}, nil
 }
 
 // CompleteReceiptFile checks the uploaded object and marks the Receipt File READY (F-11 §1.6). A missing object deletes
@@ -205,7 +204,7 @@ func (s Service) DeleteReceiptFile(ctx context.Context, actor Actor, id uuid.UUI
 	return nil
 }
 
-// ReceiptFileURL returns a 5-minute presigned download of a Receipt File the actor may see (F-11 §1.7): an attached
+// ReceiptFileURL returns a 5-minute signed download of a Receipt File the actor may see (F-11 §1.7): an attached
 // file when its claim is visible to the actor, an unattached one to its uploader only.
 func (s Service) ReceiptFileURL(ctx context.Context, actor Actor, id uuid.UUID) (string, error) {
 	queries := db.New(s.pool)
@@ -231,9 +230,9 @@ func (s Service) ReceiptFileURL(ctx context.Context, actor Actor, id uuid.UUID) 
 
 	disposition := mime.FormatMediaType("inline", map[string]string{"filename": row.Filename})
 
-	url, err := s.store.PresignGet(ctx, row.ObjectKey, row.ContentType, disposition, receiptURLExpiry)
+	url, err := s.store.SignGet(row.ObjectKey, row.ContentType, disposition, receiptURLExpiry)
 	if err != nil { // coverage-ignore
-		return "", fmt.Errorf("presign download: %w", err)
+		return "", fmt.Errorf("sign download: %w", err)
 	}
 
 	return url, nil

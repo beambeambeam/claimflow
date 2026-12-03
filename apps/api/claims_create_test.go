@@ -54,7 +54,7 @@ func seededClaimRouter(t *testing.T, pool *pgxpool.Pool) http.Handler {
 
 	seedDemoUsers(t, pool)
 
-	return newRouterAt(discardLogger(), testEnv(0), pool, func() time.Time { return claimsNow })
+	return newRouterAt(discardLogger(), testEnv(0), pool, testBucket.Store(), func() time.Time { return claimsNow })
 }
 
 // loginAs logs in a seeded user and returns the session token.
@@ -270,7 +270,7 @@ func (failingBegin) Begin(context.Context) (pgx.Tx, error) {
 func TestCreateClaimFailureIsInternalProblem(t *testing.T) {
 	pool := pgtest.New(t)
 	seededClaimRouter(t, pool)
-	router := newRouterAt(discardLogger(), testEnv(0), failingBegin{pool}, func() time.Time { return claimsNow })
+	router := newRouterAt(discardLogger(), testEnv(0), failingBegin{pool}, testBucket.Store(), func() time.Time { return claimsNow })
 	token := loginAs(t, router, "req.anan")
 
 	recorder := postClaim(t, router, token, twoItemsBody(""))

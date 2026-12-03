@@ -85,7 +85,7 @@ func TestF01TEST10SeedStoresBcryptHashesOnly(t *testing.T) {
 	}
 
 	var logs bytes.Buffer
-	router := newRouter(slog.New(slog.NewJSONHandler(&logs, nil)), testEnv(0), pool)
+	router := newRouter(slog.New(slog.NewJSONHandler(&logs, nil)), testEnv(0), pool, testBucket.Store())
 
 	wrong := postLogin(t, router, "req.anan", "wrong-password")
 	decodeProblem(t, wrong, http.StatusUnauthorized, "UNAUTHENTICATED")

@@ -48,6 +48,7 @@ func (h Handler) CreateReceiptFile(ctx context.Context, request api.CreateReceip
 
 	body := api.ReceiptUpload{Id: upload.ID.String(), UploadUrl: upload.URL, ExpiresAt: upload.ExpiresAt.UTC()}
 	body.UploadHeaders.ContentType = upload.ContentType
+	body.UploadHeaders.XGoogContentLengthRange = upload.ContentLengthRange
 
 	return api.CreateReceiptFile201JSONResponse{Data: body}, nil
 }
@@ -81,7 +82,7 @@ func (h Handler) DeleteReceiptFile(ctx context.Context, request api.DeleteReceip
 	return api.DeleteReceiptFile204Response{}, nil
 }
 
-// GetReceiptFileContent redirects to a presigned download of a Receipt File the session user may see.
+// GetReceiptFileContent redirects to a signed download of a Receipt File the session user may see.
 func (h Handler) GetReceiptFileContent(ctx context.Context, request api.GetReceiptFileContentRequestObject) (api.GetReceiptFileContentResponseObject, error) {
 	actor, id, err := receiptTarget(ctx, request.Id)
 	if err != nil {
