@@ -49,6 +49,14 @@ export const webLintOverrides: OxlintOverride[] = [
       ],
     },
   },
+  // The hey-api DSL builds its node classes from mixins, so the rule cannot see that
+  // `$.literal()` returns a `TsDsl` instance.
+  {
+    files: [`${root}/openapi-ts.config.ts`],
+    rules: {
+      "typescript/no-unsafe-class-instance-assignment": "off",
+    },
+  },
   ...readdirSync(new URL("src/features", import.meta.url)).map(
     (feature): OxlintOverride => ({
       files: [`${root}/src/features/${feature}/**`],
