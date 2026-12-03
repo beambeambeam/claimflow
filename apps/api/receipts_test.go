@@ -56,7 +56,7 @@ func createReceipt(t *testing.T, router http.Handler, token, filename, contentTy
 	return body.Data
 }
 
-// upload PUTs body to the presigned URL, as the browser does.
+// upload PUTs body to the signed URL with its upload headers, as the browser does.
 func upload(t *testing.T, receipt *api.ReceiptUpload, body []byte) {
 	t.Helper()
 
@@ -65,6 +65,7 @@ func upload(t *testing.T, receipt *api.ReceiptUpload, body []byte) {
 		t.Fatalf("build upload: %v", err)
 	}
 	request.Header.Set("Content-Type", receipt.UploadHeaders.ContentType)
+	request.Header.Set("x-goog-content-length-range", receipt.UploadHeaders.XGoogContentLengthRange)
 
 	response, err := http.DefaultClient.Do(request)
 	if err != nil {
@@ -124,7 +125,7 @@ func expectReceiptFieldError(t *testing.T, recorder *httptest.ResponseRecorder, 
 // /health never checks the bucket.
 func TestF11TEST02ReadyFollowsTheBucket(t *testing.T) {
 	bucket := storagetest.Start(t)
-	router := newRouter(discardLogger(), bucketEnv(0, bucket), pgtest.New(t))
+	router := newRouter(discardLogger(), testEnv(0), pgtest.New(t), bucket.Store())
 
 	if recorder := get(t, router, "/api/v1/ready"); recorder.Code != http.StatusOK {
 		t.Fatalf("ready with bucket = %d %s, want 200", recorder.Code, recorder.Body)
@@ -139,8 +140,8 @@ func TestF11TEST02ReadyFollowsTheBucket(t *testing.T) {
 	}
 }
 
-// F11-TEST-03 (F11-AC-03): create checks size and type, and returns a 5-minute presigned PUT for receipts/<id> that
-// signs Content-Type and Content-Length. Finance cannot create.
+// F11-TEST-03 (F11-AC-03): create checks size and type, and returns a 5-minute signed PUT for receipts/<id> that
+// signs Content-Type and x-goog-content-length-range, both also in uploadHeaders. Finance cannot create.
 func TestF11TEST03CreateChecksSizeAndType(t *testing.T) {
 	pool := pgtest.New(t)
 	router := seededClaimRouter(t, pool)
@@ -169,18 +170,22 @@ func TestF11TEST03CreateChecksSizeAndType(t *testing.T) {
 		t.Fatalf("upload path = %q, want %q", location.Path, want)
 	}
 
+	if location.Host != testBucket.PublicHost {
+		t.Fatalf("upload host = %q, want %q", location.Host, testBucket.PublicHost)
+	}
+
 	query := location.Query()
-	if got := query.Get("X-Amz-Expires"); got != "300" {
-		t.Fatalf("X-Amz-Expires = %q, want 300", got)
+	if got := query.Get("X-Goog-Expires"); got != "300" {
+		t.Fatalf("X-Goog-Expires = %q, want 300", got)
 	}
 
-	signed := strings.Split(query.Get("X-Amz-SignedHeaders"), ";")
-	if !slices.Contains(signed, "content-length") || !slices.Contains(signed, "content-type") {
-		t.Fatalf("signed headers = %v, want content-length and content-type", signed)
+	signed := strings.Split(query.Get("X-Goog-SignedHeaders"), ";")
+	if !slices.Contains(signed, "content-type") || !slices.Contains(signed, "x-goog-content-length-range") {
+		t.Fatalf("signed headers = %v, want content-type and x-goog-content-length-range", signed)
 	}
 
-	if receipt.UploadHeaders.ContentType != "image/png" {
-		t.Fatalf("upload Content-Type = %q, want image/png", receipt.UploadHeaders.ContentType)
+	if got := receipt.UploadHeaders; got.ContentType != "image/png" || got.XGoogContentLengthRange != "0,2048" {
+		t.Fatalf("uploadHeaders = %+v, want Content-Type image/png and x-goog-content-length-range 0,2048", got)
 	}
 
 	if want := claimsNow.Add(5 * time.Minute); !receipt.ExpiresAt.Equal(want) {
@@ -418,9 +423,9 @@ func contentLocation(t *testing.T, router http.Handler, token, id string) *httpt
 	return receiptRequest(t, router, token, http.MethodGet, "/"+id+"/content", "")
 }
 
-// F11-TEST-08 (F11-AC-08): the download is a 302 to a 5-minute presigned GET with the stored type and an inline
+// F11-TEST-08 (F11-AC-08): the download is a 302 to a 5-minute signed GET with the stored type and an inline
 // disposition that carries the original, non-ASCII filename.
-func TestF11TEST08DownloadRedirectsToPresignedGet(t *testing.T) {
+func TestF11TEST08DownloadRedirectsToSignedGet(t *testing.T) {
 	pool := pgtest.New(t)
 	router := seededClaimRouter(t, pool)
 	token := loginAs(t, router, "req.anan")
@@ -442,8 +447,8 @@ func TestF11TEST08DownloadRedirectsToPresignedGet(t *testing.T) {
 	}
 
 	query := location.Query()
-	if got := query.Get("X-Amz-Expires"); got != "300" {
-		t.Fatalf("X-Amz-Expires = %q, want 300", got)
+	if got := query.Get("X-Goog-Expires"); got != "300" {
+		t.Fatalf("X-Goog-Expires = %q, want 300", got)
 	}
 
 	if got := query.Get("response-content-type"); got != "application/pdf" {

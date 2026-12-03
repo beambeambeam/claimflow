@@ -17,7 +17,7 @@ import (
 func TestGetMeRequiresSessionAndReturnsCurrentUser(t *testing.T) {
 	pool := pgtest.New(t)
 	userID := insertCredentialUser(t, pool)
-	router := newRouter(discardLogger(), testEnv(0), pool)
+	router := newRouter(discardLogger(), testEnv(0), pool, testBucket.Store())
 
 	decodeProblem(t, get(t, router, "/api/v1/auth/me"), http.StatusUnauthorized, "UNAUTHENTICATED")
 
@@ -83,7 +83,7 @@ func TestGetMeRequiresSessionAndReturnsCurrentUser(t *testing.T) {
 
 // TestGetMeRejectsUnknownSession checks that a cookie matching no session gets the same 401 as no cookie.
 func TestGetMeRejectsUnknownSession(t *testing.T) {
-	router := newRouter(discardLogger(), testEnv(0), pgtest.New(t))
+	router := newRouter(discardLogger(), testEnv(0), pgtest.New(t), testBucket.Store())
 
 	request := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/v1/auth/me", http.NoBody)
 	request.AddCookie(&http.Cookie{
@@ -145,7 +145,7 @@ func jsonKeys(t *testing.T, document []byte) []string {
 func TestF01TEST07GetMeReturnsThePermissionsOfEachRole(t *testing.T) {
 	pool := pgtest.New(t)
 	seedDemoUsers(t, pool)
-	router := newRouter(discardLogger(), testEnv(0), pool)
+	router := newRouter(discardLogger(), testEnv(0), pool, testBucket.Store())
 
 	tests := []struct {
 		username    string

@@ -27,7 +27,7 @@ func routerWithoutDB(t *testing.T, cfg *env.Env) http.Handler {
 	}
 	t.Cleanup(pool.Close)
 
-	return newRouter(discardLogger(), cfg, pool)
+	return newRouter(discardLogger(), cfg, pool, testBucket.Store())
 }
 
 // webRouter is the API router with WEB_DIR set to a web build of index.html, one hashed asset, and one

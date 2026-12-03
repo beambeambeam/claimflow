@@ -1,7 +1,9 @@
 package storage_test
 
 import (
+	"cmp"
 	"errors"
+	"net/url"
 	"slices"
 	"testing"
 	"time"
@@ -61,5 +63,38 @@ func TestListReturnsTheObjectsUnderThePrefix(t *testing.T) {
 		return got.Key == want.Key && got.LastModified.Equal(want.LastModified)
 	}) {
 		t.Fatalf("List = %+v, want %+v", listed, want)
+	}
+}
+
+// Signed URLs name the public host, the one the browser reaches, when it is set, and the emulator host otherwise
+// (F-11 §1.7).
+func TestSignedURLsNameThePublicHost(t *testing.T) {
+	server := storagetest.Start(t)
+
+	for _, public := range []string{"", "localhost:4443"} {
+		config := server.Config()
+		config.PublicHost = public
+
+		store, err := storage.New(t.Context(), &config)
+		if err != nil {
+			t.Fatalf("New: %v", err)
+		}
+
+		upload, err := store.SignPut("receipts/a", "image/png", 10, time.Minute)
+		if err != nil {
+			t.Fatalf("SignPut: %v", err)
+		}
+
+		download, err := store.SignGet("receipts/a", "image/png", "inline", time.Minute)
+		if err != nil {
+			t.Fatalf("SignGet: %v", err)
+		}
+
+		want := cmp.Or(public, server.Host)
+		for _, signed := range []string{upload.URL, download} {
+			if location, err := url.Parse(signed); err != nil || location.Host != want || location.Scheme != "http" {
+				t.Fatalf("signed URL %q, want http on host %s", signed, want)
+			}
+		}
 	}
 }

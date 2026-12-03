@@ -65,7 +65,7 @@ export const formatFileSize = (bytes: number) => {
 export const receiptContentHref = (id: string) =>
   `/api/v1/receipt-files/${id}/content`;
 
-// Sends the file to its presigned URL. `fetch` reports no upload progress, so this uses XMLHttpRequest (F-11 §2.1).
+// Sends the file to its signed URL. `fetch` reports no upload progress, so this uses XMLHttpRequest (F-11 §2.1).
 export const putReceiptFile = async ({
   url,
   headers,

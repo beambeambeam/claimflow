@@ -42,6 +42,11 @@ func run(ctx context.Context, cfg *env.Env, logger *slog.Logger) error {
 	}
 	defer pool.Close()
 
+	store, err := storage.New(ctx, storeConfig(cfg))
+	if err != nil { // coverage-ignore
+		return fmt.Errorf("storage client: %w", err)
+	}
+
 	addr := listenAddr(cfg.Port)
 
 	listener, err := new(net.ListenConfig).Listen(ctx, "tcp", addr)
@@ -49,7 +54,7 @@ func run(ctx context.Context, cfg *env.Env, logger *slog.Logger) error {
 		return fmt.Errorf("listen on %s: %w", addr, err)
 	}
 
-	return serve(ctx, listener, newRouter(logger, cfg, pool), logger)
+	return serve(ctx, listener, newRouter(logger, cfg, pool, store), logger)
 }
 
 // serve handles requests on listener until ctx is canceled, then shuts down gracefully.
@@ -105,14 +110,13 @@ type server struct {
 
 // newRouter builds the router: request ID and log, problem responses, cross-origin guard, session user,
 // the session check for every route but the public operations, then the contract's operations with their route permissions.
-func newRouter(logger *slog.Logger, cfg *env.Env, pool claim.Pool) *gin.Engine {
-	return newRouterAt(logger, cfg, pool, time.Now)
+func newRouter(logger *slog.Logger, cfg *env.Env, pool claim.Pool, store *storage.Store) *gin.Engine {
+	return newRouterAt(logger, cfg, pool, store, time.Now)
 }
 
 // newRouterAt is newRouter with the clock that the auth and claim rules read. Tests pass a fixed clock.
-func newRouterAt(logger *slog.Logger, cfg *env.Env, pool claim.Pool, now func() time.Time) *gin.Engine {
+func newRouterAt(logger *slog.Logger, cfg *env.Env, pool claim.Pool, store *storage.Store, now func() time.Time) *gin.Engine {
 	queries := db.New(pool)
-	store := storage.New(storeConfig(cfg))
 	authService := auth.NewService(queries, int(cfg.BcryptCost), now)
 
 	router := gin.New()
@@ -208,14 +212,12 @@ func requestLogger(logger *slog.Logger) gin.HandlerFunc {
 
 // storeConfig reads the receipt bucket settings.
 func storeConfig(cfg *env.Env) *storage.Config {
-	config := storage.Config{
-		Bucket: cfg.S3Bucket, Region: cfg.S3Region, AccessKeyID: cfg.AwsAccessKeyId, SecretAccessKey: cfg.AwsSecretAccessKey,
+	config := storage.Config{Bucket: cfg.GcsBucket}
+	if cfg.StorageEmulatorHost != nil {
+		config.EmulatorHost = *cfg.StorageEmulatorHost
 	}
-	if cfg.S3Endpoint != nil {
-		config.Endpoint = *cfg.S3Endpoint
-	}
-	if cfg.S3PublicEndpoint != nil {
-		config.PublicEndpoint = *cfg.S3PublicEndpoint
+	if cfg.GcsPublicHost != nil {
+		config.PublicHost = *cfg.GcsPublicHost
 	}
 
 	return &config

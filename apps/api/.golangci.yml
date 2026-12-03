@@ -39,11 +39,11 @@ linters:
           deny:
             - pkg: github.com/beambeambeam/claimflow/apps/api/internal/report
               desc: internal/claim must not import internal/report (SDS §1.4.1).
-        claim-not-s3:
+        claim-not-gcs:
           files:
             - "**/internal/claim/**"
           deny:
-            - pkg: github.com/aws
+            - pkg: cloud.google.com/go/storage
               desc: internal/claim reaches the receipt bucket through internal/storage only (SDS §1.4.1, ADR-0002).
     gocritic:
       enabled-tags:
