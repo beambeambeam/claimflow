@@ -6,7 +6,7 @@
 - **Responsibilities verified here:** SR-01 (new endpoints, Finance visibility), SR-04 (`APPROVE` target, `FINAL_APPROVE`, `FINAL_REJECT` with the version check)
 - **Depends on:** F-04 (decision flow), F-07 (`withdraw` rule), ADR-0001
 - **Design baseline:** `docs/system-sds.md` v0.18 §2.3 high-value threshold; §3.2 `APPROVE`, `FINAL_APPROVE`, `FINAL_REJECT`; §4.3 `final-approve`, `final-reject`; §5.1 `finance:list`; §5.2; §5.3 `scope=finance`; §7.1 Finance Queue; §7.2 Pending finance badge
-- **Version:** 0.2 · **Last updated:** 2026-11-26
+- **Version:** 0.3 · **Last updated:** 2026-12-06
 
 ---
 
@@ -246,12 +246,12 @@ The route inventory test (F01-TEST-12) covers `finalApproveClaim` and `finalReje
 
 The Sprint 3 Product DoD applies. For F-08 the evidence is:
 
-- [ ] All F08-TEST rows run: unit, integration, and component tests pass in CI on the merge commit; F08-TEST-18 passes on a local seeded stack with the tested commit recorded.
-- [ ] TDD evidence for BR-09 (F08-TEST-02, F08-TEST-03), BR-02 for final decisions (F08-TEST-08), and BR-16 from `PENDING_FINANCE` (F08-TEST-05): red and green commit IDs in the PR.
-- [ ] `openapi.yaml` has `finalApproveClaim`, `finalRejectClaim`, and `scope=finance`; both apps regenerate with no diff in CI.
-- [ ] F01-TEST-12 is green with the new operations.
-- [ ] F08-TEST-18 is part of the D2 candidate (`docs/sprints/plan.md` §2.3).
-- [ ] `docs/traceability.md` lists the actual test names and results for the F-08 rows.
+- [x] All F08-TEST rows run: unit, integration, and component tests pass in CI on the merge commit; F08-TEST-18 passes on a local seeded stack with the tested commit recorded. Evidence: CI [run 47641955581](https://github.com/beambeambeam/claimflow/actions/runs/47641955581) on `b485543`, the #137 head, whose tree equals the release head `e5bbee3`; F08-TEST-18 passes on a local seeded stack on `e5bbee3` (compose: PostgreSQL 17, fake-gcs-server, the app image serving the web build; base seed and the F-10 load data; Chrome).
+- [x] TDD evidence for BR-09 (F08-TEST-02, F08-TEST-03), BR-02 for final decisions (F08-TEST-08), and BR-16 from `PENDING_FINANCE` (F08-TEST-05): red and green commit IDs in the PR. Evidence (#113): BR-09 and BR-16 red `edce51e`, green `f233bba`; BR-02 red `47ed2d5`, green `952c32d`.
+- [x] `openapi.yaml` has `finalApproveClaim`, `finalRejectClaim`, and `scope=finance`; both apps regenerate with no diff in CI. Evidence: `generate` leaves no diff: CI [run 47641955581](https://github.com/beambeambeam/claimflow/actions/runs/47641955581) on `b485543`, the #137 head, whose tree equals the release head `e5bbee3` runs that check, and a clean clone of `e5bbee3` also gives no diff.
+- [x] F01-TEST-12 is green with the new operations. Evidence: it runs in the `api` job of CI [run 47641955581](https://github.com/beambeambeam/claimflow/actions/runs/47641955581) on `b485543`, the #137 head, whose tree equals the release head `e5bbee3`.
+- [ ] F08-TEST-18 is part of the D2 candidate (`docs/sprints/plan.md` §2.3). Not met: no D2 candidate was released from `sprint-3`, so `main` stayed at the Sprint 2 release (`v0.1.1.0`). F-08 and F08-TEST-18 reach `main` in the Sprint 3 release (`docs/sprints/plan.md`, change log 2026-12-06).
+- [x] `docs/traceability.md` lists the actual test names and results for the F-08 rows. Evidence: `docs/traceability.md`, F-08 test results and Sprint 3 release checks.
 
 ## 8. Revision history
 
@@ -259,3 +259,4 @@ The Sprint 3 Product DoD applies. For F-08 the evidence is:
 | --- | --- | --- | --- |
 | 0.1 | 2026-11-25 | Initial contract, from the F-08 feature spec and tickets #46 and #47 | beambeambeam |
 | 0.2 | 2026-11-26 | Mermaid: commas replace the semicolons in the sequence diagram messages, which ended the statement and stopped GitHub drawing the diagram; no rule changes | Kiatisakk |
+| 0.3 | 2026-12-06 | Sprint 3 release checks: Feature DoD ticked with its evidence; the D2 candidate item is recorded as not met. No rule or AC changed | Kiatisakk |
