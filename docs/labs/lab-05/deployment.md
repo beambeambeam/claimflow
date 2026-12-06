@@ -102,7 +102,7 @@ Project `cpe334-claimflow`, region `asia-southeast1`. [`deploy/setup.sh`](../../
 | Cloud SQL | `claimflow-pg`, database `claimflow`, user `claimflow` | PostgreSQL 17, `db-f1-micro` (Enterprise edition), 10 GB SSD, storage auto-increase off, no automated backups |
 | Secret Manager | `claimflow-database-url` | `DATABASE_URL` through the Cloud SQL unix socket, with a generated password |
 | Secret Manager | `claimflow-seed-password` | `SEED_USER_PASSWORD`, generated |
-| Cloud Storage | `cpe334-claimflow-receipts` | The Receipt Files (F-11, ADR-0002). `asia-southeast1`, uniform bucket-level access, public access prevention, versioning off, soft delete off. CORS for the service URL: `PUT` and `GET`, headers `Content-Type` and `x-goog-content-length-range` |
+| Cloud Storage | `cpe334-claimflow-receipts` | The Receipt Files (F-11, ADR-0002). `asia-southeast1`, uniform bucket-level access, public access prevention, versioning off, soft delete off. CORS for both service URLs (`status.url` and `claimflow-<project number>.asia-southeast1.run.app`): `PUT` and `GET`, headers `Content-Type` and `x-goog-content-length-range` |
 | Service account | `claimflow-runtime` | Runs the service and the job. Cloud SQL Client on the project, Secret Accessor on the two secrets only, Storage Object User on the bucket only, and Service Account Token Creator on itself, so it signs the Receipt File URLs through IAM with no key |
 | Cloud Run job | `claimflow-migrate` | `api migrate up`, then `api seed`, before every service update. Env `GCS_BUCKET` |
 | Cloud Run service | `claimflow` | Public, port 8080, 0 to 2 instances, 512 MiB. Only `DATABASE_URL` is mounted; env `GCS_BUCKET` names the bucket, and no storage secret exists |
@@ -138,14 +138,16 @@ Last, open `$URL` in a browser and sign in as a demo user, for example `req.anan
 `deploy/setup.sh` creates the bucket and its two IAM bindings in step 9, before the image and the service, and sets the bucket CORS for the service URL in step 13. `deploy/release.sh` passes `GCS_BUCKET` on every release. The first `main` commit that brings F-11 needs the bucket before its revision can pass `/api/v1/ready`:
 
 1. Merge the release PR. The Deploy demo run fails its startup probe, because `/api/v1/ready` lists the bucket and the bucket does not exist yet. Traffic stays on the previous revision.
-2. In Cloud Shell, at that `main` commit, run `DRY_RUN=1 bash deploy/setup.sh`, then `bash deploy/setup.sh`. Step 9 creates the bucket, step 12 deploys the commit, and step 13 sets CORS. A second run changes nothing.
+2. In Cloud Shell, at that `main` commit, run `DRY_RUN=1 bash deploy/setup.sh`, then `bash deploy/setup.sh`. Step 9 creates the bucket, step 12 deploys the commit, and step 13 sets CORS for both service URLs. A second run creates nothing new and leaves the bucket settings, IAM, and CORS as they are; it still builds the image and deploys a new revision.
 3. Re-run Deploy demo on `main`, so the run summary records the release.
 
 The sweep (F-11 §1.10) is run by hand, not on a schedule. It runs as the migrate job with other arguments, so it has the job's image, database, and bucket:
 
 ```sh
-gcloud run jobs execute claimflow-migrate --region asia-southeast1 --wait   --args="-c,varlock run -- /app/api sweep"
-gcloud logging read 'resource.type=cloud_run_job AND resource.labels.job_name=claimflow-migrate'   --limit 20 --format='value(textPayload)'
+gcloud run jobs execute claimflow-migrate --region asia-southeast1 --wait \
+  --args="-c,varlock run -- /app/api sweep"
+gcloud logging read 'resource.type=cloud_run_job AND resource.labels.job_name=claimflow-migrate' \
+  --limit 20 --format='value(textPayload)'
 ```
 
 ## Release procedure

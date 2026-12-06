@@ -160,10 +160,13 @@ done
 #    reads and writes objects of this bucket only, and signs its upload and download URLs as itself through the
 #    IAM Credentials API (step 1), so there is no storage key and no storage secret.
 if ! exists gcloud storage buckets describe "gs://$BUCKET" --project "$PROJECT_ID"; then
-  run gcloud storage buckets create "gs://$BUCKET" --location "$REGION" --uniform-bucket-level-access     --public-access-prevention --soft-delete-duration=0 --project "$PROJECT_ID"
+  run gcloud storage buckets create "gs://$BUCKET" --location "$REGION" --uniform-bucket-level-access \
+    --public-access-prevention --soft-delete-duration=0 --project "$PROJECT_ID"
 fi
-run gcloud storage buckets add-iam-policy-binding "gs://$BUCKET" --member="serviceAccount:$RUNNER_EMAIL"   --role=roles/storage.objectUser --project "$PROJECT_ID" --format=none
-run gcloud iam service-accounts add-iam-policy-binding "$RUNNER_EMAIL" --member="serviceAccount:$RUNNER_EMAIL"   --role=roles/iam.serviceAccountTokenCreator --project "$PROJECT_ID" --quiet --format=none
+run gcloud storage buckets add-iam-policy-binding "gs://$BUCKET" --member="serviceAccount:$RUNNER_EMAIL" \
+  --role=roles/storage.objectUser --project "$PROJECT_ID" --format=none
+run gcloud iam service-accounts add-iam-policy-binding "$RUNNER_EMAIL" --member="serviceAccount:$RUNNER_EMAIL" \
+  --role=roles/iam.serviceAccountTokenCreator --project "$PROJECT_ID" --quiet --format=none
 
 # 10. Image: the root Dockerfile, with APP_VERSION set to the commit SHA so /api/v1/health reports it.
 #    The services below run it by digest, so the running image is exactly the one built here.
@@ -180,7 +183,8 @@ fi
 #     on startup. Both commands are safe to run again.
 run gcloud run jobs deploy "$MIGRATE_JOB" --image "$IMAGE_REF" --region "$REGION" \
   --service-account "$RUNNER_EMAIL" --set-cloudsql-instances "$SQL_CONNECTION" \
-  --set-secrets "DATABASE_URL=$SECRET_DB_URL:latest,SEED_USER_PASSWORD=$SECRET_SEED_PASSWORD:latest"   --set-env-vars "GCS_BUCKET=$BUCKET" \
+  --set-secrets "DATABASE_URL=$SECRET_DB_URL:latest,SEED_USER_PASSWORD=$SECRET_SEED_PASSWORD:latest" \
+  --set-env-vars "GCS_BUCKET=$BUCKET" \
   --command sh --args "-c,varlock run -- /app/api migrate up && varlock run -- /app/api seed" \
   --max-retries 0 --task-timeout 600s --project "$PROJECT_ID"
 
@@ -202,14 +206,25 @@ else
   URL="$(gcloud run services describe "$SERVICE" --region "$REGION" --project "$PROJECT_ID" --format='value(status.url)')"
 fi
 
-# 13. Bucket CORS for the service URL, which exists only after step 12: the browser sends the bytes straight to
-#     the bucket with the signed headers, and opens the files from it.
-CORS_FILE="$(mktemp)"
-trap 'rm -f "$CORS_FILE"' EXIT
-printf '[{"origin": ["%s"], "method": ["PUT", "GET"], "responseHeader": ["Content-Type", "x-goog-content-length-range"], "maxAgeSeconds": 3600}]
-'   "$URL" >"$CORS_FILE"
-echo "CORS for gs://$BUCKET: $(cat "$CORS_FILE")"
-run gcloud storage buckets update "gs://$BUCKET" --cors-file="$CORS_FILE" --project "$PROJECT_ID"
+# 13. Bucket CORS for the service, which exists only after step 12: the browser sends the bytes straight to the
+#     bucket with the signed headers, and opens the files from it. Cloud Run answers on two URLs, the one in
+#     status.url and https://<service>-<project number>.<region>.run.app, so both are allowed origins.
+if [ "$DRY_RUN" = "1" ]; then
+  PROJECT_NUMBER="<project-number>"
+else
+  PROJECT_NUMBER="$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')"
+fi
+ORIGINS="\"$URL\", \"https://$SERVICE-$PROJECT_NUMBER.$REGION.run.app\""
+CORS='[{"origin": ['"$ORIGINS"'], "method": ["PUT", "GET"], "responseHeader": ["Content-Type", "x-goog-content-length-range"], "maxAgeSeconds": 3600}]'
+echo "CORS for gs://$BUCKET: $CORS"
+if [ "$DRY_RUN" = "1" ]; then
+  echo "[DRY_RUN] gcloud storage buckets update gs://$BUCKET --cors-file=<the CORS above> --project $PROJECT_ID"
+else
+  CORS_FILE="$(mktemp)"
+  trap 'rm -f "$CORS_FILE"' EXIT
+  printf '%s\n' "$CORS" >"$CORS_FILE"
+  run gcloud storage buckets update "gs://$BUCKET" --cors-file="$CORS_FILE" --project "$PROJECT_ID"
+fi
 
 echo
 echo "Done. Service URL: $URL"
