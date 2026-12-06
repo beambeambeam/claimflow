@@ -1,7 +1,7 @@
 # F-11 Receipt Files – Engineering Contract
 
 - **Feature:** F-11 Receipt Files (`docs/features.md`)
-- **Sprint:** 3 · **Issues:** F-11/01 (this contract), F-11/02, F-11/03, F-11/04, F-11/05 · supersedes #61 (F-EXTRA-01)
+- **Sprint:** 3 · **Issues:** F-11/01 (this contract), F-11/02, F-11/03, F-11/04, F-11/05, F-11/06 (#141) · supersedes #61 (F-EXTRA-01)
 - **Requirements:** FR-02, FR-07, FR-15, FR-16, FR-17, BR-03, BR-08, BR-10, BR-11, BR-18, NFR-02, NFR-04, NFR-06, NFR-08, NFR-10
 - **Responsibilities verified here:** SR-01 (new endpoints), SR-02 (no storage key: the runtime service account signs), SR-04 (links in the claim transaction), SR-07 (fake-gcs-server in the compose stack)
 - **Depends on:** F-02 (claim create and submit), F-03 (Claim Detail), F-05 (drafts and the claim editor), F-06 (`RETURNED` editing)
