@@ -138,8 +138,19 @@ Last, open `$URL` in a browser and sign in as a demo user, for example `req.anan
 `deploy/setup.sh` creates the bucket and its two IAM bindings in step 9, before the image and the service, applies the bucket settings on every run, and sets the bucket CORS for both service URLs in step 13. `deploy/release.sh` passes `GCS_BUCKET` on every release. The first `main` commit that brings F-11 needs the bucket before its revision can pass `/api/v1/ready`:
 
 1. Merge the release PR. The Deploy demo run fails its startup probe, because `/api/v1/ready` lists the bucket and the bucket does not exist yet. Traffic stays on the previous revision.
-2. In Cloud Shell, at that `main` commit, run `DRY_RUN=1 bash deploy/setup.sh`, then `bash deploy/setup.sh`. Step 9 creates the bucket, step 12 deploys the commit, and step 13 sets CORS for both service URLs. A second run creates nothing new and leaves the bucket settings, IAM, and CORS as they are; it still builds the image and deploys a new revision.
+2. In Cloud Shell, at that `main` commit, run `gcloud config set project <project-id>`, `DRY_RUN=1 PROJECT_ID=<project-id> bash deploy/setup.sh` (without `PROJECT_ID` the dry run prints `example-project`), then `bash deploy/setup.sh`. Step 9 creates the bucket, step 12 deploys the commit, and step 13 sets CORS for both service URLs. A second run creates nothing new and leaves the bucket settings, IAM, and CORS as they are; it still builds the image and deploys a new revision.
 3. Re-run Deploy demo on `main`, so the run summary records the release.
+
+If `docker push` in step 10 fails in Cloud Shell (seen on the `v0.1.2.0` release: `connection refused` from Docker while `curl` reached the registry, also after a restart), step 9 has already created the bucket and its IAM. The failed Deploy demo run has pushed the image of the same commit, so re-run it, then apply the CORS of step 13 by hand:
+
+```sh
+URL=$(gcloud run services describe claimflow --region asia-southeast1 --format='value(status.url)')
+PN=$(gcloud projects describe <project-id> --format='value(projectNumber)')
+cat > ~/cors.json <<EOF
+[{"origin": ["$URL", "https://claimflow-$PN.asia-southeast1.run.app"], "method": ["PUT", "GET"], "responseHeader": ["Content-Type", "x-goog-content-length-range"], "maxAgeSeconds": 3600}]
+EOF
+gcloud storage buckets update gs://<project-id>-receipts --cors-file=$HOME/cors.json
+```
 
 The sweep (F-11 §1.10) is run by hand, not on a schedule. It runs as the migrate job with other arguments, so it has the job's image, database, and bucket:
 
