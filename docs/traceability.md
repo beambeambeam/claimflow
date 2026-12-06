@@ -344,7 +344,7 @@ Tested commit: `e5bbee3`, the `sprint-3` head after #137. CI runs on pull reques
 - Restart check: after the E2E run, the first 20 claims `req.anan` lists (`scope=mine`) and `rev.malee` lists (`scope=review`), and each of those claims with its items and history, are identical before and after a stop and start of the database and the app (request IDs aside).
 - Secrets: only `.env.example` and `.env.schema` files are tracked. `apps/web` and `docs/reports` list the same variables in both; `apps/api/.env.example` lacked the optional `GCS_PUBLIC_HOST`, added here as a comment. Gitleaks 8.21.2 over `origin/main..e5bbee3` (15 commits, no merges; gitleaks counts 13, because `8522541` and `631e161` only delete files) reports 4 hits, all module checksums in `apps/api/tools.sum` and `apps/api/golangci-lint.sum`.
 - `README.md` and `apps/api/README.md` said `seed` adds nine claims; since F-08 (`f9eb863`) it adds ten, with `CLM-2026-900010` waiting in the Finance Queue. Both now say ten.
-- Not run before the release, because they need the deployed release: F10-TEST-12 (NFR-07 timed run) and F11-TEST-23 to F11-TEST-25 (the production bucket, its IAM, and the deployed upload). `deploy/setup.sh` runs only at the `origin/main` head, so these run after the release merges and are recorded with its tag.
+- Not run before the release, because they need the deployed release: F10-TEST-12 (NFR-07 timed run) and F11-TEST-23 to F11-TEST-25 (the production bucket, its IAM, and the deployed upload). `deploy/setup.sh` runs only at the `origin/main` head, so these run after the release merges and are recorded with its tag: F10-TEST-12 in #139, F11-TEST-23 to 25 in #127.
 
 ## 5. Change log
 
