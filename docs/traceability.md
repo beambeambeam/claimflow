@@ -2,7 +2,7 @@
 
 - **Product:** ClaimFlow – Department Expense Reimbursement System
 - **Baseline:** `docs/srs.md` v0.4 · Features: `docs/features.md` v1.1 · Design: `docs/system-sds.md` v0.21 · Sprint 1 contracts: `docs/sprints/sprint-1/` · Sprint 2 contracts: `docs/sprints/sprint-2/` · Sprint 3 contracts: `docs/sprints/sprint-3/`
-- **Last updated:** 2026-12-01
+- **Last updated:** 2026-12-06
 
 There is one row per SRS requirement. Each row traces requirement → feature or system responsibility → sprint → acceptance criteria → test → result. The design sections for each feature and responsibility are in section 4 of `docs/features.md`.
 
@@ -332,6 +332,20 @@ Tested commit: `bd7c196`. `main` (Lab 7) is merged into `sprint-2` (`7955fdd`); 
 - Secrets: only `.env.example` and `.env.schema` files are tracked, and each `.env.example` lists the variables of its `.env.schema`. Gitleaks found no leaks in the seven commits of `979173b..a4a2314`; over the whole history it reports 11 hits, all in `apps/api/*.sum` module checksums.
 - README on a clean clone of `a4a2314` (Windows, database on port 55432 through `DB_PORT`): `bun install`, `db:up`, `migrate up`, `seed` twice, the web server, and the restart check pass. On that commit `bun run dev` could not start the API on Windows; `33ade04` adds a Windows build entry to `.air.toml`, and air then starts the API (`/api/v1/ready` gives `200`).
 
+### Sprint 3 release checks
+
+Tested commit: `e5bbee3`, the `sprint-3` head after #137. CI runs on pull requests, not on pushes to `sprint-3`; the tree of `e5bbee3` equals the tree of `b485543`, the #137 head, so that CI run counts for it. The results below ran on `e5bbee3`.
+
+- CI [run 47641955581](https://github.com/beambeambeam/claimflow/actions/runs/47641955581) on `b485543` passed `api`, `test`, `build`, `code_quality`, and `image`: Go and web tests with 100% coverage, `govulncheck`, and the generated-code check.
+- Clean clone of `e5bbee3` in a `node:26` container: `bun run check` passes, `generate` leaves no diff, `build` passes, `vuln` finds no vulnerabilities. The full web suite times out under load outside CI, so CI is its result.
+- E2E, local seeded stack (compose: PostgreSQL 17, fake-gcs-server 1.56.1, the app image serving the web build on 8080; base seed and the F-10 load data; Chrome): 12 of 12 Playwright tests in 11 spec files pass, F01 to F11, including F08-TEST-18, F09-TEST-13, F10-TEST-13, and F11-TEST-15. A first run beside the clean-clone container passed 9: the logins of F06-TEST-15, F07-TEST-12, and F08-TEST-18 took up to 11 s under that load and the tests timed out; the rerun with the machine idle passed all 12.
+- Database from empty: `migrate up` applies four migrations; `seed` adds 7 users and 10 claims; a second `seed` adds 0 claims; `seed-load` adds 240 load claims.
+- Migrations on a new PostgreSQL 17: `migrate up`, two `migrate down` (00004, then 00003), `migrate status` (00003 and 00004 pending), and `migrate up` again all succeed, and the three `claims` indexes of 00003 are back.
+- Restart check: after the E2E run, the first 20 claims `req.anan` lists (`scope=mine`) and `rev.malee` lists (`scope=review`), and each of those claims with its items and history, are identical before and after a stop and start of the database and the app (request IDs aside).
+- Secrets: only `.env.example` and `.env.schema` files are tracked. `apps/web` and `docs/reports` list the same variables in both; `apps/api/.env.example` lacked the optional `GCS_PUBLIC_HOST`, added here as a comment. Gitleaks 8.21.2 over `origin/main..e5bbee3` (15 commits, no merges; gitleaks counts 13, because `8522541` and `631e161` only delete files) reports 4 hits, all module checksums in `apps/api/tools.sum` and `apps/api/golangci-lint.sum`.
+- `README.md` and `apps/api/README.md` said `seed` adds nine claims; since F-08 (`f9eb863`) it adds ten, with `CLM-2026-900010` waiting in the Finance Queue. Both now say ten.
+- Not run before the release, because they need the deployed release: F10-TEST-12 (NFR-07 timed run) and F11-TEST-23 to F11-TEST-25 (the production bucket, its IAM, and the deployed upload). `deploy/setup.sh` runs only at the `origin/main` head, so these run after the release merges and are recorded with its tag: F10-TEST-12 in #139, F11-TEST-23 to 25 in #127.
+
 ## 5. Change log
 
 Record every approved change to requirements, features, or their mapping. Feature and SR IDs are frozen when this document is first merged; a removed ID is marked as retired, never reused.
@@ -365,3 +379,4 @@ Record every approved change to requirements, features, or their mapping. Featur
 | 2026-12-01 | Recorded local F-11/03 test names, results, and TDD evidence | F11-AC-14–20 | F-11/03 implementation (#126) | – |
 | 2026-12-02 | F-11 storage moves from AWS S3 to GCS (F-11 contract 0.4, ADR-0002 rewritten). F11-TEST-01, 03, 08, 12, and 15 are marked to be re-run under the new F-11/04. F11-AC-21 to 23 and F11-TEST-23 to 25 move to F-11/05 (#127) and now check the GCS bucket, its IAM, and a keyless deploy | F11-AC-01, 03, 08, 12, 13, 21–23 | Storage switch to GCS (F-11/04) | – |
 | 2026-12-03 | Recorded F-11/04: F11-TEST-03 and 08 pass on `fakestorage`; F11-TEST-01, 12, and 15 pass by hand on 68e8b77 | F11-AC-01, 03, 08, 12, 13 | Storage switch to GCS (F-11/04, #132) | – |
+| 2026-12-06 | Sprint 3 release checks recorded on `e5bbee3`; Feature DoD of F-08, F-09, F-10, and F-11 ticked, except the F-08 D2 candidate item (not met), F10-TEST-12, and F11-TEST-23 to 25, which need the deployed release | F08-AC-14; F10-AC-12; F11-AC-21 to 23 | Sprint 3 release | – |

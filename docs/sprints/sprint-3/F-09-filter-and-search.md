@@ -6,7 +6,7 @@
 - **Responsibilities verified here:** SR-01 (new scope; the list and the policy agree on visibility), SR-05 (filter indexes)
 - **Depends on:** F-03 (list and pagination), F-04 (review scope), F-08 (Finance visibility)
 - **Design baseline:** `docs/system-sds.md` v0.18 §4.3 `GET /claims` filters; §5.2 visibility; §5.3 `scope=all`; §7.2 shared UI behaviour
-- **Version:** 0.3 · **Last updated:** 2026-11-26
+- **Version:** 0.4 · **Last updated:** 2026-12-06
 
 ---
 
@@ -191,11 +191,11 @@ The route inventory test (F01-TEST-12) already covers `listClaims`.
 
 The Sprint 3 Product DoD applies. For F-09 the evidence is:
 
-- [ ] All F09-TEST rows run: unit, integration, and component tests pass in CI on the merge commit; F09-TEST-13 passes on a local seeded stack with the tested commit recorded.
-- [ ] TDD evidence for the visibility agreement (F09-TEST-08) and the date boundaries (F09-TEST-03): red and green commit IDs in the PR.
-- [ ] `openapi.yaml` has `scope=all` and the filter parameters; both apps regenerate with no diff in CI.
-- [ ] Migration `00003_claim_filters.sql` runs up and down on a clean database.
-- [ ] `docs/traceability.md` lists the actual test names and results for the F-09 rows.
+- [x] All F09-TEST rows run: unit, integration, and component tests pass in CI on the merge commit; F09-TEST-13 passes on a local seeded stack with the tested commit recorded. Evidence: CI [run 47641955581](https://github.com/beambeambeam/claimflow/actions/runs/47641955581) on `b485543`, the #137 head, whose tree equals the release head `e5bbee3`; F09-TEST-13 passes on a local seeded stack on `e5bbee3` (compose: PostgreSQL 17, fake-gcs-server, the app image serving the web build; base seed and the F-10 load data; Chrome).
+- [x] TDD evidence for the visibility agreement (F09-TEST-08) and the date boundaries (F09-TEST-03): red and green commit IDs in the PR. Evidence (#118): both red `d8c6710`, green `6f57aeb`.
+- [x] `openapi.yaml` has `scope=all` and the filter parameters; both apps regenerate with no diff in CI. Evidence: `generate` leaves no diff: CI [run 47641955581](https://github.com/beambeambeam/claimflow/actions/runs/47641955581) on `b485543`, the #137 head, whose tree equals the release head `e5bbee3` runs that check, and a clean clone of `e5bbee3` also gives no diff.
+- [x] Migration `00003_claim_filters.sql` runs up and down on a clean database. Evidence: on `e5bbee3`, a new PostgreSQL 17: `migrate up` applies 00001 to 00004, two `migrate down` roll back 00004 and 00003, `migrate status` lists both pending, and `migrate up` applies them again with the three `claims` indexes back.
+- [x] `docs/traceability.md` lists the actual test names and results for the F-09 rows. Evidence: `docs/traceability.md`, F-09 test results and Sprint 3 release checks.
 
 ## 8. Revision history
 
@@ -204,3 +204,4 @@ The Sprint 3 Product DoD applies. For F-09 the evidence is:
 | 0.1 | 2026-11-25 | Initial contract, from the F-09 feature spec and ticket #48 | beambeambeam |
 | 0.2 | 2026-11-25 | Review on #111: the handler validates the query parameters (§3); F09-TEST-09 checks that `q` is a SQL parameter | beambeambeam |
 | 0.3 | 2026-11-26 | Mermaid: commas replace the semicolons in the sequence diagram messages, which ended the statement and stopped GitHub drawing the diagram; no rule changes | Kiatisakk |
+| 0.4 | 2026-12-06 | Sprint 3 release checks: Feature DoD ticked with its evidence. No rule or AC changed | Kiatisakk |
