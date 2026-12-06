@@ -180,7 +180,7 @@ fi
 #     on startup. Both commands are safe to run again.
 run gcloud run jobs deploy "$MIGRATE_JOB" --image "$IMAGE_REF" --region "$REGION" \
   --service-account "$RUNNER_EMAIL" --set-cloudsql-instances "$SQL_CONNECTION" \
-  --set-secrets "DATABASE_URL=$SECRET_DB_URL:latest,SEED_USER_PASSWORD=$SECRET_SEED_PASSWORD:latest"   --update-env-vars "GCS_BUCKET=$BUCKET" \
+  --set-secrets "DATABASE_URL=$SECRET_DB_URL:latest,SEED_USER_PASSWORD=$SECRET_SEED_PASSWORD:latest"   --set-env-vars "GCS_BUCKET=$BUCKET" \
   --command sh --args "-c,varlock run -- /app/api migrate up && varlock run -- /app/api seed" \
   --max-retries 0 --task-timeout 600s --project "$PROJECT_ID"
 
