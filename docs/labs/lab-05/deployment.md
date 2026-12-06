@@ -135,7 +135,7 @@ Last, open `$URL` in a browser and sign in as a demo user, for example `req.anan
 
 ### Receipt Files bucket (F-11)
 
-`deploy/setup.sh` creates the bucket and its two IAM bindings in step 9, before the image and the service, and sets the bucket CORS for the service URL in step 13. `deploy/release.sh` passes `GCS_BUCKET` on every release. The first `main` commit that brings F-11 needs the bucket before its revision can pass `/api/v1/ready`:
+`deploy/setup.sh` creates the bucket and its two IAM bindings in step 9, before the image and the service, applies the bucket settings on every run, and sets the bucket CORS for both service URLs in step 13. `deploy/release.sh` passes `GCS_BUCKET` on every release. The first `main` commit that brings F-11 needs the bucket before its revision can pass `/api/v1/ready`:
 
 1. Merge the release PR. The Deploy demo run fails its startup probe, because `/api/v1/ready` lists the bucket and the bucket does not exist yet. Traffic stays on the previous revision.
 2. In Cloud Shell, at that `main` commit, run `DRY_RUN=1 bash deploy/setup.sh`, then `bash deploy/setup.sh`. Step 9 creates the bucket, step 12 deploys the commit, and step 13 sets CORS for both service URLs. A second run creates nothing new and leaves the bucket settings, IAM, and CORS as they are; it still builds the image and deploys a new revision.

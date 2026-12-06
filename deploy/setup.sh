@@ -5,7 +5,7 @@
 #   1 APIs  2 Artifact Registry  3 Cloud SQL instance  4 database  5 runtime service account
 #   6 database user and DATABASE_URL secret  7 SEED_USER_PASSWORD secret  8 secret access
 #   9 Receipt Files bucket and its IAM  10 image (tagged with the commit SHA)  11 migrate-and-seed job
-#   12 Cloud Run service  13 bucket CORS for the service URL
+#   12 Cloud Run service  13 bucket CORS for both service URLs
 #
 # Safe to run again: every resource that exists is reused, and an existing secret is never replaced.
 # Passwords are generated here, stored only in Secret Manager, and never printed.
@@ -158,11 +158,13 @@ done
 # 9. The Receipt Files bucket (F-11, ADR-0002), before the service: readiness lists it. Private, in the Cloud Run
 #    region, versioning off, and soft delete off, so a deleted Receipt File is gone at once. The runtime account
 #    reads and writes objects of this bucket only, and signs its upload and download URLs as itself through the
-#    IAM Credentials API (step 1), so there is no storage key and no storage secret.
+#    IAM Credentials API (step 1), so there is no storage key and no storage secret. The settings are applied on
+#    every run, so a bucket made by hand gets them too; its location cannot change, so F11-TEST-23 reads it.
 if ! exists gcloud storage buckets describe "gs://$BUCKET" --project "$PROJECT_ID"; then
-  run gcloud storage buckets create "gs://$BUCKET" --location "$REGION" --uniform-bucket-level-access \
-    --public-access-prevention --soft-delete-duration=0 --project "$PROJECT_ID"
+  run gcloud storage buckets create "gs://$BUCKET" --location "$REGION" --project "$PROJECT_ID"
 fi
+run gcloud storage buckets update "gs://$BUCKET" --uniform-bucket-level-access --public-access-prevention \
+  --no-versioning --soft-delete-duration=0 --project "$PROJECT_ID"
 run gcloud storage buckets add-iam-policy-binding "gs://$BUCKET" --member="serviceAccount:$RUNNER_EMAIL" \
   --role=roles/storage.objectUser --project "$PROJECT_ID" --format=none
 run gcloud iam service-accounts add-iam-policy-binding "$RUNNER_EMAIL" --member="serviceAccount:$RUNNER_EMAIL" \
