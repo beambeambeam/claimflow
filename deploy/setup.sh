@@ -4,7 +4,8 @@
 # Creates every resource the app needs, then runs the migrate-and-seed job and deploys the service:
 #   1 APIs  2 Artifact Registry  3 Cloud SQL instance  4 database  5 runtime service account
 #   6 database user and DATABASE_URL secret  7 SEED_USER_PASSWORD secret  8 secret access
-#   9 image (tagged with the commit SHA)  10 migrate-and-seed job  11 Cloud Run service
+#   9 Receipt Files bucket and its IAM  10 image (tagged with the commit SHA)  11 migrate-and-seed job
+#   12 Cloud Run service  13 bucket CORS for the service URL
 #
 # Safe to run again: every resource that exists is reused, and an existing secret is never replaced.
 # Passwords are generated here, stored only in Secret Manager, and never printed.
@@ -57,6 +58,7 @@ RUNNER="$APP-runtime"
 RUNNER_EMAIL="$RUNNER@$PROJECT_ID.iam.gserviceaccount.com"
 SECRET_DB_URL="$APP-database-url"
 SECRET_SEED_PASSWORD="$APP-seed-password"
+BUCKET="$PROJECT_ID-receipts"
 SQL_CONNECTION="$PROJECT_ID:$REGION:$SQL_INSTANCE"
 SHA="$(git rev-parse HEAD)"
 IMAGE="$REGION-docker.pkg.dev/$PROJECT_ID/$REPO/$APP:$SHA"
@@ -153,7 +155,17 @@ for secret in "$SECRET_DB_URL" "$SECRET_SEED_PASSWORD"; do
     --role=roles/secretmanager.secretAccessor --project "$PROJECT_ID" --quiet --format=none
 done
 
-# 9. Image: the root Dockerfile, with APP_VERSION set to the commit SHA so /api/v1/health reports it.
+# 9. The Receipt Files bucket (F-11, ADR-0002), before the service: readiness lists it. Private, in the Cloud Run
+#    region, versioning off, and soft delete off, so a deleted Receipt File is gone at once. The runtime account
+#    reads and writes objects of this bucket only, and signs its upload and download URLs as itself through the
+#    IAM Credentials API (step 1), so there is no storage key and no storage secret.
+if ! exists gcloud storage buckets describe "gs://$BUCKET" --project "$PROJECT_ID"; then
+  run gcloud storage buckets create "gs://$BUCKET" --location "$REGION" --uniform-bucket-level-access     --public-access-prevention --soft-delete-duration=0 --project "$PROJECT_ID"
+fi
+run gcloud storage buckets add-iam-policy-binding "gs://$BUCKET" --member="serviceAccount:$RUNNER_EMAIL"   --role=roles/storage.objectUser --project "$PROJECT_ID" --format=none
+run gcloud iam service-accounts add-iam-policy-binding "$RUNNER_EMAIL" --member="serviceAccount:$RUNNER_EMAIL"   --role=roles/iam.serviceAccountTokenCreator --project "$PROJECT_ID" --quiet --format=none
+
+# 10. Image: the root Dockerfile, with APP_VERSION set to the commit SHA so /api/v1/health reports it.
 #    The services below run it by digest, so the running image is exactly the one built here.
 run gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
 run docker build --build-arg "APP_VERSION=$SHA" -t "$IMAGE" .
@@ -164,11 +176,11 @@ else
   IMAGE_REF="${IMAGE%:*}@$(gcloud artifacts docker images describe "$IMAGE" --format='value(image_summary.digest)')"
 fi
 
-# 10. Migrate, then seed, as a Cloud Run job that finishes before the service changes. The API never migrates
+# 11. Migrate, then seed, as a Cloud Run job that finishes before the service changes. The API never migrates
 #     on startup. Both commands are safe to run again.
 run gcloud run jobs deploy "$MIGRATE_JOB" --image "$IMAGE_REF" --region "$REGION" \
   --service-account "$RUNNER_EMAIL" --set-cloudsql-instances "$SQL_CONNECTION" \
-  --set-secrets "DATABASE_URL=$SECRET_DB_URL:latest,SEED_USER_PASSWORD=$SECRET_SEED_PASSWORD:latest" \
+  --set-secrets "DATABASE_URL=$SECRET_DB_URL:latest,SEED_USER_PASSWORD=$SECRET_SEED_PASSWORD:latest"   --update-env-vars "GCS_BUCKET=$BUCKET" \
   --command sh --args "-c,varlock run -- /app/api migrate up && varlock run -- /app/api seed" \
   --max-retries 0 --task-timeout 600s --project "$PROJECT_ID"
 
@@ -178,10 +190,10 @@ if ! run gcloud run jobs execute "$MIGRATE_JOB" --region "$REGION" --wait --proj
   exit 1
 fi
 
-# 11. The service: public for the demo, scales to zero, at most 2 instances. Cloud Run sets PORT=8080.
+# 12. The service: public for the demo, scales to zero, at most 2 instances. Cloud Run sets PORT=8080.
 run gcloud run deploy "$SERVICE" --image "$IMAGE_REF" --region "$REGION" --allow-unauthenticated \
   --service-account "$RUNNER_EMAIL" --add-cloudsql-instances "$SQL_CONNECTION" \
-  --set-secrets "DATABASE_URL=$SECRET_DB_URL:latest" \
+  --set-secrets "DATABASE_URL=$SECRET_DB_URL:latest" --update-env-vars "GCS_BUCKET=$BUCKET" \
   --min-instances 0 --max-instances 2 --memory 512Mi --cpu 1 --port 8080 --project "$PROJECT_ID"
 
 if [ "$DRY_RUN" = "1" ]; then
@@ -189,6 +201,15 @@ if [ "$DRY_RUN" = "1" ]; then
 else
   URL="$(gcloud run services describe "$SERVICE" --region "$REGION" --project "$PROJECT_ID" --format='value(status.url)')"
 fi
+
+# 13. Bucket CORS for the service URL, which exists only after step 12: the browser sends the bytes straight to
+#     the bucket with the signed headers, and opens the files from it.
+CORS_FILE="$(mktemp)"
+trap 'rm -f "$CORS_FILE"' EXIT
+printf '[{"origin": ["%s"], "method": ["PUT", "GET"], "responseHeader": ["Content-Type", "x-goog-content-length-range"], "maxAgeSeconds": 3600}]
+'   "$URL" >"$CORS_FILE"
+echo "CORS for gs://$BUCKET: $(cat "$CORS_FILE")"
+run gcloud storage buckets update "gs://$BUCKET" --cors-file="$CORS_FILE" --project "$PROJECT_ID"
 
 echo
 echo "Done. Service URL: $URL"

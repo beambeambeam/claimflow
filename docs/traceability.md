@@ -309,6 +309,9 @@ F-11/03 (#126) on `feat/receipt-files-drafts-sweep`, stacked on F-11/02, tested 
 | F11-TEST-20 | F11-AC-18 | `apps/api/receipts_drafts_test.go` · `TestF11TEST20FilesWriteNoHistoryAndSurviveDecisions` | pass | passed when written at 024932a, so no red commit (#126) |
 | F11-TEST-21 | F11-AC-19 | `apps/web/src/features/claims/__test__/edit-claim-receipt-files.test.tsx` · `F11-TEST-21 (F11-AC-19): Receipt Files on Edit Claim` | pass (local) | written for F-11/03, then moved into F-11/02 in 551051c, because the Edit Claim picker ships there and the web coverage gate needs it; it passed when written, so no red commit (#125) |
 | F11-TEST-22 | F11-AC-20 | `apps/api/receipts_drafts_test.go` · `TestF11TEST22SweepDeletesAbandonedFiles` | pass | red 024932a, green aa13fa5 (#126) |
+| F11-TEST-23 | F11-AC-21 | Manual: `DRY_RUN=1 deploy/setup.sh`, two real runs, then the bucket and IAM settings read with `gcloud` | not run: needs the GCP project. The dry run at the F-11/05 commit prints step 9 (bucket, `storage.objectUser`, `serviceAccountTokenCreator`), `GCS_BUCKET` on the job and the service, and step 13 (CORS) | – (manual, F-11/05 #127) |
+| F11-TEST-24 | F11-AC-22 | Manual: the service and migrate job env, the Secret Manager list, the secret scan | not run: needs the deployed release | – (manual, F-11/05 #127) |
+| F11-TEST-25 | F11-AC-23 | Manual: `/ready`, upload and open on the deployed URL, an oversize `PUT` | not run: needs the deployed release | – (manual, F-11/05 #127) |
 
 - TDD evidence for the DoD: the API tests are red at `c81474c` and green at `b1f41ed`.
 - E2E: all 12 specs in `apps/web/e2e` (F-01 to F-11) pass on the local stack above, at `28f15da`.
