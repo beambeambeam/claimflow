@@ -10,8 +10,10 @@ import (
 )
 
 const (
-	authMigration   = "00001_auth.sql"
-	claimsMigration = "00002_claims.sql"
+	authMigration    = "00001_auth.sql"
+	claimsMigration  = "00002_claims.sql"
+	filterMigration  = "00003_claim_filters.sql"
+	receiptMigration = "00004_receipt_files.sql"
 )
 
 func runMigrate(t *testing.T, databaseURL, command string) string {
@@ -25,27 +27,30 @@ func runMigrate(t *testing.T, databaseURL, command string) string {
 	return out.String()
 }
 
-// Every migration rolls back to an empty database and applies again (F-02 DoD: 00002_claims.sql runs down and up).
+// Every migration rolls back to an empty database and applies again (F-02 DoD: 00002_claims.sql runs down and up;
+// F-09 DoD: 00003_claim_filters.sql runs down and up; F-11: 00004_receipt_files.sql runs down and up).
 func TestMigrateDownStatusUp(t *testing.T) {
 	databaseURL := pgtest.New(t).Config().ConnString()
 
-	if out := runMigrate(t, databaseURL, "status"); !strings.Contains(out, "applied "+claimsMigration) {
-		t.Fatalf("status = %q, want %s applied", out, claimsMigration)
+	if out := runMigrate(t, databaseURL, "status"); !strings.Contains(out, "applied "+receiptMigration) {
+		t.Fatalf("status = %q, want %s applied", out, receiptMigration)
 	}
 
-	for _, migration := range []string{claimsMigration, authMigration} {
+	for _, migration := range []string{receiptMigration, filterMigration, claimsMigration, authMigration} {
 		if out := runMigrate(t, databaseURL, "down"); out != "rolled back "+migration+"\n" {
 			t.Fatalf("down = %q, want %s rolled back", out, migration)
 		}
 	}
 
 	if out := runMigrate(t, databaseURL, "status"); !strings.Contains(out, "pending "+authMigration) ||
-		!strings.Contains(out, "pending "+claimsMigration) {
+		!strings.Contains(out, "pending "+claimsMigration) || !strings.Contains(out, "pending "+filterMigration) ||
+		!strings.Contains(out, "pending "+receiptMigration) {
 		t.Fatalf("status = %q, want every migration pending", out)
 	}
 
-	if out := runMigrate(t, databaseURL, "up"); out != "applied "+authMigration+"\napplied "+claimsMigration+"\n" {
-		t.Fatalf("up = %q, want %s and %s applied", out, authMigration, claimsMigration)
+	want := "applied " + authMigration + "\napplied " + claimsMigration + "\napplied " + filterMigration + "\napplied " + receiptMigration + "\n"
+	if out := runMigrate(t, databaseURL, "up"); out != want {
+		t.Fatalf("up = %q, want %q", out, want)
 	}
 }
 

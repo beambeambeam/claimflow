@@ -180,6 +180,7 @@ func (e ProblemType) Valid() bool {
 const (
 	ProblemCodeBadRequest           ProblemCode = "BAD_REQUEST"
 	ProblemCodeConflict             ProblemCode = "CONFLICT"
+	ProblemCodeFileTooLarge         ProblemCode = "FILE_TOO_LARGE"
 	ProblemCodeForbidden            ProblemCode = "FORBIDDEN"
 	ProblemCodeInternal             ProblemCode = "INTERNAL"
 	ProblemCodeInvalidTransition    ProblemCode = "INVALID_TRANSITION"
@@ -187,6 +188,7 @@ const (
 	ProblemCodePreconditionRequired ProblemCode = "PRECONDITION_REQUIRED"
 	ProblemCodeUnauthenticated      ProblemCode = "UNAUTHENTICATED"
 	ProblemCodeUnavailable          ProblemCode = "UNAVAILABLE"
+	ProblemCodeUnsupportedMediaType ProblemCode = "UNSUPPORTED_MEDIA_TYPE"
 	ProblemCodeValidationFailed     ProblemCode = "VALIDATION_FAILED"
 )
 
@@ -196,6 +198,8 @@ func (e ProblemCode) Valid() bool {
 	case ProblemCodeBadRequest:
 		return true
 	case ProblemCodeConflict:
+		return true
+	case ProblemCodeFileTooLarge:
 		return true
 	case ProblemCodeForbidden:
 		return true
@@ -210,6 +214,8 @@ func (e ProblemCode) Valid() bool {
 	case ProblemCodeUnauthenticated:
 		return true
 	case ProblemCodeUnavailable:
+		return true
+	case ProblemCodeUnsupportedMediaType:
 		return true
 	case ProblemCodeValidationFailed:
 		return true
@@ -233,15 +239,45 @@ func (e ReadyStatus) Valid() bool {
 	}
 }
 
+// Defines values for ReceiptFileContentType.
+const (
+	ReceiptFileContentTypeJpeg ReceiptFileContentType = "image/jpeg"
+	ReceiptFileContentTypePdf  ReceiptFileContentType = "application/pdf"
+	ReceiptFileContentTypePng  ReceiptFileContentType = "image/png"
+	ReceiptFileContentTypeWebp ReceiptFileContentType = "image/webp"
+)
+
+// Valid indicates whether the value is a known member of the ReceiptFileContentType enum.
+func (e ReceiptFileContentType) Valid() bool {
+	switch e {
+	case ReceiptFileContentTypeJpeg:
+		return true
+	case ReceiptFileContentTypePdf:
+		return true
+	case ReceiptFileContentTypePng:
+		return true
+	case ReceiptFileContentTypeWebp:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListClaimsParamsScope.
 const (
-	ListScopeMine   ListClaimsParamsScope = "mine"
-	ListScopeReview ListClaimsParamsScope = "review"
+	ListScopeAll     ListClaimsParamsScope = "all"
+	ListScopeFinance ListClaimsParamsScope = "finance"
+	ListScopeMine    ListClaimsParamsScope = "mine"
+	ListScopeReview  ListClaimsParamsScope = "review"
 )
 
 // Valid indicates whether the value is a known member of the ListClaimsParamsScope enum.
 func (e ListClaimsParamsScope) Valid() bool {
 	switch e {
+	case ListScopeAll:
+		return true
+	case ListScopeFinance:
+		return true
 	case ListScopeMine:
 		return true
 	case ListScopeReview:
@@ -249,6 +285,21 @@ func (e ListClaimsParamsScope) Valid() bool {
 	default:
 		return false
 	}
+}
+
+// ApprovedTotal defines model for ApprovedTotal.
+type ApprovedTotal struct {
+	Category ExpenseCategory `json:"category"`
+
+	// Month The Asia/Bangkok month of the decision.
+	//
+	// Example: 2026-10
+	Month string `json:"month"`
+
+	// Total An amount in THB with exactly 2 decimals, such as `1250.00`. Decoded into `money.Satang`.
+	//
+	// Example: 1250.00
+	Total Money `json:"total"`
 }
 
 // Claim defines model for Claim.
@@ -283,9 +334,9 @@ type Claim struct {
 // ClaimAction defines model for ClaimAction.
 type ClaimAction string
 
-// ClaimDecision The body of approve, reject, and return. The comment's length is checked by BR-04, not by this schema.
+// ClaimDecision The body of approveClaim, rejectClaim, returnClaim, finalApproveClaim, and finalRejectClaim. The comment's length is checked by BR-04, not by this schema.
 type ClaimDecision struct {
-	// Comment Optional for approve (at most 500 characters). Required for reject and return (10–500 characters after trimming). The web uses `x-min-length` for the reason minimum and `x-max-length` for the comment counter.
+	// Comment Optional for approve and final approve (at most 500 characters). Required for reject, return, and final reject (10–500 characters after trimming). The web uses `x-min-length` for the reason minimum and `x-max-length` for the comment counter.
 	Comment *string `json:"comment,omitempty"`
 }
 
@@ -416,7 +467,10 @@ type LineItem struct {
 	Description string             `json:"description"`
 	ExpenseDate openapi_types.Date `json:"expenseDate"`
 	LineNo      int                `json:"lineNo"`
-	ReceiptRef  string             `json:"receiptRef"`
+
+	// ReceiptFiles The line item's Receipt Files in upload order.
+	ReceiptFiles []ReceiptFile `json:"receiptFiles"`
+	ReceiptRef   string        `json:"receiptRef"`
 }
 
 // LineItemInput defines model for LineItemInput.
@@ -428,7 +482,10 @@ type LineItemInput struct {
 	Category    ExpenseCategory    `json:"category"`
 	Description string             `json:"description"`
 	ExpenseDate openapi_types.Date `json:"expenseDate"`
-	ReceiptRef  string             `json:"receiptRef"`
+
+	// ReceiptFileIds The `READY` Receipt Files of the session user to attach to this line item. The claim module checks the count and each id (422, BR-18). Omitted means none.
+	ReceiptFileIds *[]string `json:"receiptFileIds,omitempty"`
+	ReceiptRef     string    `json:"receiptRef"`
 }
 
 // LoginRequest defines model for LoginRequest.
@@ -494,11 +551,89 @@ type Ready struct {
 // ReadyStatus defines model for Ready.Status.
 type ReadyStatus string
 
+// ReceiptFile defines model for ReceiptFile.
+type ReceiptFile struct {
+	// ContentType A type the bucket accepts (BR-18).
+	ContentType ReceiptFileContentType `json:"contentType"`
+	Filename    string                 `json:"filename"`
+	Id          string                 `json:"id"`
+	Size        int64                  `json:"size"`
+}
+
+// ReceiptFileContentType A type the bucket accepts (BR-18).
+type ReceiptFileContentType string
+
+// ReceiptFileEnvelope defines model for ReceiptFileEnvelope.
+type ReceiptFileEnvelope struct {
+	Data ReceiptFile `json:"data"`
+}
+
+// ReceiptFileInput The module checks `contentType` and `size` (BR-18), so a wrong type is a 415 and a wrong size a 413 or 422 rather than a 400.
+type ReceiptFileInput struct {
+	ContentType string `json:"contentType"`
+	Filename    string `json:"filename"`
+	Size        int64  `json:"size"`
+}
+
+// ReceiptUpload defines model for ReceiptUpload.
+type ReceiptUpload struct {
+	ExpiresAt time.Time `json:"expiresAt"`
+	Id        string    `json:"id"`
+
+	// UploadHeaders The headers the `PUT` must send, as given. The URL signs both. The browser adds `Content-Length` itself.
+	UploadHeaders struct {
+		ContentType string `json:"Content-Type"`
+
+		// XGoogContentLengthRange `0,<size>`: the bucket rejects a body larger than the declared size.
+		XGoogContentLengthRange string `json:"x-goog-content-length-range"`
+	} `json:"uploadHeaders"`
+
+	// UploadUrl A signed `PUT` for the object `receipts/<id>`.
+	UploadUrl string `json:"uploadUrl"`
+}
+
+// ReceiptUploadEnvelope defines model for ReceiptUploadEnvelope.
+type ReceiptUploadEnvelope struct {
+	Data ReceiptUpload `json:"data"`
+}
+
+// StatusCounts The claims in scope by current status. Every key is present, `0` for an empty status.
+type StatusCounts struct {
+	APPROVED       int `json:"APPROVED"`
+	PENDINGFINANCE int `json:"PENDING_FINANCE"`
+	REJECTED       int `json:"REJECTED"`
+	RETURNED       int `json:"RETURNED"`
+	SUBMITTED      int `json:"SUBMITTED"`
+	WITHDRAWN      int `json:"WITHDRAWN"`
+}
+
+// Summary defines model for Summary.
+type Summary struct {
+	// ApprovedTotals The approved line-item totals by Bangkok month of the decision and category, ordered by month, then category. Only non-zero groups are listed.
+	ApprovedTotals []ApprovedTotal `json:"approvedTotals"`
+
+	// AverageDecisionHours The mean hours from first submission to decision, rounded to one decimal place. Null when no claim was decided in the range.
+	//
+	// Example: 26.4
+	AverageDecisionHours *float64 `json:"averageDecisionHours"`
+
+	// CountsByStatus The claims in scope by current status. Every key is present, `0` for an empty status.
+	CountsByStatus StatusCounts `json:"countsByStatus"`
+}
+
+// SummaryEnvelope defines model for SummaryEnvelope.
+type SummaryEnvelope struct {
+	Data Summary `json:"data"`
+}
+
 // ClaimId defines model for ClaimId.
 type ClaimId = string
 
 // IfMatch defines model for IfMatch.
 type IfMatch = string
+
+// ReceiptFileId defines model for ReceiptFileId.
+type ReceiptFileId = string
 
 // ClaimChanged defines model for ClaimChanged.
 type ClaimChanged = ClaimEnvelope
@@ -510,6 +645,21 @@ type Decided = ClaimEnvelope
 type ListClaimsParams struct {
 	// Scope The list to read.
 	Scope ListClaimsParamsScope `form:"scope" json:"scope"`
+
+	// Status Only claims in this status (`scope=all` only).
+	Status *ClaimStatus `form:"status,omitempty" json:"status,omitempty"`
+
+	// Category Only claims with a line item in this category (`scope=all` only).
+	Category *ExpenseCategory `form:"category,omitempty" json:"category,omitempty"`
+
+	// From The first Asia/Bangkok date of the range, inclusive (`scope=all` only).
+	From *string `form:"from,omitempty" json:"from,omitempty"`
+
+	// To The last Asia/Bangkok date of the range, inclusive (`scope=all` only).
+	To *string `form:"to,omitempty" json:"to,omitempty"`
+
+	// Q Text to find in the title, case-insensitive (`scope=all` only).
+	Q *string `form:"q,omitempty" json:"q,omitempty"`
 
 	// Page The 1-based page number. A page past the last one returns an empty `data`.
 	Page *int `form:"page,omitempty" json:"page,omitempty"`
@@ -545,6 +695,18 @@ type ApproveClaimParams struct {
 	IfMatch *IfMatch `json:"If-Match,omitempty"`
 }
 
+// FinalApproveClaimParams defines parameters for FinalApproveClaim.
+type FinalApproveClaimParams struct {
+	// IfMatch The claim's `version` in quotes, such as `"3"`, from the `ETag` of the last read. It is optional here so that the validator never rejects a request without it; the handler answers 428 when it is missing and 400 when it is not a quoted version number. Every operation that changes a claim needs it (F-04 §3).
+	IfMatch *IfMatch `json:"If-Match,omitempty"`
+}
+
+// FinalRejectClaimParams defines parameters for FinalRejectClaim.
+type FinalRejectClaimParams struct {
+	// IfMatch The claim's `version` in quotes, such as `"3"`, from the `ETag` of the last read. It is optional here so that the validator never rejects a request without it; the handler answers 428 when it is missing and 400 when it is not a quoted version number. Every operation that changes a claim needs it (F-04 §3).
+	IfMatch *IfMatch `json:"If-Match,omitempty"`
+}
+
 // RejectClaimParams defines parameters for RejectClaim.
 type RejectClaimParams struct {
 	// IfMatch The claim's `version` in quotes, such as `"3"`, from the `ETag` of the last read. It is optional here so that the validator never rejects a request without it; the handler answers 428 when it is missing and 400 when it is not a quoted version number. Every operation that changes a claim needs it (F-04 §3).
@@ -569,6 +731,15 @@ type WithdrawClaimParams struct {
 	IfMatch *IfMatch `json:"If-Match,omitempty"`
 }
 
+// GetDecisionSummaryParams defines parameters for GetDecisionSummary.
+type GetDecisionSummaryParams struct {
+	// From The first decision date, inclusive, in Asia/Bangkok. No lower bound when missing.
+	From *string `form:"from,omitempty" json:"from,omitempty"`
+
+	// To The last decision date, inclusive, in Asia/Bangkok. No upper bound when missing.
+	To *string `form:"to,omitempty" json:"to,omitempty"`
+}
+
 // LoginJSONRequestBody defines body for Login for application/json ContentType.
 type LoginJSONRequestBody = LoginRequest
 
@@ -581,6 +752,12 @@ type UpdateClaimJSONRequestBody = ClaimInput
 // ApproveClaimJSONRequestBody defines body for ApproveClaim for application/json ContentType.
 type ApproveClaimJSONRequestBody = ClaimDecision
 
+// FinalApproveClaimJSONRequestBody defines body for FinalApproveClaim for application/json ContentType.
+type FinalApproveClaimJSONRequestBody = ClaimDecision
+
+// FinalRejectClaimJSONRequestBody defines body for FinalRejectClaim for application/json ContentType.
+type FinalRejectClaimJSONRequestBody = ClaimDecision
+
 // RejectClaimJSONRequestBody defines body for RejectClaim for application/json ContentType.
 type RejectClaimJSONRequestBody = ClaimDecision
 
@@ -589,6 +766,9 @@ type ReturnClaimJSONRequestBody = ClaimDecision
 
 // WithdrawClaimJSONRequestBody defines body for WithdrawClaim for application/json ContentType.
 type WithdrawClaimJSONRequestBody = ClaimWithdrawal
+
+// CreateReceiptFileJSONRequestBody defines body for CreateReceiptFile for application/json ContentType.
+type CreateReceiptFileJSONRequestBody = ReceiptFileInput
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
@@ -601,7 +781,7 @@ type ServerInterface interface {
 	// GetMe The user of the current session. Requires a session cookie.
 	// (GET /auth/me)
 	GetMe(c *gin.Context)
-	// ListClaims List claims in a scope (F-03, F-04).
+	// ListClaims List claims in a scope (F-03, F-04, F-08, F-09).
 	// (GET /claims)
 	ListClaims(c *gin.Context, params ListClaimsParams)
 	// CreateClaim Create a claim and submit it for review, or save it as a draft (F-02, F-05).
@@ -616,9 +796,15 @@ type ServerInterface interface {
 	// UpdateClaim Edit a draft or returned claim (F-05).
 	// (PUT /claims/{id})
 	UpdateClaim(c *gin.Context, id ClaimId, params UpdateClaimParams)
-	// ApproveClaim Approve a submitted claim (F-04). Sprint 1 always leads to `APPROVED`.
+	// ApproveClaim Approve a submitted claim (F-04, F-08).
 	// (POST /claims/{id}/approve)
 	ApproveClaim(c *gin.Context, id ClaimId, params ApproveClaimParams)
+	// FinalApproveClaim Make the final approval of a claim pending finance (F-08).
+	// (POST /claims/{id}/final-approve)
+	FinalApproveClaim(c *gin.Context, id ClaimId, params FinalApproveClaimParams)
+	// FinalRejectClaim Make the final rejection of a claim pending finance (F-08).
+	// (POST /claims/{id}/final-reject)
+	FinalRejectClaim(c *gin.Context, id ClaimId, params FinalRejectClaimParams)
 	// RejectClaim Reject a submitted claim with a reason (F-04).
 	// (POST /claims/{id}/reject)
 	RejectClaim(c *gin.Context, id ClaimId, params RejectClaimParams)
@@ -634,9 +820,24 @@ type ServerInterface interface {
 	// GetHealth Liveness. Does not use the database.
 	// (GET /health)
 	GetHealth(c *gin.Context)
-	// GetReady Readiness. Returns 503 when the database is unreachable.
+	// GetReady Readiness. Returns 503 when the database or the receipt bucket is unreachable.
 	// (GET /ready)
 	GetReady(c *gin.Context)
+	// CreateReceiptFile Start the upload of a Receipt File (F-11).
+	// (POST /receipt-files)
+	CreateReceiptFile(c *gin.Context)
+	// DeleteReceiptFile Delete an unattached Receipt File (F-11).
+	// (DELETE /receipt-files/{id})
+	DeleteReceiptFile(c *gin.Context, id ReceiptFileId)
+	// CompleteReceiptFile Check an uploaded Receipt File and mark it `READY` (F-11).
+	// (POST /receipt-files/{id}/complete)
+	CompleteReceiptFile(c *gin.Context, id ReceiptFileId)
+	// GetReceiptFileContent Open a Receipt File (F-11).
+	// (GET /receipt-files/{id}/content)
+	GetReceiptFileContent(c *gin.Context, id ReceiptFileId)
+	// GetDecisionSummary The decision summary of the session user's scope (F-10).
+	// (GET /reports/summary)
+	GetDecisionSummary(c *gin.Context, params GetDecisionSummaryParams)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -701,6 +902,46 @@ func (siw *ServerInterfaceWrapper) ListClaims(c *gin.Context) {
 	err = runtime.BindQueryParameterWithOptions("form", true, true, "scope", c.Request.URL.Query(), &params.Scope, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
 	if err != nil {
 		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter scope: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "status" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "status", c.Request.URL.Query(), &params.Status, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter status: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "category" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "category", c.Request.URL.Query(), &params.Category, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter category: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "from", c.Request.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter from: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "to" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "to", c.Request.URL.Query(), &params.To, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter to: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", c.Request.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter q: %w", err), http.StatusBadRequest)
 		return
 	}
 
@@ -929,6 +1170,104 @@ func (siw *ServerInterfaceWrapper) ApproveClaim(c *gin.Context) {
 	siw.Handler.ApproveClaim(c, id, params)
 }
 
+// FinalApproveClaim operation middleware
+func (siw *ServerInterfaceWrapper) FinalApproveClaim(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ClaimId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FinalApproveClaimParams
+
+	headers := c.Request.Header
+
+	// ------------- Optional header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for If-Match, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter If-Match: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.IfMatch = &IfMatch
+
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.FinalApproveClaim(c, id, params)
+}
+
+// FinalRejectClaim operation middleware
+func (siw *ServerInterfaceWrapper) FinalRejectClaim(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ClaimId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FinalRejectClaimParams
+
+	headers := c.Request.Header
+
+	// ------------- Optional header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for If-Match, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter If-Match: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.IfMatch = &IfMatch
+
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.FinalRejectClaim(c, id, params)
+}
+
 // RejectClaim operation middleware
 func (siw *ServerInterfaceWrapper) RejectClaim(c *gin.Context) {
 
@@ -1151,6 +1490,129 @@ func (siw *ServerInterfaceWrapper) GetReady(c *gin.Context) {
 	siw.Handler.GetReady(c)
 }
 
+// CreateReceiptFile operation middleware
+func (siw *ServerInterfaceWrapper) CreateReceiptFile(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CreateReceiptFile(c)
+}
+
+// DeleteReceiptFile operation middleware
+func (siw *ServerInterfaceWrapper) DeleteReceiptFile(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ReceiptFileId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.DeleteReceiptFile(c, id)
+}
+
+// CompleteReceiptFile operation middleware
+func (siw *ServerInterfaceWrapper) CompleteReceiptFile(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ReceiptFileId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CompleteReceiptFile(c, id)
+}
+
+// GetReceiptFileContent operation middleware
+func (siw *ServerInterfaceWrapper) GetReceiptFileContent(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ReceiptFileId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetReceiptFileContent(c, id)
+}
+
+// GetDecisionSummary operation middleware
+func (siw *ServerInterfaceWrapper) GetDecisionSummary(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetDecisionSummaryParams
+
+	// ------------- Optional query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "from", c.Request.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter from: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "to" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "to", c.Request.URL.Query(), &params.To, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter to: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetDecisionSummary(c, params)
+}
+
 // GinServerOptions provides options for the Gin server.
 type GinServerOptions struct {
 	BaseURL      string
@@ -1189,10 +1651,17 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.GET(options.BaseURL+"/claims/:id", wrapper.GetClaim)
 	router.PUT(options.BaseURL+"/claims/:id", wrapper.UpdateClaim)
 	router.POST(options.BaseURL+"/claims/:id/approve", wrapper.ApproveClaim)
+	router.POST(options.BaseURL+"/claims/:id/final-approve", wrapper.FinalApproveClaim)
+	router.POST(options.BaseURL+"/claims/:id/final-reject", wrapper.FinalRejectClaim)
 	router.POST(options.BaseURL+"/claims/:id/submit", wrapper.SubmitClaim)
 	router.POST(options.BaseURL+"/claims/:id/reject", wrapper.RejectClaim)
 	router.POST(options.BaseURL+"/claims/:id/return", wrapper.ReturnClaim)
 	router.POST(options.BaseURL+"/claims/:id/withdraw", wrapper.WithdrawClaim)
+	router.GET(options.BaseURL+"/reports/summary", wrapper.GetDecisionSummary)
+	router.POST(options.BaseURL+"/receipt-files", wrapper.CreateReceiptFile)
+	router.DELETE(options.BaseURL+"/receipt-files/:id", wrapper.DeleteReceiptFile)
+	router.POST(options.BaseURL+"/receipt-files/:id/complete", wrapper.CompleteReceiptFile)
+	router.GET(options.BaseURL+"/receipt-files/:id/content", wrapper.GetReceiptFileContent)
 }
 
 type ClaimChangedResponseHeaders struct {
@@ -2132,6 +2601,290 @@ func (response ApproveClaimdefaultApplicationProblemPlusJSONResponse) VisitAppro
 	return err
 }
 
+type FinalApproveClaimRequestObject struct {
+	Id     ClaimId `json:"id"`
+	Params FinalApproveClaimParams
+	Body   *FinalApproveClaimJSONRequestBody
+}
+
+type FinalApproveClaimResponseObject interface {
+	VisitFinalApproveClaimResponse(w http.ResponseWriter) error
+}
+
+type FinalApproveClaim200JSONResponse struct{ DecidedJSONResponse }
+
+func (response FinalApproveClaim200JSONResponse) VisitFinalApproveClaimResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FinalApproveClaim400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response FinalApproveClaim400ApplicationProblemPlusJSONResponse) VisitFinalApproveClaimResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FinalApproveClaim401ApplicationProblemPlusJSONResponse Problem
+
+func (response FinalApproveClaim401ApplicationProblemPlusJSONResponse) VisitFinalApproveClaimResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FinalApproveClaim403ApplicationProblemPlusJSONResponse Problem
+
+func (response FinalApproveClaim403ApplicationProblemPlusJSONResponse) VisitFinalApproveClaimResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FinalApproveClaim404ApplicationProblemPlusJSONResponse Problem
+
+func (response FinalApproveClaim404ApplicationProblemPlusJSONResponse) VisitFinalApproveClaimResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FinalApproveClaim409ApplicationProblemPlusJSONResponse Problem
+
+func (response FinalApproveClaim409ApplicationProblemPlusJSONResponse) VisitFinalApproveClaimResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FinalApproveClaim422ApplicationProblemPlusJSONResponse Problem
+
+func (response FinalApproveClaim422ApplicationProblemPlusJSONResponse) VisitFinalApproveClaimResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FinalApproveClaim428ApplicationProblemPlusJSONResponse Problem
+
+func (response FinalApproveClaim428ApplicationProblemPlusJSONResponse) VisitFinalApproveClaimResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FinalApproveClaimdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response FinalApproveClaimdefaultApplicationProblemPlusJSONResponse) VisitFinalApproveClaimResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FinalRejectClaimRequestObject struct {
+	Id     ClaimId `json:"id"`
+	Params FinalRejectClaimParams
+	Body   *FinalRejectClaimJSONRequestBody
+}
+
+type FinalRejectClaimResponseObject interface {
+	VisitFinalRejectClaimResponse(w http.ResponseWriter) error
+}
+
+type FinalRejectClaim200JSONResponse struct{ DecidedJSONResponse }
+
+func (response FinalRejectClaim200JSONResponse) VisitFinalRejectClaimResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FinalRejectClaim400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response FinalRejectClaim400ApplicationProblemPlusJSONResponse) VisitFinalRejectClaimResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FinalRejectClaim401ApplicationProblemPlusJSONResponse Problem
+
+func (response FinalRejectClaim401ApplicationProblemPlusJSONResponse) VisitFinalRejectClaimResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FinalRejectClaim403ApplicationProblemPlusJSONResponse Problem
+
+func (response FinalRejectClaim403ApplicationProblemPlusJSONResponse) VisitFinalRejectClaimResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FinalRejectClaim404ApplicationProblemPlusJSONResponse Problem
+
+func (response FinalRejectClaim404ApplicationProblemPlusJSONResponse) VisitFinalRejectClaimResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FinalRejectClaim409ApplicationProblemPlusJSONResponse Problem
+
+func (response FinalRejectClaim409ApplicationProblemPlusJSONResponse) VisitFinalRejectClaimResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FinalRejectClaim422ApplicationProblemPlusJSONResponse Problem
+
+func (response FinalRejectClaim422ApplicationProblemPlusJSONResponse) VisitFinalRejectClaimResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FinalRejectClaim428ApplicationProblemPlusJSONResponse Problem
+
+func (response FinalRejectClaim428ApplicationProblemPlusJSONResponse) VisitFinalRejectClaimResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FinalRejectClaimdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response FinalRejectClaimdefaultApplicationProblemPlusJSONResponse) VisitFinalRejectClaimResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type RejectClaimRequestObject struct {
 	Id     ClaimId `json:"id"`
 	Params RejectClaimParams
@@ -2777,6 +3530,541 @@ func (response GetReadydefaultApplicationProblemPlusJSONResponse) VisitGetReadyR
 	return err
 }
 
+type CreateReceiptFileRequestObject struct {
+	Body *CreateReceiptFileJSONRequestBody
+}
+
+type CreateReceiptFileResponseObject interface {
+	VisitCreateReceiptFileResponse(w http.ResponseWriter) error
+}
+
+type CreateReceiptFile201JSONResponse ReceiptUploadEnvelope
+
+func (response CreateReceiptFile201JSONResponse) VisitCreateReceiptFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateReceiptFile400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CreateReceiptFile400ApplicationProblemPlusJSONResponse) VisitCreateReceiptFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateReceiptFile401ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateReceiptFile401ApplicationProblemPlusJSONResponse) VisitCreateReceiptFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateReceiptFile403ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateReceiptFile403ApplicationProblemPlusJSONResponse) VisitCreateReceiptFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateReceiptFile413ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateReceiptFile413ApplicationProblemPlusJSONResponse) VisitCreateReceiptFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(413)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateReceiptFile415ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateReceiptFile415ApplicationProblemPlusJSONResponse) VisitCreateReceiptFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(415)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateReceiptFile422ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateReceiptFile422ApplicationProblemPlusJSONResponse) VisitCreateReceiptFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateReceiptFiledefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CreateReceiptFiledefaultApplicationProblemPlusJSONResponse) VisitCreateReceiptFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteReceiptFileRequestObject struct {
+	Id ReceiptFileId `json:"id"`
+}
+
+type DeleteReceiptFileResponseObject interface {
+	VisitDeleteReceiptFileResponse(w http.ResponseWriter) error
+}
+
+type DeleteReceiptFile204Response struct {
+}
+
+func (response DeleteReceiptFile204Response) VisitDeleteReceiptFileResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteReceiptFile400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteReceiptFile400ApplicationProblemPlusJSONResponse) VisitDeleteReceiptFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteReceiptFile401ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteReceiptFile401ApplicationProblemPlusJSONResponse) VisitDeleteReceiptFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteReceiptFile403ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteReceiptFile403ApplicationProblemPlusJSONResponse) VisitDeleteReceiptFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteReceiptFile404ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteReceiptFile404ApplicationProblemPlusJSONResponse) VisitDeleteReceiptFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteReceiptFile409ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteReceiptFile409ApplicationProblemPlusJSONResponse) VisitDeleteReceiptFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteReceiptFiledefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response DeleteReceiptFiledefaultApplicationProblemPlusJSONResponse) VisitDeleteReceiptFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteReceiptFileRequestObject struct {
+	Id ReceiptFileId `json:"id"`
+}
+
+type CompleteReceiptFileResponseObject interface {
+	VisitCompleteReceiptFileResponse(w http.ResponseWriter) error
+}
+
+type CompleteReceiptFile200JSONResponse ReceiptFileEnvelope
+
+func (response CompleteReceiptFile200JSONResponse) VisitCompleteReceiptFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteReceiptFile400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CompleteReceiptFile400ApplicationProblemPlusJSONResponse) VisitCompleteReceiptFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteReceiptFile401ApplicationProblemPlusJSONResponse Problem
+
+func (response CompleteReceiptFile401ApplicationProblemPlusJSONResponse) VisitCompleteReceiptFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteReceiptFile403ApplicationProblemPlusJSONResponse Problem
+
+func (response CompleteReceiptFile403ApplicationProblemPlusJSONResponse) VisitCompleteReceiptFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteReceiptFile404ApplicationProblemPlusJSONResponse Problem
+
+func (response CompleteReceiptFile404ApplicationProblemPlusJSONResponse) VisitCompleteReceiptFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteReceiptFile409ApplicationProblemPlusJSONResponse Problem
+
+func (response CompleteReceiptFile409ApplicationProblemPlusJSONResponse) VisitCompleteReceiptFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteReceiptFile415ApplicationProblemPlusJSONResponse Problem
+
+func (response CompleteReceiptFile415ApplicationProblemPlusJSONResponse) VisitCompleteReceiptFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(415)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteReceiptFiledefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CompleteReceiptFiledefaultApplicationProblemPlusJSONResponse) VisitCompleteReceiptFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReceiptFileContentRequestObject struct {
+	Id ReceiptFileId `json:"id"`
+}
+
+type GetReceiptFileContentResponseObject interface {
+	VisitGetReceiptFileContentResponse(w http.ResponseWriter) error
+}
+
+type GetReceiptFileContent302ResponseHeaders struct {
+	Location string
+}
+
+type GetReceiptFileContent302Response struct {
+	Headers GetReceiptFileContent302ResponseHeaders
+}
+
+func (response GetReceiptFileContent302Response) VisitGetReceiptFileContentResponse(w http.ResponseWriter) error {
+	w.Header().Set("Location", fmt.Sprint(response.Headers.Location))
+	w.WriteHeader(302)
+	return nil
+}
+
+type GetReceiptFileContent400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetReceiptFileContent400ApplicationProblemPlusJSONResponse) VisitGetReceiptFileContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReceiptFileContent401ApplicationProblemPlusJSONResponse Problem
+
+func (response GetReceiptFileContent401ApplicationProblemPlusJSONResponse) VisitGetReceiptFileContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReceiptFileContent403ApplicationProblemPlusJSONResponse Problem
+
+func (response GetReceiptFileContent403ApplicationProblemPlusJSONResponse) VisitGetReceiptFileContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReceiptFileContent404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetReceiptFileContent404ApplicationProblemPlusJSONResponse) VisitGetReceiptFileContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReceiptFileContentdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetReceiptFileContentdefaultApplicationProblemPlusJSONResponse) VisitGetReceiptFileContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDecisionSummaryRequestObject struct {
+	Params GetDecisionSummaryParams
+}
+
+type GetDecisionSummaryResponseObject interface {
+	VisitGetDecisionSummaryResponse(w http.ResponseWriter) error
+}
+
+type GetDecisionSummary200JSONResponse SummaryEnvelope
+
+func (response GetDecisionSummary200JSONResponse) VisitGetDecisionSummaryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDecisionSummary400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetDecisionSummary400ApplicationProblemPlusJSONResponse) VisitGetDecisionSummaryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDecisionSummary401ApplicationProblemPlusJSONResponse Problem
+
+func (response GetDecisionSummary401ApplicationProblemPlusJSONResponse) VisitGetDecisionSummaryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDecisionSummary403ApplicationProblemPlusJSONResponse Problem
+
+func (response GetDecisionSummary403ApplicationProblemPlusJSONResponse) VisitGetDecisionSummaryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDecisionSummarydefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetDecisionSummarydefaultApplicationProblemPlusJSONResponse) VisitGetDecisionSummaryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 	// Login Check the username and password, then start a session.
@@ -2788,7 +4076,7 @@ type StrictServerInterface interface {
 	// GetMe The user of the current session. Requires a session cookie.
 	// (GET /auth/me)
 	GetMe(ctx context.Context, request GetMeRequestObject) (GetMeResponseObject, error)
-	// ListClaims List claims in a scope (F-03, F-04).
+	// ListClaims List claims in a scope (F-03, F-04, F-08, F-09).
 	// (GET /claims)
 	ListClaims(ctx context.Context, request ListClaimsRequestObject) (ListClaimsResponseObject, error)
 	// CreateClaim Create a claim and submit it for review, or save it as a draft (F-02, F-05).
@@ -2803,9 +4091,15 @@ type StrictServerInterface interface {
 	// UpdateClaim Edit a draft or returned claim (F-05).
 	// (PUT /claims/{id})
 	UpdateClaim(ctx context.Context, request UpdateClaimRequestObject) (UpdateClaimResponseObject, error)
-	// ApproveClaim Approve a submitted claim (F-04). Sprint 1 always leads to `APPROVED`.
+	// ApproveClaim Approve a submitted claim (F-04, F-08).
 	// (POST /claims/{id}/approve)
 	ApproveClaim(ctx context.Context, request ApproveClaimRequestObject) (ApproveClaimResponseObject, error)
+	// FinalApproveClaim Make the final approval of a claim pending finance (F-08).
+	// (POST /claims/{id}/final-approve)
+	FinalApproveClaim(ctx context.Context, request FinalApproveClaimRequestObject) (FinalApproveClaimResponseObject, error)
+	// FinalRejectClaim Make the final rejection of a claim pending finance (F-08).
+	// (POST /claims/{id}/final-reject)
+	FinalRejectClaim(ctx context.Context, request FinalRejectClaimRequestObject) (FinalRejectClaimResponseObject, error)
 	// RejectClaim Reject a submitted claim with a reason (F-04).
 	// (POST /claims/{id}/reject)
 	RejectClaim(ctx context.Context, request RejectClaimRequestObject) (RejectClaimResponseObject, error)
@@ -2821,9 +4115,24 @@ type StrictServerInterface interface {
 	// GetHealth Liveness. Does not use the database.
 	// (GET /health)
 	GetHealth(ctx context.Context, request GetHealthRequestObject) (GetHealthResponseObject, error)
-	// GetReady Readiness. Returns 503 when the database is unreachable.
+	// GetReady Readiness. Returns 503 when the database or the receipt bucket is unreachable.
 	// (GET /ready)
 	GetReady(ctx context.Context, request GetReadyRequestObject) (GetReadyResponseObject, error)
+	// CreateReceiptFile Start the upload of a Receipt File (F-11).
+	// (POST /receipt-files)
+	CreateReceiptFile(ctx context.Context, request CreateReceiptFileRequestObject) (CreateReceiptFileResponseObject, error)
+	// DeleteReceiptFile Delete an unattached Receipt File (F-11).
+	// (DELETE /receipt-files/{id})
+	DeleteReceiptFile(ctx context.Context, request DeleteReceiptFileRequestObject) (DeleteReceiptFileResponseObject, error)
+	// CompleteReceiptFile Check an uploaded Receipt File and mark it `READY` (F-11).
+	// (POST /receipt-files/{id}/complete)
+	CompleteReceiptFile(ctx context.Context, request CompleteReceiptFileRequestObject) (CompleteReceiptFileResponseObject, error)
+	// GetReceiptFileContent Open a Receipt File (F-11).
+	// (GET /receipt-files/{id}/content)
+	GetReceiptFileContent(ctx context.Context, request GetReceiptFileContentRequestObject) (GetReceiptFileContentResponseObject, error)
+	// GetDecisionSummary The decision summary of the session user's scope (F-10).
+	// (GET /reports/summary)
+	GetDecisionSummary(ctx context.Context, request GetDecisionSummaryRequestObject) (GetDecisionSummaryResponseObject, error)
 }
 
 type StrictHandlerFunc func(ctx *gin.Context, request any) (any, error)
@@ -3189,6 +4498,102 @@ func (sh *strictHandler) ApproveClaim(ctx *gin.Context, id ClaimId, params Appro
 	}
 }
 
+// FinalApproveClaim operation middleware
+func (sh *strictHandler) FinalApproveClaim(ctx *gin.Context, id ClaimId, params FinalApproveClaimParams) {
+	var request FinalApproveClaimRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	var body FinalApproveClaimJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(ctx, err)
+			return
+		}
+	} else {
+		request.Body = &body
+	}
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.FinalApproveClaim(ctx, request.(FinalApproveClaimRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "FinalApproveClaim")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(FinalApproveClaimResponseObject); ok {
+		if err := validResponse.VisitFinalApproveClaimResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// FinalRejectClaim operation middleware
+func (sh *strictHandler) FinalRejectClaim(ctx *gin.Context, id ClaimId, params FinalRejectClaimParams) {
+	var request FinalRejectClaimRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	var body FinalRejectClaimJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(ctx, err)
+			return
+		}
+	} else {
+		request.Body = &body
+	}
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.FinalRejectClaim(ctx, request.(FinalRejectClaimRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "FinalRejectClaim")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(FinalRejectClaimResponseObject); ok {
+		if err := validResponse.VisitFinalRejectClaimResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // RejectClaim operation middleware
 func (sh *strictHandler) RejectClaim(ctx *gin.Context, id ClaimId, params RejectClaimParams) {
 	var request RejectClaimRequestObject
@@ -3408,106 +4813,295 @@ func (sh *strictHandler) GetReady(ctx *gin.Context) {
 	}
 }
 
+// CreateReceiptFile operation middleware
+func (sh *strictHandler) CreateReceiptFile(ctx *gin.Context) {
+	var request CreateReceiptFileRequestObject
+
+	var body CreateReceiptFileJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateReceiptFile(ctx, request.(CreateReceiptFileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateReceiptFile")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(CreateReceiptFileResponseObject); ok {
+		if err := validResponse.VisitCreateReceiptFileResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteReceiptFile operation middleware
+func (sh *strictHandler) DeleteReceiptFile(ctx *gin.Context, id ReceiptFileId) {
+	var request DeleteReceiptFileRequestObject
+
+	request.Id = id
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteReceiptFile(ctx, request.(DeleteReceiptFileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteReceiptFile")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(DeleteReceiptFileResponseObject); ok {
+		if err := validResponse.VisitDeleteReceiptFileResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CompleteReceiptFile operation middleware
+func (sh *strictHandler) CompleteReceiptFile(ctx *gin.Context, id ReceiptFileId) {
+	var request CompleteReceiptFileRequestObject
+
+	request.Id = id
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.CompleteReceiptFile(ctx, request.(CompleteReceiptFileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CompleteReceiptFile")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(CompleteReceiptFileResponseObject); ok {
+		if err := validResponse.VisitCompleteReceiptFileResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetReceiptFileContent operation middleware
+func (sh *strictHandler) GetReceiptFileContent(ctx *gin.Context, id ReceiptFileId) {
+	var request GetReceiptFileContentRequestObject
+
+	request.Id = id
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.GetReceiptFileContent(ctx, request.(GetReceiptFileContentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetReceiptFileContent")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(GetReceiptFileContentResponseObject); ok {
+		if err := validResponse.VisitGetReceiptFileContentResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetDecisionSummary operation middleware
+func (sh *strictHandler) GetDecisionSummary(ctx *gin.Context, params GetDecisionSummaryParams) {
+	var request GetDecisionSummaryRequestObject
+
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.GetDecisionSummary(ctx, request.(GetDecisionSummaryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetDecisionSummary")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(GetDecisionSummaryResponseObject); ok {
+		if err := validResponse.VisitGetDecisionSummaryResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // Base64 encoded, compressed with deflate, json marshaled OpenAPI spec.
 // Stored as a slice of fixed-width chunks rather than one concatenated
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
-	"Yu73/fv7/x0A",
+	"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",
+	"vH93//8HAA==",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

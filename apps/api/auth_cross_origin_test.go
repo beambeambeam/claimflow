@@ -27,7 +27,7 @@ func postLoginFrom(t *testing.T, handler http.Handler, header, value string) *ht
 func TestF01TEST14CrossOriginRequestsAreForbidden(t *testing.T) {
 	pool := pgtest.New(t)
 	insertCredentialUser(t, pool)
-	router := newRouter(discardLogger(), testEnv(0), pool)
+	router := newRouter(discardLogger(), testEnv(0), pool, testBucket.Store())
 
 	crossSite := postLoginFrom(t, router, "Sec-Fetch-Site", "cross-site")
 	decodeProblem(t, crossSite, http.StatusForbidden, "FORBIDDEN")
@@ -65,7 +65,7 @@ func postLogoutFrom(t *testing.T, handler http.Handler, token, header, value str
 func TestF01TEST14CrossOriginLogoutIsForbidden(t *testing.T) {
 	pool := pgtest.New(t)
 	insertCredentialUser(t, pool)
-	router := newRouter(discardLogger(), testEnv(0), pool)
+	router := newRouter(discardLogger(), testEnv(0), pool, testBucket.Store())
 
 	login := postLogin(t, router, "req.anan", "correct-password")
 	if login.Code != http.StatusOK {

@@ -20,6 +20,8 @@ import (
 	"github.com/beambeambeam/claimflow/apps/api/internal/claim"
 	"github.com/beambeambeam/claimflow/apps/api/internal/db"
 	"github.com/beambeambeam/claimflow/apps/api/internal/httperr"
+	"github.com/beambeambeam/claimflow/apps/api/internal/report"
+	"github.com/beambeambeam/claimflow/apps/api/internal/storage"
 	"github.com/beambeambeam/claimflow/apps/api/internal/system"
 )
 
@@ -40,6 +42,11 @@ func run(ctx context.Context, cfg *env.Env, logger *slog.Logger) error {
 	}
 	defer pool.Close()
 
+	store, err := storage.New(ctx, storeConfig(cfg))
+	if err != nil { // coverage-ignore
+		return fmt.Errorf("storage client: %w", err)
+	}
+
 	addr := listenAddr(cfg.Port)
 
 	listener, err := new(net.ListenConfig).Listen(ctx, "tcp", addr)
@@ -47,7 +54,7 @@ func run(ctx context.Context, cfg *env.Env, logger *slog.Logger) error {
 		return fmt.Errorf("listen on %s: %w", addr, err)
 	}
 
-	return serve(ctx, listener, newRouter(logger, cfg, pool), logger)
+	return serve(ctx, listener, newRouter(logger, cfg, pool, store), logger)
 }
 
 // serve handles requests on listener until ctx is canceled, then shuts down gracefully.
@@ -85,11 +92,12 @@ func serve(ctx context.Context, listener net.Listener, handler http.Handler, log
 	return nil
 }
 
-// authHandler and claimHandler name the feature handlers here, because both are called Handler and
+// authHandler, claimHandler, and reportHandler name the feature handlers here, because each is called Handler and
 // embedding them under that name would clash.
 type (
-	authHandler  = auth.Handler
-	claimHandler = claim.Handler
+	authHandler   = auth.Handler
+	claimHandler  = claim.Handler
+	reportHandler = report.Handler
 )
 
 // server composes the feature handlers into the generated strict server interface.
@@ -97,16 +105,17 @@ type server struct {
 	system.Handler
 	authHandler
 	claimHandler
+	reportHandler
 }
 
 // newRouter builds the router: request ID and log, problem responses, cross-origin guard, session user,
 // the session check for every route but the public operations, then the contract's operations with their route permissions.
-func newRouter(logger *slog.Logger, cfg *env.Env, pool claim.Pool) *gin.Engine {
-	return newRouterAt(logger, cfg, pool, time.Now)
+func newRouter(logger *slog.Logger, cfg *env.Env, pool claim.Pool, store *storage.Store) *gin.Engine {
+	return newRouterAt(logger, cfg, pool, store, time.Now)
 }
 
 // newRouterAt is newRouter with the clock that the auth and claim rules read. Tests pass a fixed clock.
-func newRouterAt(logger *slog.Logger, cfg *env.Env, pool claim.Pool, now func() time.Time) *gin.Engine {
+func newRouterAt(logger *slog.Logger, cfg *env.Env, pool claim.Pool, store *storage.Store, now func() time.Time) *gin.Engine {
 	queries := db.New(pool)
 	authService := auth.NewService(queries, int(cfg.BcryptCost), now)
 
@@ -122,9 +131,10 @@ func newRouterAt(logger *slog.Logger, cfg *env.Env, pool claim.Pool, now func() 
 	}
 
 	handler := api.NewStrictHandlerWithOptions(server{
-		Handler:      system.NewHandler(cfg.AppVersion, queries),
-		authHandler:  auth.NewHandler(authService, cfg.CookieSecure),
-		claimHandler: claim.NewHandler(claim.NewService(pool, now)),
+		Handler:       system.NewHandler(cfg.AppVersion, queries, store),
+		authHandler:   auth.NewHandler(authService, cfg.CookieSecure),
+		claimHandler:  claim.NewHandler(claim.NewService(pool, store, now)),
+		reportHandler: report.NewHandler(report.NewService(pool)),
 	}, []api.StrictMiddlewareFunc{auth.OperationPermissions(operationPermissions)}, api.StrictGinServerOptions{
 		RequestErrorHandlerFunc:  httperr.ReportInvalid,
 		HandlerErrorFunc:         httperr.Report,
@@ -198,4 +208,17 @@ func requestLogger(logger *slog.Logger) gin.HandlerFunc {
 			slog.Duration("latency", time.Since(start)),
 		)
 	}
+}
+
+// storeConfig reads the receipt bucket settings.
+func storeConfig(cfg *env.Env) *storage.Config {
+	config := storage.Config{Bucket: cfg.GcsBucket}
+	if cfg.StorageEmulatorHost != nil {
+		config.EmulatorHost = *cfg.StorageEmulatorHost
+	}
+	if cfg.GcsPublicHost != nil {
+		config.PublicHost = *cfg.GcsPublicHost
+	}
+
+	return &config
 }

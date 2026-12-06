@@ -17,7 +17,7 @@ import (
 func TestGetMeRequiresSessionAndReturnsCurrentUser(t *testing.T) {
 	pool := pgtest.New(t)
 	userID := insertCredentialUser(t, pool)
-	router := newRouter(discardLogger(), testEnv(0), pool)
+	router := newRouter(discardLogger(), testEnv(0), pool, testBucket.Store())
 
 	decodeProblem(t, get(t, router, "/api/v1/auth/me"), http.StatusUnauthorized, "UNAUTHENTICATED")
 
@@ -75,7 +75,7 @@ func TestGetMeRequiresSessionAndReturnsCurrentUser(t *testing.T) {
 		t.Fatalf("data = %+v, want req.anan as requester with id %s", body.Data, userID)
 	}
 
-	wantPermissions := map[string][]string{"claim": {"create", "list"}}
+	wantPermissions := map[string][]string{"claim": {"create", "list"}, "receipt": {"create"}}
 	if !maps.EqualFunc(body.Data.Permissions, wantPermissions, slices.Equal) {
 		t.Fatalf("permissions = %v, want %v", body.Data.Permissions, wantPermissions)
 	}
@@ -83,7 +83,7 @@ func TestGetMeRequiresSessionAndReturnsCurrentUser(t *testing.T) {
 
 // TestGetMeRejectsUnknownSession checks that a cookie matching no session gets the same 401 as no cookie.
 func TestGetMeRejectsUnknownSession(t *testing.T) {
-	router := newRouter(discardLogger(), testEnv(0), pgtest.New(t))
+	router := newRouter(discardLogger(), testEnv(0), pgtest.New(t), testBucket.Store())
 
 	request := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/v1/auth/me", http.NoBody)
 	request.AddCookie(&http.Cookie{
@@ -145,15 +145,15 @@ func jsonKeys(t *testing.T, document []byte) []string {
 func TestF01TEST07GetMeReturnsThePermissionsOfEachRole(t *testing.T) {
 	pool := pgtest.New(t)
 	seedDemoUsers(t, pool)
-	router := newRouter(discardLogger(), testEnv(0), pool)
+	router := newRouter(discardLogger(), testEnv(0), pool, testBucket.Store())
 
 	tests := []struct {
 		username    string
 		role        string
 		permissions map[string][]string
 	}{
-		{"req.anan", "requester", map[string][]string{"claim": {"create", "list"}}},
-		{"rev.malee", "reviewer", map[string][]string{"claim": {"create", "list"}, "review": {"list"}, "report": {"read"}}},
+		{"req.anan", "requester", map[string][]string{"claim": {"create", "list"}, "receipt": {"create"}}},
+		{"rev.malee", "reviewer", map[string][]string{"claim": {"create", "list"}, "review": {"list"}, "report": {"read"}, "receipt": {"create"}}},
 		{"fin.wanida", "finance", map[string][]string{"review": {"list"}, "finance": {"list"}, "report": {"read"}}},
 	}
 

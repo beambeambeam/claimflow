@@ -58,6 +58,10 @@ export type LineItemInput = {
   expenseDate: string;
   amount: Money;
   receiptRef: string;
+  /**
+   * The `READY` Receipt Files of the session user to attach to this line item. The claim module checks the count and each id (422, BR-18). Omitted means none.
+   */
+  receiptFileIds?: Array<string>;
 };
 
 /**
@@ -82,6 +86,58 @@ export type LineItem = {
   expenseDate: string;
   amount: Money;
   receiptRef: string;
+  /**
+   * The line item's Receipt Files in upload order.
+   */
+  receiptFiles: Array<ReceiptFile>;
+};
+
+/**
+ * A type the bucket accepts (BR-18).
+ */
+export type ReceiptFileContentType = 'image/jpeg' | 'image/png' | 'image/webp' | 'application/pdf';
+
+/**
+ * The module checks `contentType` and `size` (BR-18), so a wrong type is a 415 and a wrong size a 413 or 422 rather than a 400.
+ */
+export type ReceiptFileInput = {
+  filename: string;
+  contentType: string;
+  size: number;
+};
+
+export type ReceiptUpload = {
+  id: string;
+  /**
+   * A signed `PUT` for the object `receipts/<id>`.
+   */
+  uploadUrl: string;
+  /**
+   * The headers the `PUT` must send, as given. The URL signs both. The browser adds `Content-Length` itself.
+   */
+  uploadHeaders: {
+    'Content-Type': string;
+    /**
+     * `0,<size>`: the bucket rejects a body larger than the declared size.
+     */
+    'x-goog-content-length-range': string;
+  };
+  expiresAt: string;
+};
+
+export type ReceiptUploadEnvelope = {
+  data: ReceiptUpload;
+};
+
+export type ReceiptFile = {
+  id: string;
+  filename: string;
+  contentType: ReceiptFileContentType;
+  size: number;
+};
+
+export type ReceiptFileEnvelope = {
+  data: ReceiptFile;
 };
 
 export type HistoryEntry = {
@@ -119,11 +175,11 @@ export type Claim = {
 };
 
 /**
- * The body of approve, reject, and return. The comment's length is checked by BR-04, not by this schema.
+ * The body of approveClaim, rejectClaim, returnClaim, finalApproveClaim, and finalRejectClaim. The comment's length is checked by BR-04, not by this schema.
  */
 export type ClaimDecision = {
   /**
-   * Optional for approve (at most 500 characters). Required for reject and return (10–500 characters after trimming). The web uses `x-min-length` for the reason minimum and `x-max-length` for the comment counter.
+   * Optional for approve and final approve (at most 500 characters). Required for reject, return, and final reject (10–500 characters after trimming). The web uses `x-min-length` for the reason minimum and `x-max-length` for the comment counter.
    */
   comment?: string;
 };
@@ -166,10 +222,47 @@ export type ClaimPage = {
   total: number;
 };
 
+export type SummaryEnvelope = {
+  data: Summary;
+};
+
+export type Summary = {
+  countsByStatus: StatusCounts;
+  /**
+   * The approved line-item totals by Bangkok month of the decision and category, ordered by month, then category. Only non-zero groups are listed.
+   */
+  approvedTotals: Array<ApprovedTotal>;
+  /**
+   * The mean hours from first submission to decision, rounded to one decimal place. Null when no claim was decided in the range.
+   */
+  averageDecisionHours: number | null;
+};
+
+/**
+ * The claims in scope by current status. Every key is present, `0` for an empty status.
+ */
+export type StatusCounts = {
+  SUBMITTED: number;
+  RETURNED: number;
+  PENDING_FINANCE: number;
+  APPROVED: number;
+  REJECTED: number;
+  WITHDRAWN: number;
+};
+
+export type ApprovedTotal = {
+  /**
+   * The Asia/Bangkok month of the decision.
+   */
+  month: string;
+  category: ExpenseCategory;
+  total: Money;
+};
+
 /**
  * A stable error code for the client (SDS §4.2).
  */
-export type ProblemCode = 'BAD_REQUEST' | 'UNAUTHENTICATED' | 'FORBIDDEN' | 'NOT_FOUND' | 'INVALID_TRANSITION' | 'CONFLICT' | 'VALIDATION_FAILED' | 'PRECONDITION_REQUIRED' | 'INTERNAL' | 'UNAVAILABLE';
+export type ProblemCode = 'BAD_REQUEST' | 'UNAUTHENTICATED' | 'FORBIDDEN' | 'NOT_FOUND' | 'INVALID_TRANSITION' | 'CONFLICT' | 'VALIDATION_FAILED' | 'PRECONDITION_REQUIRED' | 'INTERNAL' | 'UNAVAILABLE' | 'FILE_TOO_LARGE' | 'UNSUPPORTED_MEDIA_TYPE';
 
 export type FieldError = {
   field: string;
@@ -203,6 +296,11 @@ export type Problem = {
  * The claim id, a UUID.
  */
 export type ClaimId = string;
+
+/**
+ * The Receipt File id, a UUID.
+ */
+export type ReceiptFileId = string;
 
 /**
  * The claim's `version` in quotes, such as `"3"`, from the `ETag` of the last read. It is optional here so that the validator never rejects a request without it; the handler answers 428 when it is missing and 400 when it is not a quoted version number. Every operation that changes a claim needs it (F-04 §3).
@@ -256,7 +354,7 @@ export type GetReadyError = GetReadyErrors[keyof GetReadyErrors];
 
 export type GetReadyResponses = {
   /**
-   * The API can reach the database.
+   * The API can reach the database and the receipt bucket.
    */
   200: Ready;
 };
@@ -369,7 +467,27 @@ export type ListClaimsData = {
     /**
      * The list to read.
      */
-    scope: 'mine' | 'review';
+    scope: 'mine' | 'review' | 'finance' | 'all';
+    /**
+     * Only claims in this status (`scope=all` only).
+     */
+    status?: ClaimStatus;
+    /**
+     * Only claims with a line item in this category (`scope=all` only).
+     */
+    category?: ExpenseCategory;
+    /**
+     * The first Asia/Bangkok date of the range, inclusive (`scope=all` only).
+     */
+    from?: string;
+    /**
+     * The last Asia/Bangkok date of the range, inclusive (`scope=all` only).
+     */
+    to?: string;
+    /**
+     * Text to find in the title, case-insensitive (`scope=all` only).
+     */
+    q?: string;
     /**
      * The 1-based page number. A page past the last one returns an empty `data`.
      */
@@ -405,7 +523,7 @@ export type ListClaimsError = ListClaimsErrors[keyof ListClaimsErrors];
 
 export type ListClaimsResponses = {
   /**
-   * One page of the scope's claims. `mine`: newest first (`createdAt`, then `id`, descending). `review`: oldest first (`submittedAt`, then `id`, ascending).
+   * One page of the scope's claims. `mine` and `all`: newest first (`createdAt`, then `id`, descending). `review` and `finance`: oldest first (`submittedAt`, then `id`, ascending). `total` counts the filtered claims on every page.
    */
   200: ClaimPage;
 };
@@ -692,6 +810,134 @@ export type ApproveClaimResponses = {
 
 export type ApproveClaimResponse = ApproveClaimResponses[keyof ApproveClaimResponses];
 
+export type FinalApproveClaimData = {
+  body?: ClaimDecision;
+  headers?: {
+    /**
+     * The claim's `version` in quotes, such as `"3"`, from the `ETag` of the last read. It is optional here so that the validator never rejects a request without it; the handler answers 428 when it is missing and 400 when it is not a quoted version number. Every operation that changes a claim needs it (F-04 §3).
+     */
+    'If-Match'?: string;
+  };
+  path: {
+    /**
+     * The claim id, a UUID.
+     */
+    id: string;
+  };
+  query?: never;
+  url: '/claims/{id}/final-approve';
+};
+
+export type FinalApproveClaimErrors = {
+  /**
+   * An RFC 9457 problem.
+   */
+  400: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  401: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  403: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  404: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  409: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  422: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  428: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  default: Problem;
+};
+
+export type FinalApproveClaimError = FinalApproveClaimErrors[keyof FinalApproveClaimErrors];
+
+export type FinalApproveClaimResponses = {
+  /**
+   * The decided claim, with its new `ETag`.
+   */
+  200: ClaimEnvelope;
+};
+
+export type FinalApproveClaimResponse = FinalApproveClaimResponses[keyof FinalApproveClaimResponses];
+
+export type FinalRejectClaimData = {
+  body?: ClaimDecision;
+  headers?: {
+    /**
+     * The claim's `version` in quotes, such as `"3"`, from the `ETag` of the last read. It is optional here so that the validator never rejects a request without it; the handler answers 428 when it is missing and 400 when it is not a quoted version number. Every operation that changes a claim needs it (F-04 §3).
+     */
+    'If-Match'?: string;
+  };
+  path: {
+    /**
+     * The claim id, a UUID.
+     */
+    id: string;
+  };
+  query?: never;
+  url: '/claims/{id}/final-reject';
+};
+
+export type FinalRejectClaimErrors = {
+  /**
+   * An RFC 9457 problem.
+   */
+  400: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  401: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  403: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  404: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  409: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  422: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  428: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  default: Problem;
+};
+
+export type FinalRejectClaimError = FinalRejectClaimErrors[keyof FinalRejectClaimErrors];
+
+export type FinalRejectClaimResponses = {
+  /**
+   * The decided claim, with its new `ETag`.
+   */
+  200: ClaimEnvelope;
+};
+
+export type FinalRejectClaimResponse = FinalRejectClaimResponses[keyof FinalRejectClaimResponses];
+
 export type SubmitClaimData = {
   body?: never;
   headers?: {
@@ -943,3 +1189,248 @@ export type WithdrawClaimResponses = {
 };
 
 export type WithdrawClaimResponse = WithdrawClaimResponses[keyof WithdrawClaimResponses];
+
+export type GetDecisionSummaryData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * The first decision date, inclusive, in Asia/Bangkok. No lower bound when missing.
+     */
+    from?: string;
+    /**
+     * The last decision date, inclusive, in Asia/Bangkok. No upper bound when missing.
+     */
+    to?: string;
+  };
+  url: '/reports/summary';
+};
+
+export type GetDecisionSummaryErrors = {
+  /**
+   * An RFC 9457 problem.
+   */
+  400: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  401: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  403: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  default: Problem;
+};
+
+export type GetDecisionSummaryError = GetDecisionSummaryErrors[keyof GetDecisionSummaryErrors];
+
+export type GetDecisionSummaryResponses = {
+  /**
+   * The decision summary.
+   */
+  200: SummaryEnvelope;
+};
+
+export type GetDecisionSummaryResponse = GetDecisionSummaryResponses[keyof GetDecisionSummaryResponses];
+
+export type CreateReceiptFileData = {
+  body: ReceiptFileInput;
+  path?: never;
+  query?: never;
+  url: '/receipt-files';
+};
+
+export type CreateReceiptFileErrors = {
+  /**
+   * An RFC 9457 problem.
+   */
+  400: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  401: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  403: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  413: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  415: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  422: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  default: Problem;
+};
+
+export type CreateReceiptFileError = CreateReceiptFileErrors[keyof CreateReceiptFileErrors];
+
+export type CreateReceiptFileResponses = {
+  /**
+   * The Receipt File is `UPLOADING`; the browser sends its bytes to `uploadUrl`.
+   */
+  201: ReceiptUploadEnvelope;
+};
+
+export type CreateReceiptFileResponse = CreateReceiptFileResponses[keyof CreateReceiptFileResponses];
+
+export type DeleteReceiptFileData = {
+  body?: never;
+  path: {
+    /**
+     * The Receipt File id, a UUID.
+     */
+    id: string;
+  };
+  query?: never;
+  url: '/receipt-files/{id}';
+};
+
+export type DeleteReceiptFileErrors = {
+  /**
+   * An RFC 9457 problem.
+   */
+  400: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  401: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  403: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  404: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  409: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  default: Problem;
+};
+
+export type DeleteReceiptFileError = DeleteReceiptFileErrors[keyof DeleteReceiptFileErrors];
+
+export type DeleteReceiptFileResponses = {
+  /**
+   * The Receipt File and its object were deleted.
+   */
+  204: void;
+};
+
+export type DeleteReceiptFileResponse = DeleteReceiptFileResponses[keyof DeleteReceiptFileResponses];
+
+export type CompleteReceiptFileData = {
+  body?: never;
+  path: {
+    /**
+     * The Receipt File id, a UUID.
+     */
+    id: string;
+  };
+  query?: never;
+  url: '/receipt-files/{id}/complete';
+};
+
+export type CompleteReceiptFileErrors = {
+  /**
+   * An RFC 9457 problem.
+   */
+  400: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  401: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  403: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  404: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  409: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  415: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  default: Problem;
+};
+
+export type CompleteReceiptFileError = CompleteReceiptFileErrors[keyof CompleteReceiptFileErrors];
+
+export type CompleteReceiptFileResponses = {
+  /**
+   * The Receipt File is `READY`.
+   */
+  200: ReceiptFileEnvelope;
+};
+
+export type CompleteReceiptFileResponse = CompleteReceiptFileResponses[keyof CompleteReceiptFileResponses];
+
+export type GetReceiptFileContentData = {
+  body?: never;
+  path: {
+    /**
+     * The Receipt File id, a UUID.
+     */
+    id: string;
+  };
+  query?: never;
+  url: '/receipt-files/{id}/content';
+};
+
+export type GetReceiptFileContentErrors = {
+  /**
+   * An RFC 9457 problem.
+   */
+  400: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  401: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  403: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  404: Problem;
+  /**
+   * An RFC 9457 problem.
+   */
+  default: Problem;
+};
+
+export type GetReceiptFileContentError = GetReceiptFileContentErrors[keyof GetReceiptFileContentErrors];
+
+export type GetReceiptFileContentResponses = {
+  /**
+   * An RFC 9457 problem.
+   */
+  default: Problem;
+};
+
+export type GetReceiptFileContentResponse = GetReceiptFileContentResponses[keyof GetReceiptFileContentResponses];

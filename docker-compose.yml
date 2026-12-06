@@ -1,5 +1,5 @@
 # The whole stack from a fresh clone: copy .env.example to .env, fill it in, then `docker compose up --build`.
-# `bun run db:up` starts only `db`, for the dev servers.
+# `bun run deps:up` starts only `db`, `gcs`, and `gcs-init`, for the dev servers.
 name: claimflow
 services:
   db:
@@ -18,6 +18,53 @@ services:
       interval: 2s
       timeout: 5s
       retries: 15
+
+  # fake-gcs-server, the GCS bucket of the Receipt Files (ADR-0002). It needs no credentials and checks no signature.
+  gcs:
+    image: fsouza/fake-gcs-server:1.56.1
+    # -public-host makes it accept the signed URLs that the API signs for the browser's host. Its CORS is server-wide
+    # and ignores the bucket's: -cors-headers allows the signed x-goog-content-length-range header.
+    command:
+      [
+        "-scheme",
+        "http",
+        "-public-host",
+        "localhost:4443",
+        "-cors-headers",
+        "x-goog-content-length-range",
+      ]
+    ports:
+      # Loopback only: the browser uploads and downloads through signed URLs on this port.
+      - "127.0.0.1:4443:4443"
+    volumes:
+      - gcs:/storage
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "-qO",
+          "/dev/null",
+          "http://localhost:4443/storage/v1/b",
+        ]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+  # One-shot: creates the receipt bucket if it is missing. The bucket CORS matches production; fake-gcs-server ignores
+  # it. Safe to run again.
+  gcs-init:
+    image: curlimages/curl:8.17.0
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        set -e
+        curl -fs -o /dev/null http://gcs:4443/storage/v1/b/claimflow-receipts || curl -fsS -o /dev/null -X POST http://gcs:4443/storage/v1/b \
+          -H 'Content-Type: application/json' \
+          -d '{"name": "claimflow-receipts", "cors": [{"origin": ["http://localhost:3000", "http://localhost:8080"], "method": ["PUT", "GET"], "responseHeader": ["Content-Type", "x-goog-content-length-range"], "maxAgeSeconds": 3600}]}'
+    depends_on:
+      gcs:
+        condition: service_healthy
 
   # One-shot: applies the migrations, then seeds the demo users and claims. Both are safe to run again.
   migrate:
@@ -41,6 +88,9 @@ services:
       DATABASE_URL: postgres://claimflow:claimflow@db:5432/claimflow?sslmode=disable
       # Local HTTP: no `Secure` cookie.
       COOKIE_SECURE: "false"
+      # The API reaches fake-gcs-server inside compose; the browser reaches it on the host, so URLs are signed for that.
+      STORAGE_EMULATOR_HOST: gcs:4443
+      GCS_PUBLIC_HOST: localhost:4443
     depends_on:
       db:
         condition: service_healthy
@@ -55,6 +105,9 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+      gcs-init:
+        condition: service_completed_successfully
 
 volumes:
   db:
+  gcs:

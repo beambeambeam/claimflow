@@ -18,6 +18,10 @@ _Avoid_: Unsent claim, saved claim
 
 _Avoid_: Entry, row, expense line
 
+**Receipt File**: A photo or PDF, attached to one line item, that proves its payment. It is optional and adds to the receipt reference, which every line item still needs. A line item holds at most five.
+
+_Avoid_: Attachment, document, upload, receipt (when the file is meant)
+
 **Requester**: The member who submits a claim and owns it. Any member with an assigned reviewer can be a requester, including a reviewer. A Finance Officer cannot be a requester.
 
 _Avoid_: Claimant, applicant, user (when the owner is meant)
@@ -65,6 +69,20 @@ _Avoid_: Accountant, finance approver
 **Final Decision**: A Finance Officer's approve or reject on a high-value claim that the assigned reviewer has already approved.
 
 _Avoid_: Second approval, finance approval
+
+**Finance Queue**: The list of high-value claims that wait for a Final Decision, oldest first. Every Finance Officer sees the same queue.
+
+_Avoid_: Finance inbox, second-stage queue
+
+### Reporting
+
+**Decision Summary**: Counts of claims by status, approved totals by month and category, and the average Decision Time. A reviewer's summary covers the claims assigned to them; a Finance Officer's covers the whole department. Requesters have none and use filtering instead.
+
+_Avoid_: Dashboard, statistics
+
+**Decision Time**: The time from a claim's first submission to its approval or rejection. For a high-value claim it ends at the Final Decision, so it includes the Finance Officer's stage.
+
+_Avoid_: Turnaround time, response time
 
 ### Access
 

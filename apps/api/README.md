@@ -18,22 +18,31 @@ Copy `.env.example` to `.env` for local values. Never commit `.env`.
 | `LOG_LEVEL` | `info` | `debug`, `info`, `warn`, or `error` |
 | `APP_VERSION` | `dev` | Release tag or git SHA that `/health` returns |
 | `WEB_DIR` | unset | Folder of the web build that the API serves outside `/api`, with `index.html` for client routes. The image sets `/app/web`; leave it unset in development, where the Vite server serves the web app |
+| `GCS_BUCKET` | `claimflow-receipts` | GCS bucket of the Receipt Files |
+| `STORAGE_EMULATOR_HOST` | unset | Local only. host:port of fake-gcs-server (`localhost:4443`), also read by the GCS client. Set, the API signs URLs with a fixed dummy signer; unset, it uses the runtime service account, with no key |
+| `GCS_PUBLIC_HOST` | `STORAGE_EMULATOR_HOST` | Local only. Host that signed URLs name, the one the browser reaches. Compose sets it to `localhost:4443` while the API reaches `gcs:4443` |
 | `SEED_USER_PASSWORD` | unset | Password for the seven demo users. Read only by `api seed`, which fails when it is unset. Never commit a value |
 
 ## Database
 
-PostgreSQL 17 runs in Docker Compose. From the repo root:
+PostgreSQL 17 and fake-gcs-server run in Docker Compose. From the repo root:
 
 ```sh
-bun run db:up      # start PostgreSQL on localhost:5432 (user, password, and database: claimflow)
+bun run deps:up    # start PostgreSQL on localhost:5432 (user, password, and database: claimflow) and fake-gcs-server on localhost:4443
 bun run --cwd apps/api migrate up
 ```
 
 `bun run migrate <up|down|status>` runs `api migrate`. `up` applies every pending migration, `down` rolls back the latest one, and `status` lists them. The API never migrates at startup. Migrations are SQL files in `migrations/`, embedded in the binary and applied by [goose](https://pressly.github.io/goose/) under a PostgreSQL advisory lock. Add one with `bun run migrate:new <name> sql`.
 
-`bun run seed` runs `api seed` after `migrate up`. It creates or updates the seven SDS §2.5 demo users (`fin.wanida`, `rev.prasert`, `rev.malee`, `rev.somchai`, `req.anan`, `req.ploy`, `req.niran`) and stores a bcrypt hash of `SEED_USER_PASSWORD` for each. Set `SEED_USER_PASSWORD` in `apps/api/.env` (local only, never committed) or in the environment. Without it, `seed` fails and writes nothing. It also adds nine sample claims from F-04 §4 with their line items. The six submitted claims have history, and so have the F-06 returned claim (`SUBMIT`, then `RETURN` with its reason) and the F-07 withdrawn claim (`SUBMIT`, then `WITHDRAW` with its comment). The F-05 draft has two items and no history. They have fixed claim numbers (`CLM-2026-900001` to `CLM-2026-900009`), so a second run updates the same users and adds no claim twice.
+`bun run seed` runs `api seed` after `migrate up`. It creates or updates the seven SDS §2.5 demo users (`fin.wanida`, `rev.prasert`, `rev.malee`, `rev.somchai`, `req.anan`, `req.ploy`, `req.niran`) and stores a bcrypt hash of `SEED_USER_PASSWORD` for each. Set `SEED_USER_PASSWORD` in `apps/api/.env` (local only, never committed) or in the environment. Without it, `seed` fails and writes nothing. It also adds ten sample claims with their line items: nine from F-04 §4 and one F-08 claim waiting for Finance. The six submitted claims have history, and so have the F-06 returned claim (`SUBMIT`, then `RETURN` with its reason) and the F-07 withdrawn claim (`SUBMIT`, then `WITHDRAW` with its comment). The F-05 draft has two items and no history. The F-08 claim (`CLM-2026-900010`, 15,000.00) is approved by its reviewer and waits in the Finance Queue. They have fixed claim numbers (`CLM-2026-900001` to `CLM-2026-900010`), so a second run updates the same users and adds no claim twice.
 
-`bun run db:down` stops the database and keeps its volume.
+`bun run seed:load` runs `api seed-load` under `varlock run`. It adds the F-10 load dataset: 240 claims with the fixed numbers `CLM-LOAD-0001` to `CLM-LOAD-0240`, with line items and history. Run `seed` first, because the load claims belong to the base seed users. A second run adds no claim twice. Each timed run of the root `bun run perf` approves `--rounds` submitted load claims, so a second run against the same deployment needs a database reset and `seed:load` again.
+
+`bun run db:down` stops the database and fake-gcs-server and keeps their volumes.
+
+## Receipt Files
+
+Receipt Files live in a GCS bucket, never in the database (ADR-0002). The browser uploads and downloads them through 5-minute V4 signed URLs, so the API never carries file bytes. In production the runtime service account signs them through IAM, so there is no storage key. `internal/storage` is the only package that imports `cloud.google.com/go/storage`. Locally, `deps:up` runs fake-gcs-server and the one-shot `gcs-init`, which creates the bucket. fake-gcs-server checks no signature and no length range, and its CORS is set by its `-cors-headers` flag, not by the bucket.
 
 ## Code generation
 
@@ -58,11 +67,13 @@ The contract is `openapi.yaml`. Paths start at `/api/v1`.
 | Method | Path | Response |
 | --- | --- | --- |
 | `GET` | `/api/v1/health` | 200 `{"status":"ok","version":"<APP_VERSION>"}`. Does not use the database |
-| `GET` | `/api/v1/ready` | 200 `{"status":"ok"}` when the database answers, else 503 `UNAVAILABLE` |
+| `GET` | `/api/v1/ready` | 200 `{"status":"ok"}` when the database answers and the receipt bucket is reachable, else 503 `UNAVAILABLE` |
 
 ## Tests
 
-Integration tests use `internal/pgtest`. It starts one PostgreSQL container per test package with [testcontainers-go](https://golang.testcontainers.org), migrates a template database once, and gives each test a fresh copy. Docker must run.
+Integration tests use `internal/pgtest` for the database and `internal/storage/storagetest`, an in-process GCS server (fake-gcs-server's [`fakestorage`](https://pkg.go.dev/github.com/fsouza/fake-gcs-server/fakestorage)), for the bucket.
+
+`internal/pgtest` starts one PostgreSQL container per test package with [testcontainers-go](https://golang.testcontainers.org), migrates a template database once, and gives each test a fresh copy. Docker must run.
 
 ## Scripts
 
@@ -76,6 +87,7 @@ Run these in `apps/api`. Root scripts call them for you.
 | `bun run migrate <up\|down\|status>` | Run migrations against `DATABASE_URL` |
 | `bun run migrate:new <name> sql` | Add a migration file |
 | `bun run seed` | Create or update the seven demo users and add the sample claims under `varlock run`; needs `SEED_USER_PASSWORD` |
+| `bun run seed:load` | Add the 240 `CLM-LOAD-*` claims under `varlock run`; run `seed` first |
 | `bun run test` | Run tests with the race detector |
 | `bun run test:coverage` | Run tests and require 100% coverage ([go-test-coverage](https://github.com/vladopajic/go-test-coverage)) |
 | `bun run lint` / `bun run lint:fix` | Lint with [golangci-lint](https://golangci-lint.run) |

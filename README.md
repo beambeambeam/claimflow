@@ -14,10 +14,12 @@ Requires [Bun](https://bun.sh), Node.js (version in `.node-version`), Go (versio
 ```sh
 bun install
 cp apps/api/.env.example apps/api/.env
-bun run db:up
+bun run deps:up
 bun run --cwd apps/api migrate up
 bun run dev
 ```
+
+`deps:up` starts PostgreSQL and fake-gcs-server, the local GCS bucket for Receipt Files on `localhost:4443`, and creates the receipt bucket. It needs no storage key. An `apps/api/.env` made before the move to GCS needs the `GCS_BUCKET` and `STORAGE_EMULATOR_HOST` lines of `apps/api/.env.example` in place of its `S3_*` and `AWS_*` lines.
 
 The web app runs on http://localhost:3000 and the API on http://localhost:8080. The web dev server proxies `/api` requests to the API, so the browser calls the same origin and needs no CORS setup. To use another API, copy `apps/web/.env.example` to `apps/web/.env` and change `API_URL`.
 
@@ -26,12 +28,12 @@ The web app runs on http://localhost:3000 and the API on http://localhost:8080. 
 A new database needs its tables and the demo data before the app has anything to show. Set `SEED_USER_PASSWORD` in `apps/api/.env` (local only, never committed) to a password of your choice, then run:
 
 ```sh
-bun run db:up                      # start PostgreSQL
+bun run deps:up                    # start PostgreSQL and fake-gcs-server
 bun run --cwd apps/api migrate up  # create the tables
 bun run --cwd apps/api seed        # add the demo users and sample claims
 ```
 
-`seed` adds seven demo accounts, all with the password from `SEED_USER_PASSWORD`, and nine sample claims. It runs again without harm: users are updated in place, and a sample claim is found by its claim number (`CLM-2026-9000xx`) and added only once.
+`seed` adds seven demo accounts, all with the password from `SEED_USER_PASSWORD`, and ten sample claims. It runs again without harm: users are updated in place, and a sample claim is found by its claim number (`CLM-2026-9000xx`) and added only once.
 
 | Username                   | Role                       | Reviewer      |
 | -------------------------- | -------------------------- | ------------- |
@@ -42,6 +44,15 @@ bun run --cwd apps/api seed        # add the demo users and sample claims
 | `fin.wanida`               | Finance Officer            | –             |
 
 Sample claims: two `Submitted`, one `Approved`, and one `Rejected` (with a reason) from `req.anan`, `req.ploy`, and `req.niran` to their reviewers, plus a `Submitted` claim each from `rev.malee` and `rev.prasert` (40,000.00) for the next reviewer up. Sprint 2 adds a `Draft` with two line items and a `Returned` claim from `req.anan`, and a `Withdrawn` claim from `req.ploy`.
+
+For the NFR-07 timed run, add the 240 load claims (`CLM-LOAD-0001` to `CLM-LOAD-0240`) after `seed`, then run the timed requests against a base URL with the seed password in the environment, and keep the table in `docs/perf/`:
+
+```sh
+bun run --cwd apps/api seed:load
+SEED_USER_PASSWORD=<the seed password> bun run perf -- --base-url <url> --rounds 20 > docs/perf/nfr-07-<tag>.md
+```
+
+Each round approves one submitted load claim, so reset the database and run `seed:load` again before a second run.
 
 ## End-to-end tests
 
@@ -62,7 +73,7 @@ Claims, line items, and history must survive a restart of the API and the databa
 
 1. Seed the database and run the app. As `req.anan`, submit a claim. As `rev.malee`, approve it.
 2. Note what `req.anan` sees: My Claims and the claim with its items, total, and history (or save `GET /api/v1/claims` and each `GET /api/v1/claims/{id}`).
-3. Stop the API, then stop the database with `docker compose stop db`. Start it again with `bun run db:up`, which keeps the named volume, then start the API.
+3. Stop the API, then stop the database with `docker compose stop db`. Start it again with `bun run deps:up`, which keeps the named volume, then start the API.
 4. Log in as `req.anan` again and read the same pages. They must match step 2 exactly.
 
 `bun run db:down` keeps the volume too. `docker compose down -v` deletes it and all data.
@@ -74,7 +85,7 @@ Run these at the repository root:
 | Script | Description |
 | --- | --- |
 | `bun run dev` | Start every app dev server |
-| `bun run db:up` / `bun run db:down` | Start or stop local PostgreSQL |
+| `bun run deps:up` / `bun run db:down` | Start local PostgreSQL and fake-gcs-server (with the receipt bucket) / stop them |
 | `bun run generate` | Regenerate env, API server, queries, and web client |
 | `bun run build` | Build every app |
 | `bun run test` / `bun run test:coverage` | Test every app |

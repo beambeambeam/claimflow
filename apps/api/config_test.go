@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -14,13 +15,15 @@ func setVarlockEnv(t *testing.T, overrides map[string]any) {
 	t.Helper()
 
 	values := map[string]any{
-		"GIN_MODE":      "debug",
-		"PORT":          9000,
-		"DATABASE_URL":  "postgres://claimflow@localhost:5432/claimflow",
-		"COOKIE_SECURE": false,
-		"BCRYPT_COST":   12,
-		"LOG_LEVEL":     "debug",
-		"APP_VERSION":   "v1.0.0",
+		"GIN_MODE":              "debug",
+		"PORT":                  9000,
+		"DATABASE_URL":          "postgres://claimflow@localhost:5432/claimflow",
+		"COOKIE_SECURE":         false,
+		"BCRYPT_COST":           12,
+		"LOG_LEVEL":             "debug",
+		"APP_VERSION":           "v1.0.0",
+		"GCS_BUCKET":            "claimflow-receipts",
+		"STORAGE_EMULATOR_HOST": "localhost:4443",
 	}
 
 	for key, value := range overrides {
@@ -52,16 +55,19 @@ func TestLoadConfig(t *testing.T) {
 		t.Fatalf("loadConfig() error = %v", err)
 	}
 
+	emulator := "localhost:4443"
 	want := env.Env{
-		GinMode:      "debug",
-		Port:         9000,
-		DatabaseUrl:  "postgres://claimflow@localhost:5432/claimflow",
-		CookieSecure: false,
-		BcryptCost:   12,
-		LogLevel:     "debug",
-		AppVersion:   "v1.0.0",
+		GinMode:             "debug",
+		Port:                9000,
+		DatabaseUrl:         "postgres://claimflow@localhost:5432/claimflow",
+		CookieSecure:        false,
+		BcryptCost:          12,
+		LogLevel:            "debug",
+		AppVersion:          "v1.0.0",
+		GcsBucket:           "claimflow-receipts",
+		StorageEmulatorHost: &emulator,
 	}
-	if cfg != want {
+	if !reflect.DeepEqual(cfg, want) {
 		t.Fatalf("loadConfig() = %+v, want %+v", cfg, want)
 	}
 }

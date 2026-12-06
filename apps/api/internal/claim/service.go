@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/beambeambeam/claimflow/apps/api/internal/daterange"
 	"github.com/beambeambeam/claimflow/apps/api/internal/db"
 	"github.com/beambeambeam/claimflow/apps/api/internal/money"
 )
@@ -29,7 +30,7 @@ var (
 )
 
 // bangkok is the zone of every business date and of the claim number year (AS-06). Thailand has no daylight saving time.
-var bangkok = time.FixedZone("Asia/Bangkok", 7*60*60)
+var bangkok = daterange.Bangkok
 
 // Pool is the database handle of a Service: it runs queries and starts the transaction of each call (NFR-06).
 type Pool interface {
@@ -39,13 +40,15 @@ type Pool interface {
 
 // Service is the claim module (SDS §3.1).
 type Service struct {
-	pool Pool
-	now  func() time.Time
+	pool  Pool
+	store Store
+	now   func() time.Time
 }
 
-// NewService returns a Service over pool. now is the clock for submission times and the claim number year; tests inject a fixed one.
-func NewService(pool Pool, now func() time.Time) Service {
-	return Service{pool: pool, now: now}
+// NewService returns a Service over pool and the Receipt File bucket store. now is the clock for submission times and
+// the claim number year; tests inject a fixed one.
+func NewService(pool Pool, store Store, now func() time.Time) Service {
+	return Service{pool: pool, store: store, now: now}
 }
 
 // Create stores a claim and its line items in one transaction. When submit is true it also writes a SUBMIT history entry
@@ -76,6 +79,9 @@ func (s Service) Create(ctx context.Context, actor Actor, in Input, submit bool)
 		if err := checkRules(in, now, submittedAt); err != nil {
 			return err
 		}
+		if err := checkReceiptFiles(ctx, queries, actor, uuid.Nil, in.Items); err != nil {
+			return err
+		}
 
 		id, err := insertClaim(ctx, queries, actor, member.ReviewerID, in, now, submit)
 		if err != nil { // coverage-ignore
@@ -90,7 +96,7 @@ func (s Service) Create(ctx context.Context, actor Actor, in Input, submit bool)
 		return Claim{}, fmt.Errorf("create claim: %w", err)
 	}
 
-	_, created.AllowedActions = Allowed(actor.ID, created.subject())
+	_, created.AllowedActions = Allowed(actor, created.subject())
 
 	return created, nil
 }
@@ -103,7 +109,7 @@ func (s Service) Get(ctx context.Context, actor Actor, id uuid.UUID) (Claim, err
 		return Claim{}, fmt.Errorf("get claim: %w", err)
 	}
 
-	visible, actions := Allowed(actor.ID, found.subject())
+	visible, actions := Allowed(actor, found.subject())
 	if !visible {
 		return Claim{}, ErrForbidden
 	}
@@ -116,20 +122,26 @@ func (s Service) Get(ctx context.Context, actor Actor, id uuid.UUID) (Claim, err
 // List returns one page of the claims in q's scope (SDS §3.1). ScopeMine is the actor's own claims in every status,
 // newest first: created time descending, then id descending (F-03 §1.4). ScopeReview is the SUBMITTED claims assigned
 // to the actor, oldest submission first: submitted time ascending, then id ascending (F-04 §3); decided claims leave
-// it. A page past the last one has no claims and the correct total.
-func (s Service) List(ctx context.Context, actor Actor, q Query) (Page, error) {
+// it. ScopeFinance is every PENDING_FINANCE claim in the same order (F-08 §1.9). ScopeAll is every claim the actor can
+// see, newest first as ScopeMine, narrowed by q.Filters (F-09 §1.3); the other scopes ignore the filters. A page past
+// the last one has no claims and the correct total.
+func (s Service) List(ctx context.Context, actor Actor, q *Query) (Page, error) {
 	switch q.Scope {
 	case ScopeMine:
 		return s.listMine(ctx, actor, q)
 	case ScopeReview:
 		return s.listReview(ctx, actor, q)
+	case ScopeFinance:
+		return s.listFinance(ctx, q)
+	case ScopeAll:
+		return s.listAll(ctx, actor, q)
 	default:
 		return Page{}, fmt.Errorf("claim: unknown scope %q", q.Scope)
 	}
 }
 
 // listMine is List for ScopeMine.
-func (s Service) listMine(ctx context.Context, actor Actor, q Query) (Page, error) {
+func (s Service) listMine(ctx context.Context, actor Actor, q *Query) (Page, error) {
 	queries := db.New(s.pool)
 
 	total, err := queries.CountRequesterClaims(ctx, actor.ID)
@@ -153,7 +165,7 @@ func (s Service) listMine(ctx context.Context, actor Actor, q Query) (Page, erro
 }
 
 // listReview is List for ScopeReview.
-func (s Service) listReview(ctx context.Context, actor Actor, q Query) (Page, error) {
+func (s Service) listReview(ctx context.Context, actor Actor, q *Query) (Page, error) {
 	queries := db.New(s.pool)
 	reviewer := uuid.NullUUID{UUID: actor.ID, Valid: true}
 
@@ -179,9 +191,92 @@ func (s Service) listReview(ctx context.Context, actor Actor, q Query) (Page, er
 	})
 }
 
+// listFinance is List for ScopeFinance. The queue is the same for every Finance Officer.
+func (s Service) listFinance(ctx context.Context, q *Query) (Page, error) {
+	queries := db.New(s.pool)
+
+	total, err := queries.CountFinanceClaims(ctx)
+	if err != nil { // coverage-ignore
+		return Page{}, fmt.Errorf("count finance claims: %w", err)
+	}
+
+	return listPage(int(total), q, func(offset, limit int32) ([]Summary, error) {
+		rows, err := queries.ListFinanceClaims(ctx, db.ListFinanceClaimsParams{PageOffset: offset, PageLimit: limit})
+		if err != nil { // coverage-ignore
+			return nil, fmt.Errorf("list finance claims: %w", err)
+		}
+
+		summaries := make([]Summary, 0, len(rows))
+		for i := range rows {
+			// The same columns as ListRequesterClaims; see listReview.
+			summaries = append(summaries, summarize((*db.ListRequesterClaimsRow)(&rows[i])))
+		}
+
+		return summaries, nil
+	})
+}
+
+// listAll is List for ScopeAll. The visibility clause of the query is the SQL form of isVisible, so the list and
+// the claim policy agree (F-09 §1.4).
+func (s Service) listAll(ctx context.Context, actor Actor, q *Query) (Page, error) {
+	queries := db.New(s.pool)
+	params := allClaimsParams(actor, &q.Filters)
+
+	total, err := queries.CountAllClaims(ctx, params)
+	if err != nil { // coverage-ignore
+		return Page{}, fmt.Errorf("count all claims: %w", err)
+	}
+
+	return listPage(int(total), q, func(offset, limit int32) ([]Summary, error) {
+		rows, err := queries.ListAllClaims(ctx, db.ListAllClaimsParams{
+			ActorID: params.ActorID, ActorRole: params.ActorRole, Status: params.Status, Category: params.Category,
+			FromAt: params.FromAt, BeforeAt: params.BeforeAt, Title: params.Title, PageOffset: offset, PageLimit: limit,
+		})
+		if err != nil { // coverage-ignore
+			return nil, fmt.Errorf("list all claims: %w", err)
+		}
+
+		summaries := make([]Summary, 0, len(rows))
+		for i := range rows {
+			// The same columns as ListRequesterClaims; see listReview.
+			summaries = append(summaries, summarize((*db.ListRequesterClaimsRow)(&rows[i])))
+		}
+
+		return summaries, nil
+	})
+}
+
+// likeEscaper escapes the LIKE wildcards and the escape character, so a title search matches them literally.
+var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+
+// allClaimsParams maps the actor and filters to the query parameters. From becomes Bangkok midnight at its start and
+// To Bangkok midnight at the start of the next day, a half-open range that holds both dates whole (F-09 §1.8). Q is
+// trimmed and becomes a case-insensitive substring pattern; an empty Q sets no title filter.
+func allClaimsParams(actor Actor, filters *Filters) db.CountAllClaimsParams {
+	params := db.CountAllClaimsParams{ActorID: actor.ID, ActorRole: actor.Role}
+
+	if filters.Status != nil {
+		params.Status = db.NullClaimStatus{ClaimStatus: *filters.Status, Valid: true}
+	}
+	if filters.Category != nil {
+		params.Category = db.NullExpenseCategory{ExpenseCategory: *filters.Category, Valid: true}
+	}
+	if filters.From != nil {
+		params.FromAt = timestamptz(daterange.Midnight(*filters.From, 0))
+	}
+	if filters.To != nil {
+		params.BeforeAt = timestamptz(daterange.Midnight(*filters.To, 1))
+	}
+	if q := strings.TrimSpace(filters.Q); q != "" {
+		params.Title = pgtype.Text{String: "%" + likeEscaper.Replace(q) + "%", Valid: true}
+	}
+
+	return params
+}
+
 // listPage builds the page of q from total, the number of claims on every page, and fetch, which reads a window of them.
 // A page past the last one is not fetched.
-func listPage(total int, q Query, fetch func(offset, limit int32) ([]Summary, error)) (Page, error) {
+func listPage(total int, q *Query, fetch func(offset, limit int32) ([]Summary, error)) (Page, error) {
 	if total == 0 || q.Page-1 > (total-1)/q.PageSize {
 		return Page{Claims: []Summary{}, Total: total}, nil
 	}
@@ -225,7 +320,7 @@ func (s Service) Act(ctx context.Context, actor Actor, id uuid.UUID, version int
 			return err
 		}
 
-		step, ok := transitions[action][row.Status]
+		step, ok := nextTransition(action, row.Status, row.TotalSatang, actor.Role)
 		if !ok {
 			return ErrInvalidTransition
 		}
@@ -241,7 +336,7 @@ func (s Service) Act(ctx context.Context, actor Actor, id uuid.UUID, version int
 		return Claim{}, fmt.Errorf("act on claim: %w", err)
 	}
 
-	_, acted.AllowedActions = Allowed(actor.ID, acted.subject())
+	_, acted.AllowedActions = Allowed(actor, acted.subject())
 
 	return acted, nil
 }
@@ -286,7 +381,8 @@ func record(ctx context.Context, queries *db.Queries, actor Actor, row *db.GetCl
 }
 
 // reviewStep applies the step at the version that was read: a return keeps the claim open for its requester, a
-// withdrawal ends it without a decision, and a decision stamps the decision time.
+// withdrawal ends it without a decision, an approval that goes to Finance waits for the final decision, and a decision
+// stamps the decision time.
 func reviewStep(ctx context.Context, queries *db.Queries, row *db.GetClaimRow, action Action, step transition, now time.Time) (int64, error) {
 	if action == ActionWithdraw {
 		changed, err := queries.WithdrawClaim(ctx, db.WithdrawClaimParams{Now: timestamptz(now), ID: row.ID, Version: row.Version})
@@ -301,6 +397,15 @@ func reviewStep(ctx context.Context, queries *db.Queries, row *db.GetClaimRow, a
 		changed, err := queries.ReturnClaim(ctx, db.ReturnClaimParams{Now: timestamptz(now), ID: row.ID, Version: row.Version})
 		if err != nil { // coverage-ignore
 			return 0, fmt.Errorf("return claim: %w", err)
+		}
+
+		return changed, nil
+	}
+
+	if step.to == db.ClaimStatusPENDINGFINANCE {
+		changed, err := queries.SendClaimToFinance(ctx, db.SendClaimToFinanceParams{Now: timestamptz(now), ID: row.ID, Version: row.Version})
+		if err != nil { // coverage-ignore
+			return 0, fmt.Errorf("send claim to finance: %w", err)
 		}
 
 		return changed, nil
@@ -413,11 +518,13 @@ func inputTotal(items []LineItemInput) money.Satang {
 	return total
 }
 
-// insertItems stores the line items in request order.
+// insertItems stores the line items in request order and attaches their Receipt Files, which checkReceiptFiles has
+// checked.
 func insertItems(ctx context.Context, queries *db.Queries, id uuid.UUID, items []LineItemInput) error {
 	for i, item := range items {
+		itemID := uuid.Must(uuid.NewV7())
 		err := queries.InsertLineItem(ctx, db.InsertLineItemParams{
-			ID:           uuid.Must(uuid.NewV7()),
+			ID:           itemID,
 			ClaimID:      id,
 			LineNo:       int16(i + 1), //nolint:gosec // BR-05 limits a claim to 20 items, and the table CHECK enforces it
 			Category:     item.Category,
@@ -429,13 +536,22 @@ func insertItems(ctx context.Context, queries *db.Queries, id uuid.UUID, items [
 		if err != nil { // coverage-ignore
 			return fmt.Errorf("insert line item %d: %w", i+1, err)
 		}
+
+		if len(item.ReceiptFileIDs) == 0 {
+			continue
+		}
+
+		err = queries.AttachReceiptFiles(ctx, db.AttachReceiptFilesParams{LineItemID: uuid.NullUUID{UUID: itemID, Valid: true}, Ids: item.ReceiptFileIDs})
+		if err != nil { // coverage-ignore
+			return fmt.Errorf("attach receipt files to line item %d: %w", i+1, err)
+		}
 	}
 	return nil
 }
 
 // checkVersionedAction reports a stale version rather than an invalid transition when the status changed.
 func checkVersionedAction(actor Actor, subject Subject, action Action, version, current int) error {
-	err := check(actor.ID, subject, action)
+	err := check(actor, subject, action)
 	if errors.Is(err, ErrInvalidTransition) && version != current {
 		return ErrConflict
 	}
@@ -458,7 +574,7 @@ func findClaim(ctx context.Context, queries *db.Queries, id uuid.UUID) (db.GetCl
 func claimSubject(row *db.GetClaimRow) Subject {
 	return Subject{
 		RequesterID: row.RequesterID, AssignedReviewerID: row.ReviewerID.UUID, Status: row.Status,
-		OwnerHasReviewer: row.OwnerReviewerID.Valid, ReturnCount: int(row.ReturnCount),
+		OwnerHasReviewer: row.OwnerReviewerID.Valid, ReturnCount: int(row.ReturnCount), TotalSatang: row.TotalSatang,
 	}
 }
 
@@ -479,6 +595,11 @@ func load(ctx context.Context, queries *db.Queries, id uuid.UUID) (Claim, error)
 		return Claim{}, fmt.Errorf("list history: %w", err)
 	}
 
+	files, err := receiptFilesByLine(ctx, queries, id)
+	if err != nil { // coverage-ignore
+		return Claim{}, err
+	}
+
 	claim := Claim{
 		ID:               row.ID,
 		ClaimNo:          row.ClaimNo,
@@ -494,7 +615,7 @@ func load(ctx context.Context, queries *db.Queries, id uuid.UUID) (Claim, error)
 		DecidedAt:        optionalTime(row.DecidedAt),
 		CreatedAt:        row.CreatedAt.Time,
 		UpdatedAt:        row.UpdatedAt.Time,
-		Items:            lineItems(items),
+		Items:            lineItems(items, files),
 		History:          historyEntries(history),
 		AllowedActions:   []Action{},
 		ownerReviewerID:  row.OwnerReviewerID,
@@ -507,17 +628,18 @@ func load(ctx context.Context, queries *db.Queries, id uuid.UUID) (Claim, error)
 	return claim, nil
 }
 
-// lineItems maps the line item rows of a claim, in line order.
-func lineItems(rows []db.ListClaimLineItemsRow) []LineItem {
+// lineItems maps the line item rows of a claim, in line order, with the Receipt Files of each line.
+func lineItems(rows []db.ListClaimLineItemsRow, files map[int][]ReceiptFile) []LineItem {
 	items := make([]LineItem, 0, len(rows))
 	for _, row := range rows {
 		items = append(items, LineItem{
-			LineNo:      int(row.LineNo),
-			Category:    row.Category,
-			Description: row.Description,
-			ExpenseDate: row.ExpenseDate.Time,
-			Amount:      row.AmountSatang,
-			ReceiptRef:  row.ReceiptRef,
+			LineNo:       int(row.LineNo),
+			Category:     row.Category,
+			Description:  row.Description,
+			ExpenseDate:  row.ExpenseDate.Time,
+			Amount:       row.AmountSatang,
+			ReceiptRef:   row.ReceiptRef,
+			ReceiptFiles: append([]ReceiptFile{}, files[int(row.LineNo)]...),
 		})
 	}
 

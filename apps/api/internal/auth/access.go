@@ -27,13 +27,14 @@ var statement = Permissions{
 	"review":  {"list"},           // list the review queue
 	"finance": {"list"},           // list the finance queue (Sprint 3)
 	"report":  {"read"},           // decision summary (Sprint 3)
+	"receipt": {"create"},         // start a Receipt File upload (Sprint 3)
 }
 
 // roles maps each role to its route permissions, per SDS §5.1 and F-01 §1.6. Code checks permissions, never
 // role names.
 var roles = map[api.CurrentUserRole]Permissions{
-	api.RoleRequester: {"claim": {"create", "list"}},
-	api.RoleReviewer:  {"claim": {"create", "list"}, "review": {"list"}, "report": {"read"}},
+	api.RoleRequester: {"claim": {"create", "list"}, "receipt": {"create"}},
+	api.RoleReviewer:  {"claim": {"create", "list"}, "review": {"list"}, "report": {"read"}, "receipt": {"create"}},
 	api.RoleFinance:   {"review": {"list"}, "finance": {"list"}, "report": {"read"}},
 }
 
@@ -94,7 +95,7 @@ func OperationPermissions(byOperation map[string]Permission) api.StrictMiddlewar
 func Authorize(ctx context.Context, resource, action string) (User, error) {
 	user, ok := UserFrom(ctx)
 	if !ok {
-		return User{}, errUnauthenticated
+		return User{}, httperr.ErrUnauthenticated
 	}
 
 	if !PermissionsOf(user.Role).Allows(resource, action) {

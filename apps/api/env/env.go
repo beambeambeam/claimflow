@@ -33,6 +33,13 @@ type Env struct {
 	AppVersion string
 	// Password for the 7 seeded demo users. Only `api seed` reads it. Never commit a value.
 	SeedUserPassword *string
+	// GCS bucket of the Receipt Files (ADR-0002). fake-gcs-server in the compose stack, a GCS bucket in production.
+	GcsBucket string
+	// host:port of fake-gcs-server, read by the GCS client too. Unset in production, where the client uses the
+	// runtime service account: `localhost:4443` against `bun run deps:up`, `gcs:4443` inside compose.
+	StorageEmulatorHost *string
+	// Host that signed URLs name, the one the browser reaches. Local only; unset, it is STORAGE_EMULATOR_HOST.
+	GcsPublicHost *string
 }
 
 // SensitiveKeys marks which keys hold sensitive values — use to build your own redaction / leak-scanning.
@@ -70,6 +77,9 @@ func Load() (Env, error) {
 		{"WEB_DIR", &e.WebDir, false},
 		{"APP_VERSION", &e.AppVersion, true},
 		{"SEED_USER_PASSWORD", &e.SeedUserPassword, false},
+		{"GCS_BUCKET", &e.GcsBucket, true},
+		{"STORAGE_EMULATOR_HOST", &e.StorageEmulatorHost, false},
+		{"GCS_PUBLIC_HOST", &e.GcsPublicHost, false},
 	}
 	var missing []string
 	for _, f := range fields {

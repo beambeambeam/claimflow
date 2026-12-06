@@ -28,7 +28,7 @@ func returnedClaim(t *testing.T, pool *pgxpool.Pool) (claim Claim, owner, review
 	anan := member(t, pool, "req.anan", "requester", malee)
 	owner, reviewer = Actor{ID: anan}, Actor{ID: malee}
 
-	first := NewService(pool, func() time.Time { return firstSubmission })
+	first := NewService(pool, nil, func() time.Time { return firstSubmission })
 
 	created, err := first.Create(t.Context(), owner, validInput(), true)
 	if err != nil {
@@ -45,7 +45,7 @@ func returnedClaim(t *testing.T, pool *pgxpool.Pool) (claim Claim, owner, review
 
 // resubmitService is the Service of a resubmission at resubmitNow.
 func resubmitService(pool *pgxpool.Pool) Service {
-	return NewService(pool, func() time.Time { return resubmitNow })
+	return NewService(pool, nil, func() time.Time { return resubmitNow })
 }
 
 // F06-TEST-10 (F06-AC-08, BR-07): a resubmission counts the 90 days from the first submission, not from now. With the first

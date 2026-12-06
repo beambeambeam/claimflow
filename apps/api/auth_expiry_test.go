@@ -16,7 +16,7 @@ func TestF01TEST09SessionExpiresAfterEightHours(t *testing.T) {
 
 	t0 := time.Now().Truncate(time.Second)
 	now := t0
-	router := newRouterAt(discardLogger(), testEnv(0), pool, func() time.Time { return now })
+	router := newRouterAt(discardLogger(), testEnv(0), pool, testBucket.Store(), func() time.Time { return now })
 
 	login := postLogin(t, router, "req.anan", "correct-password")
 	if login.Code != http.StatusOK {
