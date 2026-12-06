@@ -141,7 +141,7 @@ Last, open `$URL` in a browser and sign in as a demo user, for example `req.anan
 2. In Cloud Shell, at that `main` commit, run `gcloud config set project <project-id>`, `DRY_RUN=1 PROJECT_ID=<project-id> bash deploy/setup.sh` (without `PROJECT_ID` the dry run prints `example-project`), then `bash deploy/setup.sh`. Step 9 creates the bucket, step 12 deploys the commit, and step 13 sets CORS for both service URLs. A second run creates nothing new and leaves the bucket settings, IAM, and CORS as they are; it still builds the image and deploys a new revision.
 3. Re-run Deploy demo on `main`, so the run summary records the release.
 
-If `docker push` in step 10 fails in Cloud Shell (seen on the `v0.1.2.0` release: `connection refused` from Docker while `curl` reached the registry, also after a restart), step 9 has already created the bucket and its IAM. The failed Deploy demo run has pushed the image of the same commit, so re-run it, then apply the CORS of step 13 by hand:
+If `docker push` in step 10 fails in Cloud Shell (seen on the `v0.1.2.0` release: `connection refused` from Docker while `curl` reached the registry, also after a restart), step 9 has already created the bucket and its IAM. The failed Deploy demo run has pushed the image of the same commit, so re-run it, then apply the CORS of step 13 by hand. The JSON below is the one step 13 builds (`ORIGINS` and `CORS` in `deploy/setup.sh`); if step 13 changes, use its version:
 
 ```sh
 URL=$(gcloud run services describe claimflow --region asia-southeast1 --format='value(status.url)')
