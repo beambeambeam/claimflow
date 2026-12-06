@@ -6,7 +6,7 @@
 - **Responsibilities verified here:** SR-01 (new endpoint), SR-05 (performance, NFR-07)
 - **Depends on:** F-08 (`PENDING_FINANCE`, final decisions, Finance visibility), F-09 (filter queries for the timed run)
 - **Design baseline:** `docs/system-sds.md` v0.18 §1 `internal/report`; §2.5 `seed:load`; §4.3 `GET /reports/summary`; §4.4; §5.1 `report:read`; §5.3; §7.1 Summary
-- **Version:** 0.4 · **Last updated:** 2026-12-06
+- **Version:** 0.5 · **Last updated:** 2026-12-06
 
 ---
 
@@ -202,7 +202,7 @@ The Sprint 3 Product DoD applies. For F-10 the evidence is:
 - [x] All automated F10-TEST rows run: unit, integration, and component tests pass in CI on the merge commit; F10-TEST-13 passes on a local seeded stack with the tested commit recorded. Evidence: CI [run 47641955581](https://github.com/beambeambeam/claimflow/actions/runs/47641955581) on `b485543`, the #137 head, whose tree equals the release head `e5bbee3`; F10-TEST-13 passes on a local seeded stack on `e5bbee3` (compose: PostgreSQL 17, fake-gcs-server, the app image serving the web build; base seed and the F-10 load data; Chrome).
 - [x] TDD evidence for the scope (F10-TEST-01) and the month edges (F10-TEST-05): red and green commit IDs in the PR. Evidence (#119): F10-TEST-01 red `7085d22`, green `14dfcdc`; F10-TEST-05 red `c6c00ae`, green `0336dc6`.
 - [x] `openapi.yaml` has `getDecisionSummary` and its schemas; both apps regenerate with no diff in CI. F01-TEST-12 is green with the new operation. Evidence: `generate` leaves no diff: CI [run 47641955581](https://github.com/beambeambeam/claimflow/actions/runs/47641955581) on `b485543`, the #137 head, whose tree equals the release head `e5bbee3` runs that check, and a clean clone of `e5bbee3` also gives no diff; F01-TEST-12 runs in its `api` job.
-- [ ] F10-TEST-11 and F10-TEST-12 are recorded with the commit ID; F10-TEST-12 with the release tag on the deployed instance. F10-TEST-11 passes on `69bfa7c` (#50). F10-TEST-12 needs the deployed Sprint 3 release, so it runs after the release merges and its tag exists; until then `docs/traceability.md` records it as not run, with the local dry run. Follow-up: #139.
+- [x] F10-TEST-11 and F10-TEST-12 are recorded with the commit ID; F10-TEST-12 with the release tag on the deployed instance. Evidence: F10-TEST-11 passes on `69bfa7c` (#50); F10-TEST-12 passes on `v0.1.2.0` (`8ad0bc4`) with overall p95 363.6 ms, `docs/perf/nfr-07-v0.1.2.0.md` (#139).
 - [x] `docs/traceability.md` lists the actual test names and results for the F-10 rows and the NFR-07 row. Evidence: `docs/traceability.md`, F-10 test results, the NFR-07 row, and Sprint 3 release checks.
 
 ## 8. Revision history
@@ -213,3 +213,4 @@ The Sprint 3 Product DoD applies. For F-10 the evidence is:
 | 0.2 | 2026-11-25 | Review on #111: at least 60 load claims to approve; the timed run stops when too few are left and starts with an untimed warm-up round | beambeambeam |
 | 0.3 | 2026-11-26 | Mermaid: commas replace the semicolons in the sequence diagram messages, which ended the statement and stopped GitHub drawing the diagram; no rule changes | Kiatisakk |
 | 0.4 | 2026-12-06 | Sprint 3 release checks: Feature DoD ticked with its evidence; F10-TEST-12 waits for the deployed release. No rule or AC changed | Kiatisakk |
+| 0.5 | 2026-12-06 | Deployed release checks: F10-TEST-12 passes on `v0.1.2.0` and its DoD item is ticked. No rule or AC changed | Kiatisakk |
