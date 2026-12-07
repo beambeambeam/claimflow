@@ -74,7 +74,7 @@ The seed creates seven synthetic accounts. All seven have the same password. The
 | `req.anan` | Anan K. | Requester | Staff, Section A | `rev.malee` | UAT-01, 03, 06 to 11, 13, 15 |
 | `req.ploy` | Ploy | Requester | Staff, Section A | `rev.malee` | UAT-02, 03, 08, 13, 15, 16 |
 | `req.niran` | Niran | Requester | Staff, Section B | `rev.somchai` | UAT-05, 12, 14, 16 |
-| `rev.malee` | Malee S. | Reviewer | Section Head A | `rev.prasert` | UAT-01, 03, 04, 06, 07, 08 to 11, 13, 14, 16 |
+| `rev.malee` | Malee S. | Reviewer | Section Head A | `rev.prasert` | UAT-01, 03, 04, 06, 07, 08 to 11, 13, 14, 15, 16 |
 | `rev.somchai` | Somchai | Reviewer | Section Head B | `rev.prasert` | UAT-03, 05, 12, 14, 15, 16 |
 | `rev.prasert` | Prasert | Reviewer | Department Head | `fin.wanida` | UAT-04, 12 |
 | `fin.wanida` | Wanida | Finance Officer | Finance Officer | none | UAT-04, 07, 08, 11, 12, 14 to 16 |
