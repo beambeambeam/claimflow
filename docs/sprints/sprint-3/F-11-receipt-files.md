@@ -1,12 +1,12 @@
 # F-11 Receipt Files – Engineering Contract
 
 - **Feature:** F-11 Receipt Files (`docs/features.md`)
-- **Sprint:** 3 · **Issues:** F-11/01 (this contract), F-11/02, F-11/03, F-11/04, F-11/05 · supersedes #61 (F-EXTRA-01)
+- **Sprint:** 3 · **Issues:** F-11/01 (this contract), F-11/02, F-11/03, F-11/04, F-11/05, F-11/06 (#141) · supersedes #61 (F-EXTRA-01)
 - **Requirements:** FR-02, FR-07, FR-15, FR-16, FR-17, BR-03, BR-08, BR-10, BR-11, BR-18, NFR-02, NFR-04, NFR-06, NFR-08, NFR-10
 - **Responsibilities verified here:** SR-01 (new endpoints), SR-02 (no storage key: the runtime service account signs), SR-04 (links in the claim transaction), SR-07 (fake-gcs-server in the compose stack)
 - **Depends on:** F-02 (claim create and submit), F-03 (Claim Detail), F-05 (drafts and the claim editor), F-06 (`RETURNED` editing)
 - **Design baseline:** `docs/system-sds.md` v0.22 §1.1 storage path; §1.4.1 `internal/storage`, `receipt.go`, `sweep.go`; §2.2 `receipt_files`; §2.5 `deps:up`, `sweep`; §3.4; §4.2 413, 415; §4.3 `/receipt-files`; §5.1 `receipt:create`; §5.2; §5.3; §7.2 Receipt Files; §8; §9; SD-17, SD-18 · ADR-0002
-- **Version:** 0.7 · **Last updated:** 2026-12-06
+- **Version:** 0.8 · **Last updated:** 2026-12-07
 
 ---
 
@@ -320,7 +320,7 @@ The Sprint 3 Product DoD (`docs/sprints/sprint-3/definition-of-done.md`) applies
 - [x] TDD evidence for the complete check (F11-TEST-04), the attach rules (F11-TEST-05, F11-TEST-16), and the sweep (F11-TEST-22): red and green commit IDs in the PR. Met except F11-TEST-16, which has no red commit (see #129). Evidence: F11-TEST-04 and F11-TEST-05 red `c81474c`, green `b1f41ed` (#129); F11-TEST-22 red `024932a`, green `aa13fa5` (#129). F11-TEST-16 has no red commit: attaching on edit already worked from the earlier F-11/02 commits, so the test passed when it was written at `024932a`, as #129 says.
 - [x] `openapi.yaml` has the four operations and their schemas; both apps regenerate with no diff in CI. F01-TEST-12 is green with the new operations. Evidence: `generate` leaves no diff: CI [run 47641955581](https://github.com/beambeambeam/claimflow/actions/runs/47641955581) on `b485543`, the #137 head, whose tree equals the release head `e5bbee3` runs that check, and a clean clone of `e5bbee3` also gives no diff; F01-TEST-12 runs in its `api` job.
 - [x] The Go API keeps 100% coverage with the storage adapter covered through `fakestorage`; `// coverage-ignore` only marks glue that cannot run in a test. Evidence: the `api` job of CI [run 47641955581](https://github.com/beambeambeam/claimflow/actions/runs/47641955581) on `b485543`, the #137 head, whose tree equals the release head `e5bbee3` enforces 100%. In `internal/storage` and `sweep.go` the marks sit only on the error returns of `storage.NewClient`, `SignedURL`, and `io.ReadAll`, which `fakestorage` cannot make fail, and on the two setup panics of the `storagetest` helper.
-- [x] The manual rows of the ticket (F11-TEST-01 and F11-TEST-12 in F-11/02 and again in F-11/04, F11-TEST-23 to F11-TEST-25 in F-11/05) are recorded with the commit ID. Evidence: F11-TEST-01 and F11-TEST-12 pass on `68e8b77` (F-11/04); F11-TEST-24 and F11-TEST-25 pass on `v0.1.2.0` (`8ad0bc4`). Met except F11-TEST-23, which is partial: every run of `deploy/setup.sh` in Cloud Shell stopped at the image push (step 10), so its steps 10 to 13 have not run from the script (#141).
+- [x] The manual rows of the ticket (F11-TEST-01 and F11-TEST-12 in F-11/02 and again in F-11/04, F11-TEST-23 to F11-TEST-25 in F-11/05) are recorded with the commit ID. Evidence: F11-TEST-01 and F11-TEST-12 pass on `68e8b77` (F-11/04); F11-TEST-23, F11-TEST-24, and F11-TEST-25 pass on `v0.1.2.0` (`8ad0bc4`). F11-TEST-23 needed two full runs from a developer machine, because Docker in Cloud Shell could not push the image (#141).
 - [x] `docs/traceability.md` lists the actual test names and results for the F-11 rows. Evidence: `docs/traceability.md`, F-11 test results and Sprint 3 release checks.
 
 ## 8. Revision history
@@ -334,3 +334,4 @@ The Sprint 3 Product DoD (`docs/sprints/sprint-3/definition-of-done.md`) applies
 | 0.5 | 2026-12-07 | Review of #137: `deploy/setup.sh` applies the bucket settings on every run, so a bucket made by hand gets them too. A second run rewrites the same settings and CORS, so F11-AC-21 and F11-TEST-23 now ask that it create no resource and leave every setting as it was, read with `gcloud` (§7) | Kiatisakk |
 | 0.6 | 2026-12-06 | Sprint 3 release checks: Feature DoD ticked with its evidence; F11-TEST-23 to F11-TEST-25 wait for the release. Row 0.5 carries the date 2026-12-07 by mistake: it was written on 2026-12-06. The header date is corrected; the row is kept as written. No rule or AC changed | Kiatisakk |
 | 0.7 | 2026-12-06 | Deployed release checks on `v0.1.2.0`: F11-TEST-24 and F11-TEST-25 pass; F11-TEST-23 is partial (§7). No rule or AC changed | Kiatisakk |
+| 0.8 | 2026-12-07 | F11-TEST-23 passes after two full runs of `deploy/setup.sh` from a developer machine (#141); the §7 exception is removed. No rule or AC changed | Kiatisakk |
