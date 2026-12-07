@@ -608,7 +608,7 @@ In this case "the range" is **From** `D`, **To** `D`. If the approved totals tab
 | 8 | Set **From** `2026-01-01`, **To** `2026-01-31` 📷 | `No decisions in this date range.` Average `–`. The six tiles equal step 7 |
 | 9 | Set **From** `2026-01-31`, **To** `2026-01-01` | Message `The end date must be on or after the start date.` |
 | 10 | Click **Clear** | The range is removed from the address. The table shows every month with approved claims for Somchai |
-| 11 | Log out. Log in as `rev.malee`. Open **Summary** with the range | Counts, Training cell, and month total equal step 2 (the claim is not assigned to her) |
+| 11 | Log out. Log in as `rev.malee`. Open **Summary** with the range | Approved, the Training cell, and the month total equal step 2 (the claim is not assigned to her). Submitted may differ: the other tester can submit claims into her queue |
 | 12 | Log out. Log in as `fin.wanida`. Open **Summary** with the range | Approved is step 3 + 1. The Training cell and the month total are each step 3 + `฿1,234.56` |
 
 ### UAT-15 Receipt Files
