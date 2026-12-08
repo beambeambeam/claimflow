@@ -1,0 +1,23 @@
+flowchart LR
+    I["<b>1 · Issue</b><br/>contract + AC"]
+    B["<b>2 · Branch</b><br/>TDD red → green"]
+    P["<b>3 · Pull request</b><br/>teammate review"]
+    C["<b>4 · CI gate</b><br/>tests · 100% coverage<br/>vuln · image build"]
+    S["<b>5 · Sprint branch</b><br/>features integrate"]
+    M["<b>6 · main</b><br/>release PR · tag"]
+    D["<b>7 · Deploy</b><br/>image → migrate<br/>→ Cloud Run"]
+    X["merge blocked"]
+
+    I --> B --> P --> C -- pass --> S --> M --> D
+    C -. fail .-> X
+
+    classDef dev fill:#e8eef9,stroke:#0b3d91,color:#1f2933
+    classDef gate fill:#0b3d91,stroke:#0b3d91,color:#ffffff
+    classDef rel fill:#fff4d6,stroke:#b7791f,color:#1f2933
+    classDef ship fill:#e3f6ea,stroke:#1f7a4d,color:#1f2933
+    classDef bad fill:#fde8e8,stroke:#b42318,color:#b42318
+    class I,B,P dev
+    class C gate
+    class S,M rel
+    class D ship
+    class X bad

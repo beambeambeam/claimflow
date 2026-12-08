@@ -1,0 +1,24 @@
+stateDiagram-v2
+    direction LR
+    [*] --> Draft: Save draft
+    [*] --> Submitted: Submit
+    Draft --> Submitted: Submit
+    Draft --> [*]: Delete
+    Submitted --> Returned: Return (max 3)
+    Returned --> Submitted: Resubmit
+    Submitted --> Withdrawn: Withdraw
+    Returned --> Withdrawn: Withdraw
+    Submitted --> Approved: Approve (≤ 10,000 or by Finance)
+    Submitted --> PendingFinance: Approve (> 10,000)
+    Submitted --> Rejected: Reject
+    PendingFinance --> Approved: Final approve
+    PendingFinance --> Rejected: Final reject
+
+    PendingFinance: Pending finance
+
+    classDef done fill:#e3f6ea,stroke:#1f7a4d,color:#1f2933
+    classDef bad fill:#fde8e8,stroke:#b42318,color:#1f2933
+    classDef key fill:#0b3d91,stroke:#0b3d91,color:#ffffff
+    class Approved done
+    class Rejected,Withdrawn bad
+    class PendingFinance key

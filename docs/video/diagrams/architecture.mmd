@@ -1,0 +1,21 @@
+flowchart LR
+    User@{ icon: "logos:chrome", form: "square", label: "Browser", pos: "b", h: 64 }
+
+    subgraph GCP["Google Cloud · asia-southeast1"]
+        direction LR
+        subgraph Run["Cloud Run · one image"]
+            direction TB
+            Web@{ icon: "logos:react", form: "square", label: "React web app", pos: "b", h: 64 }
+            API@{ icon: "logos:go", form: "square", label: "Go API · Gin", pos: "b", h: 64 }
+        end
+        SQL@{ icon: "logos:postgresql", form: "square", label: "Cloud SQL · PostgreSQL 17", pos: "b", h: 64 }
+        GCS@{ icon: "logos:google-cloud", form: "square", label: "Cloud Storage · receipts", pos: "b", h: 64 }
+        SM@{ icon: "logos:google-cloud", form: "square", label: "Secret Manager", pos: "b", h: 48 }
+    end
+
+    User -- "page load" --> Web
+    User -- "/api/v1 + session cookie" --> API
+    API -- "one transaction per change" --> SQL
+    API -. "signs URLs, no key" .-> GCS
+    User == "file bytes via signed URL" ==> GCS
+    SM -. "env vars" .-> API

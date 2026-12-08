@@ -1,0 +1,21 @@
+{
+  "theme": "base",
+  "themeVariables": {
+    "fontFamily": "Inter, Helvetica Neue, Arial, sans-serif",
+    "fontSize": "18px",
+    "primaryColor": "#e8eef9",
+    "primaryBorderColor": "#0b3d91",
+    "primaryTextColor": "#1f2933",
+    "lineColor": "#52606d",
+    "clusterBkg": "#f5f7fa",
+    "clusterBorder": "#9aa5b1",
+    "edgeLabelBackground": "#ffffff"
+  },
+  "flowchart": {
+    "curve": "basis",
+    "padding": 16,
+    "htmlLabels": true,
+    "wrappingWidth": 260
+  },
+  "state": { "padding": 12 }
+}
