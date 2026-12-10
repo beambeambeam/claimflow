@@ -469,14 +469,14 @@ Inputs: Title `UAT-09 run <n> – Client lunch`, Purpose `Lunch with the client 
 | References | FR-11, BR-13, BR-16; F07-AC-01, F07-AC-06, F07-AC-08, F07-AC-09, F07-AC-10 |
 | Purpose | The owner withdraws a submitted claim with a comment. A reviewer who still has the old page open cannot approve it, and the claim leaves the queue |
 | Roles | Requester `req.anan`, Reviewer `rev.malee` |
-| Preconditions | Logged out. Version recorded. Two browser windows that do not share a session: window A (normal) and window B (private) |
+| Preconditions | Logged out. Version recorded. Two browser windows that do not share a session: window A (normal) and window B (private), side by side so both stay visible. A page reloads its claim when it becomes visible again, so do not switch tabs in window B, minimize it, or cover it with window A |
 
 Inputs: Title `UAT-10 run <n> – Conference fee`, Purpose `Fee for the regional conference`, one item: Training, `Conference fee`, `D-5`, `2500.00`, `RCPT-UAT10-1`. Withdraw comment `Paid by the organiser instead.`
 
 | Step | Action | Expected result |
 | --- | --- | --- |
 | 1 | Window A: log in as `req.anan`. Submit a claim with the inputs. Click **View claim** | **Submitted**, **Withdraw** button. Copy the page address |
-| 2 | Window B: log in as `rev.malee`. Paste the claim address | **Approve**, **Reject**, **Return**. Leave this page open; do not reload it |
+| 2 | Window B: log in as `rev.malee`. Paste the claim address | **Approve**, **Reject**, **Return**. Leave this page open and visible; do not reload it |
 | 3 | Window A: click **Withdraw** | Dialog `Withdraw CLM-…?` with the text `You can't edit or resubmit a withdrawn claim.`, an optional Comment with a `0/500` counter, **Withdraw claim**, and **Cancel** |
 | 4 | Enter the comment. Click **Withdraw claim** 📷 | Toast `Claim withdrawn.` Grey **Withdrawn** badge. No **Edit**, **Resubmit**, or **Withdraw**. History: `Submitted`, then `Withdrawn`, `Submitted → Withdrawn`, `Anan K.`, `Paid by the organiser instead.` |
 | 5 | Window B: click **Approve**, then **Approve** in the dialog 📷 | Toast `This claim was changed by someone else – reloaded`. The page reloads the claim: **Withdrawn**, no decision button. The claim is not approved |
