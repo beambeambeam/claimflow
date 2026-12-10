@@ -197,10 +197,16 @@ describe("Summary", () => {
     expect(requestedUrls).toEqual([]);
   }, 20_000);
 
-  it("F10-TEST-08 extra: says the end date must be on or after the start date when To is typed before From", async () => {
-    const { router } = renderAt("/reports?from=2026-01-31");
+  it("F10-TEST-08 extra: says the end date must be on or after the start date when both dates are typed and To is before From", async () => {
+    const { router } = renderAt("/reports");
     await screen.findByText("Oct 2026", {}, slow);
 
+    fireEvent.change(screen.getByLabelText("From"), {
+      target: { value: "2026-01-31" },
+    });
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({ from: "2026-01-31" });
+    });
     fireEvent.change(screen.getByLabelText("To"), {
       target: { value: "2026-01-01" },
     });
