@@ -16,6 +16,9 @@ updates:
       interval: weekly
     commit-message:
       prefix: build
+    ignore:
+      # Pinned to a next build that supports TypeScript 7; 0.99.0 breaks generation.
+      - dependency-name: "@hey-api/openapi-ts"
     groups:
       bun:
         patterns: ["*"]
