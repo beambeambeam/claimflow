@@ -353,7 +353,7 @@ describe("F02-TEST-19 (F02-AC-13): New Claim form", { timeout: 30_000 }, () => {
     await screen.findByText("Claim CLM-2026-000123 submitted");
   });
 
-  it("hides the total message once the running total is back within 50,000.00 THB", async () => {
+  it("hides the total message once the running total is back within 50,000.00 THB, and shows it again above", async () => {
     server.use(
       http.post(
         claimsUrl,
@@ -400,6 +400,12 @@ describe("F02-TEST-19 (F02-AC-13): New Claim form", { timeout: 30_000 }, () => {
     expect(
       screen.queryByText("Claim total cannot be more than 50,000.00 THB.")
     ).toBeNull();
+
+    await user.clear(amount);
+    await user.type(amount, "10000.01");
+
+    screen.getByText("Total ฿50,000.01");
+    screen.getByText("Claim total cannot be more than 50,000.00 THB.");
   });
 
   it("keeps the values and offers Try again with the request ID after a server error", async () => {
