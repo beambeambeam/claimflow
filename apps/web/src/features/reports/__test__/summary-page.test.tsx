@@ -197,12 +197,30 @@ describe("Summary", () => {
     expect(requestedUrls).toEqual([]);
   }, 20_000);
 
+  it("F10-TEST-08 extra: says the end date must be on or after the start date when To is typed before From", async () => {
+    const { router } = renderAt("/reports?from=2026-01-31");
+    await screen.findByText("Oct 2026", {}, slow);
+
+    fireEvent.change(screen.getByLabelText("To"), {
+      target: { value: "2026-01-01" },
+    });
+
+    await screen.findByText(
+      "The end date must be on or after the start date.",
+      {},
+      slow
+    );
+    expect(router.state.location.search).toEqual({
+      from: "2026-01-31",
+      to: "2026-01-01",
+    });
+  }, 20_000);
+
   it("F10-TEST-08 extra: keeps the status tiles from the last answer when From moves after To, and hides the table and the average", async () => {
     const { router } = renderAt("/reports?from=2026-10-01&to=2026-11-30");
     await screen.findByText("Oct 2026", {}, slow);
     const asked = requestedUrls.length;
 
-    // The date inputs do not let a user pick a backwards range, but the URL can hold one.
     await router.navigate({
       to: "/reports",
       search: { from: "2026-12-15", to: "2026-11-30" },
