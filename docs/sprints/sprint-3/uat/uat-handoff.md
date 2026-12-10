@@ -569,7 +569,7 @@ Inputs:
 | Step | Action | Expected result |
 | --- | --- | --- |
 | 1 | Log in as `req.anan`. Submit claim E. Save claim F as a draft | E **Submitted**, F **Draft** |
-| 2 | Click **All Claims** | Filters **Status**, **Category**, **From**, **To**, **Search title**, and **Clear filters**. Columns Claim no., Requester, Title, Status, Total, Submitted. Newest first. Every row has Requester `Anan K.` |
+| 2 | Click **All Claims** | Filters **Status**, **Category**, **From**, **To**, and **Search title**. No **Clear filters**, because no filter is set (it shows once a filter is set). Columns Claim no., Requester, Title, Status, Total, Submitted. Newest first. Every row has Requester `Anan K.` |
 | 3 | In **Search title** enter `uat-13 RUN <n>` | Two rows, E and F (case does not matter). F shows **Draft** and `–` in Submitted. The address contains the search |
 | 4 | Change the search to `UAT-13 run <n> – 100%` | Only E |
 | 5 | Change the search to `UAT-13 run <n> – 1_0%` 📷 | No rows. `No claims match these filters.` and **Clear filters** (`_` is not a wildcard) |
