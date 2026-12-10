@@ -5,7 +5,7 @@
 - **Requirements:** FR-02, FR-03, FR-07, BR-05, BR-06, BR-07, BR-08, BR-12, BR-15, BR-17, NFR-06, NFR-08
 - **Depends on:** F-01
 - **Design baseline:** `docs/system-sds.md` v0.8 §2.2 `claims`, `line_items`, `claim_history`; §2.3 money; §2.4 time; §3; §4.3 `POST /claims`; §5.2; §7.1 New Claim
-- **Version:** 0.7 · **Last updated:** 2026-11-22
+- **Version:** 0.8 · **Last updated:** 2026-12-10
 
 ---
 
@@ -118,7 +118,7 @@ Fixed clock for the date cases: `2026-11-05T10:00:00+07:00`.
 | State | Behavior |
 | --- | --- |
 | Shape error (client) | Message under the field (§1.4). No request. |
-| 422 / 400 from server | Each `errors[]` entry shown under its field. Form values kept. |
+| 422 / 400 from server | Each `errors[]` entry shown under its field. Form values kept. The `total` message (BR-06) shows above **Submit** only while the running total is over 50,000.00 THB. |
 | 403 | "You can't create claims." page with the sentence "Your account has no assigned reviewer, so it cannot submit claims." and no form. |
 | Success | Confirmation: "Claim CLM-2026-000123 submitted", a **Submitted** badge (blue), the total, and links **View my claims** and **New claim**. |
 | 5xx / network | Inline error with **Try again** and `requestId`. Form values kept. |
@@ -314,3 +314,4 @@ The Product DoD applies. For F-02 the evidence is:
 | 0.5 | 2026-11-21 | UAT fix (#86): text of only whitespace, including Unicode whitespace, is a shape error (400), in the contract and the form. F02-AC-12, §1.3, and §1.5 name the case | 1045 |
 | 0.6 | 2026-11-22 | §7: the test item is checked. Product DoD 0.3 item 4 accepts the F02-TEST-21 run on a local seeded stack, so the known gap and #66 are removed. No AC or test changed | beambeambeam |
 | 0.7 | 2026-11-22 | Follow-up (#70): §2.2, F02-AC-14, and F02-TEST-20 give the no-reviewer sentence of the can't-create page | beambeambeam |
+| 0.8 | 2026-12-10 | UAT fix (#148): §2.2, the `total` message hides once the running total is back within BR-06 and shows again above it. No AC or test ID changed | beambeambeam |

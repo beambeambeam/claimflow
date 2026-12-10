@@ -106,6 +106,9 @@ const claimSchema = z.object({
   ),
 });
 
+// BR-06: a claim total is at most 50,000.00 THB (F-02 §2.1).
+const maxTotalSatang = 5_000_000;
+
 // The sum of the amounts typed so far that are in the right format. It is display only and never sent (BR-08).
 const runningTotal = (items: { amount: string }[]) =>
   items.reduce((sum, { amount }) => sum + (parseSatang(amount) ?? 0), 0);
@@ -341,9 +344,13 @@ export const ClaimForm = ({
   const fieldErrors = problem === null ? {} : formFieldErrors(problem);
 
   // `items` (the count) and `total` have no input of their own, so their messages show above Submit.
-  const claimErrors = ["items", "total"].flatMap((name) =>
-    name in fieldErrors ? [fieldErrors[name].message] : []
-  );
+  const claimErrors = (total: number) =>
+    ["items", "total"].flatMap((name) =>
+      // The total message goes once the running total is back within BR-06.
+      name in fieldErrors && (name !== "total" || total > maxTotalSatang)
+        ? [fieldErrors[name].message]
+        : []
+    );
 
   const hasFieldErrors = Object.keys(fieldErrors).length > 0;
 
@@ -444,13 +451,17 @@ export const ClaimForm = ({
 
       <form.Subscribe selector={(state) => runningTotal(state.values.items)}>
         {(total) => (
-          <Text type="body" weight="bold">{`Total ${formatBaht(total)}`}</Text>
+          <>
+            <Text
+              type="body"
+              weight="bold"
+            >{`Total ${formatBaht(total)}`}</Text>
+            {claimErrors(total).map((message) => (
+              <Banner key={message} status="error" title={message} />
+            ))}
+          </>
         )}
       </form.Subscribe>
-
-      {claimErrors.map((message) => (
-        <Banner key={message} status="error" title={message} />
-      ))}
 
       {error !== null && !hasFieldErrors ? (
         <Banner

@@ -256,7 +256,6 @@ export const SummaryPage = ({
             format="system_date"
             hasClear
             label="From"
-            max={asIsoDate(to)}
             onChange={(value) => {
               onRangeChange({ from: value, to });
             }}
@@ -266,7 +265,6 @@ export const SummaryPage = ({
             format="system_date"
             hasClear
             label="To"
-            min={asIsoDate(from)}
             onChange={(value) => {
               onRangeChange({ from, to: value });
             }}
