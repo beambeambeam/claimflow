@@ -1,17 +1,19 @@
 import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { HStack, VStack } from "@astryxdesign/core/Layout";
 import { Link } from "@astryxdesign/core/Link";
 import { Pagination } from "@astryxdesign/core/Pagination";
 import { Table } from "@astryxdesign/core/Table";
 import type { TableColumn } from "@astryxdesign/core/Table";
-import { Heading, Text } from "@astryxdesign/core/Text";
+import { Text } from "@astryxdesign/core/Text";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 
 import { DateText } from "#/components/date-text";
 import { LoadError } from "#/components/load-error";
 import { Money } from "#/components/money";
+import { PageHeader } from "#/components/page-header";
 import { StatusBadge } from "#/components/status-badge";
 import { TextSkeleton } from "#/components/text-skeleton";
 import { can } from "#/features/auth/permissions";
@@ -146,13 +148,20 @@ export const MyClaimsPage = ({
 
   return (
     <VStack gap={4} hAlign="stretch">
-      <HStack gap={4} hAlign="between" vAlign="center">
-        <Heading level={1}>My Claims</Heading>
-        {can(user, "claim", "create") ? (
-          <Button href="/claims/new" label="New claim" variant="primary" />
-        ) : null}
-      </HStack>
-      {body()}
+      <PageHeader
+        description="Your drafts and submitted claims, with the status of each."
+        endContent={
+          can(user, "claim", "create") ? (
+            <Button href="/claims/new" label="New claim" variant="primary" />
+          ) : null
+        }
+        title="My Claims"
+      />
+      <Card padding={4}>
+        <VStack gap={4} hAlign="stretch">
+          {body()}
+        </VStack>
+      </Card>
     </VStack>
   );
 };

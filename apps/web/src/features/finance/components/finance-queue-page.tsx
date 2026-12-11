@@ -9,6 +9,7 @@ export const FinanceQueuePage = ({
   onPageChange: (page: number) => void;
 }) => (
   <ClaimQueue
+    description="High-value claims waiting for a final decision, oldest first. Every Finance Officer sees the same queue."
     emptyTitle="No claims waiting for a final decision."
     onPageChange={onPageChange}
     page={page}

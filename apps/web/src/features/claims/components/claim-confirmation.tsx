@@ -15,7 +15,10 @@ export const ClaimConfirmation = ({
   onNewClaim: () => void;
 }) => (
   <VStack gap={4}>
-    <Heading level={1}>{`Claim ${claim.claimNo} submitted`}</Heading>
+    <Heading
+      level={1}
+      type="display-3"
+    >{`Claim ${claim.claimNo} submitted`}</Heading>
     <HStack gap={2} vAlign="center">
       <StatusBadge status="SUBMITTED" />
       <Text type="body">{`Total ${formatMoney(claim.total)}`}</Text>
