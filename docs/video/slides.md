@@ -37,7 +37,7 @@ style: |
   .todo { color: #b42318; font-weight: 600; }
   section.chapter .todo { color: #ffd166; }
   .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
-footer: ClaimFlow · v0.1.2.0 · CPE 334 Final Delivery
+footer: ClaimFlow · v0.1.2.1 · CPE 334 Final Delivery
 ---
 
 <!-- _class: lead -->
@@ -47,17 +47,16 @@ footer: ClaimFlow · v0.1.2.0 · CPE 334 Final Delivery
 
 ### Department Expense Reimbursement System · CPE 334 Theme 5
 
-**[Name 1]** · [Student ID 1] · `@Kiatisakk`
+**Kiatisak Markmeeshap** · 67070501005 · `@Kiatisakk`
 
-**[Name 2]** · [Student ID 2] · `@beambeambeam`
+**Supawit Marayat** · 67070501045 · `@beambeambeam`
 
-Final release **`v0.1.2.0`** · commit `8ad0bc4`
+Final release **`v0.1.2.1`** · commit `64be479`
 
 <https://claimflow-5bcxewbqkq-as.a.run.app>
 
 <!--
 0:00–0:10 · Both on camera. Each says name and ID; then the theme and the release we demo.
-Names and IDs are not in Git (docs/reports/.env). Fill them in before export, and do not commit them.
 -->
 
 ---
@@ -197,16 +196,12 @@ Speaker A. Pick what fits the time; cut this chapter first if the video runs lon
 
 ---
 
-## Completion and limitations
+## Completion
 
 **11 of 11 features** on `main` and deployed · CI passes with **100% coverage** · **12 of 12** E2E tests · data survives restart
 
-Known limitations:
-
-- Independent UAT re-test of the final release – <span class="todo">TODO: final result</span>
-
 <!--
-3:25–3:50 · Speaker B, then A. Check every number against the final report and drop items closed by recording day.
+3:25–3:50 · Speaker B, then A. Check every number against the final report.
 -->
 
 ---
@@ -216,7 +211,7 @@ Known limitations:
 
 # Thank you
 
-**ClaimFlow `v0.1.2.0`**
+**ClaimFlow `v0.1.2.1`**
 
 <https://claimflow-5bcxewbqkq-as.a.run.app>
 

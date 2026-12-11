@@ -22,8 +22,8 @@ Grading rewards clear evidence, not editing, accents, or polish.
 | Item | Value |
 | --- | --- |
 | Product | ClaimFlow – Department Expense Reimbursement System |
-| Release tag | `v0.1.2.0` |
-| Commit | `8ad0bc4` (`chore: release Sprint 3`, #140) |
+| Release tag | `v0.1.2.1` |
+| Commit | `64be479` (`fix: resolve the Sprint 3 UAT findings in the claim form and Summary`) |
 | Deployed URL | <https://claimflow-5bcxewbqkq-as.a.run.app> |
 | Version check | <https://claimflow-5bcxewbqkq-as.a.run.app/api/v1/health> returns `version` from `APP_VERSION` |
 
@@ -41,7 +41,7 @@ The demo follows one high-value claim through all three sprints, so a single sto
 | 2:05–2:35 | Persisted result | A | `req.anan` reloads and opens the claim: `Approved`, line items, total, Receipt File, and full history from the database | F-03, FR-07 |
 | 2:35–3:00 | Access rejection | B | `rev.somchai` opens the claim through the API and gets 403. A logged-out browser gets 401 for the same URL | NFR-02, SR-01 |
 | 3:00–3:25 | Sprint 2 and 3 extras | A | Return with a reason and resubmit, or withdraw; then All Claims filters and search, and the Summary screen | F-05–F-07, F-09, F-10 |
-| 3:25–4:00 | Closing | A and B on camera | 11 of 11 features delivered, final test and CI result, known limitations | – |
+| 3:25–4:00 | Closing | A and B on camera | 11 of 11 features delivered, final test and CI result | – |
 
 ## 4. Script
 
@@ -51,7 +51,7 @@ Speaker A and Speaker B are the two students. Swap the roles if that suits the t
 
 - **A:** "Hi, we are [Name A, ID] and [Name B, ID]. Our project is ClaimFlow, a department expense reimbursement system."
 - **B:** "Requesters submit expense claims, reviewers approve, reject, or return them, and Finance makes the final decision on claims over 10,000 baht."
-- **A:** "This is our final release, tag `v0.1.2.0`, commit `8ad0bc4`, running on Google Cloud Run." Show the deployed URL and `/api/v1/health` with the version.
+- **A:** "This is our final release, tag `v0.1.2.1`, commit `64be479`, running on Google Cloud Run." Show the deployed URL and `/api/v1/health` with the version.
 
 Use the three intro slides (title, what ClaimFlow does, architecture) for this segment. Cut to the running app right after.
 
@@ -91,14 +91,14 @@ Pick what fits the time. Cut this segment first if the video runs long.
 ### 3:25–4:00 Closing (A and B on camera)
 
 - **B:** "All 11 features from the three sprints are on `main` and deployed. CI on the release passes with 100% Go and web coverage, and 12 of 12 end-to-end tests pass."
-- **A:** "Known limitations:" read the open items from the final defect and debt register. #127, #139, and #141 are closed: NFR-07 passes with p95 363.6 ms on the deployed release, and every F-11 check passes.
+- **A:** "Independent UAT is done, and its findings are fixed in this release."
 - **Both:** "Thank you."
 
 Before recording, check the closing numbers against the final report so the video and PDF match.
 
 ## 5. Before recording
 
-- [ ] The deployed app serves `v0.1.2.0` (check `/api/v1/health`).
+- [ ] The deployed app serves `v0.1.2.1`: `/api/v1/health` returns `version` `64be479…`.
 - [ ] The production database has the seed users, and `rev.malee`, `fin.wanida`, `rev.somchai`, and `req.anan` can log in.
 - [ ] A seeded `Submitted` claim exists for the Return or Withdraw step.
 - [ ] A small receipt PDF or photo is ready on the desktop.
@@ -120,9 +120,9 @@ Never show `SEED_USER_PASSWORD`, tokens, or the GCP console secrets on screen.
 
 | Field | Value |
 | --- | --- |
-| Video title | ClaimFlow – Final Delivery Demo (`v0.1.2.0`) |
+| Video title | ClaimFlow – Final Delivery Demo (`v0.1.2.1`) |
 | YouTube link | _to fill in_ |
-| Assessed release | `v0.1.2.0`, commit `8ad0bc4`, <https://claimflow-5bcxewbqkq-as.a.run.app> |
+| Assessed release | `v0.1.2.1`, commit `64be479`, <https://claimflow-5bcxewbqkq-as.a.run.app> |
 
 | Timestamp | Content |
 | --- | --- |
@@ -132,13 +132,13 @@ Never show `SEED_USER_PASSWORD`, tokens, or the GCP console secrets on screen.
 | _2:05_ | Persisted result and history |
 | _2:35_ | Access rejection: 403 for an unassigned reviewer, 401 without a session |
 | _3:00_ | Return or withdraw, filters and search, Summary |
-| _3:25_ | Closing: completion and known limitations |
+| _3:25_ | Closing: completion |
 
 Replace the italic times with the real ones after editing.
 
 ## 8. Slides
 
-`docs/video/slides.md` is a [Marp](https://marp.app) deck of 11 slides: three intro slides, the demo agenda, one chapter card per demo segment of section 3, completion and limitations, and thank you. Speaker notes are in HTML comments under each slide. Fill in the names and IDs only in the exported copy, never in Git.
+`docs/video/slides.md` is a [Marp](https://marp.app) deck of 11 slides: three intro slides, the demo agenda, one chapter card per demo segment of section 3, completion, and thank you. Speaker notes are in HTML comments under each slide.
 
 ```sh
 bunx @marp-team/marp-cli docs/video/slides.md -o slides.pdf               # PDF
