@@ -1,4 +1,5 @@
 import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
 import { DateInput } from "@astryxdesign/core/DateInput";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { Grid } from "@astryxdesign/core/Grid";
@@ -8,7 +9,6 @@ import { Pagination } from "@astryxdesign/core/Pagination";
 import { Selector } from "@astryxdesign/core/Selector";
 import { Table } from "@astryxdesign/core/Table";
 import type { TableColumn } from "@astryxdesign/core/Table";
-import { Heading } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useState } from "react";
@@ -16,6 +16,7 @@ import { useEffect, useEffectEvent, useState } from "react";
 import { DateText } from "#/components/date-text";
 import { LoadError } from "#/components/load-error";
 import { Money } from "#/components/money";
+import { PageHeader } from "#/components/page-header";
 import { StatusBadge, statusLabels } from "#/components/status-badge";
 import { TextSkeleton } from "#/components/text-skeleton";
 import type {
@@ -330,16 +331,19 @@ export const AllClaimsPage = ({
 
   return (
     <VStack gap={4} hAlign="stretch">
-      <HStack gap={4} hAlign="between" vAlign="center">
-        <Heading level={1}>All Claims</Heading>
-        {isFiltered ? (
-          <Button
-            label="Clear filters"
-            onClick={clearFilters}
-            variant="ghost"
-          />
-        ) : null}
-      </HStack>
+      <PageHeader
+        description="Every claim you can see. Search by title, or filter by status, category and date."
+        endContent={
+          isFiltered ? (
+            <Button
+              label="Clear filters"
+              onClick={clearFilters}
+              variant="ghost"
+            />
+          ) : null
+        }
+        title="All Claims"
+      />
       <FilterBar
         fieldErrors={fieldErrors}
         filters={filters}
@@ -348,7 +352,11 @@ export const AllClaimsPage = ({
           onSearchChange({ ...filters, ...change, page: 1 });
         }}
       />
-      {body()}
+      <Card padding={4}>
+        <VStack gap={4} hAlign="stretch">
+          {body()}
+        </VStack>
+      </Card>
     </VStack>
   );
 };

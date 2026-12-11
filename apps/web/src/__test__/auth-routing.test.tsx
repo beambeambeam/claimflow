@@ -208,7 +208,8 @@ describe("app header", () => {
         .getAllByRole("link")
         .map((link) => link.textContent);
 
-      expect(links).toEqual(expectedLinks[role]);
+      // The ClaimFlow name links every role to the landing page.
+      expect(links).toEqual(["ClaimFlow", ...expectedLinks[role]]);
     }
   );
 

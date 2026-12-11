@@ -2,7 +2,7 @@ import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import { HStack, VStack } from "@astryxdesign/core/Layout";
 import { Text } from "@astryxdesign/core/Text";
-import { TopNav, TopNavItem } from "@astryxdesign/core/TopNav";
+import { TopNav, TopNavHeading, TopNavItem } from "@astryxdesign/core/TopNav";
 import { useRouterState } from "@tanstack/react-router";
 
 import { can, roleLabels } from "#/features/auth/permissions";
@@ -40,6 +40,7 @@ export const AppHeader = ({ user }: { user: CurrentUser }) => {
             />
           </HStack>
         }
+        heading={<TopNavHeading heading="ClaimFlow" headingHref="/" />}
         label="Main navigation"
         startContent={
           <>

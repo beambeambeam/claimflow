@@ -1,15 +1,17 @@
+import { Card } from "@astryxdesign/core/Card";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { HStack, VStack } from "@astryxdesign/core/Layout";
 import { Link } from "@astryxdesign/core/Link";
 import { Pagination } from "@astryxdesign/core/Pagination";
 import { Table } from "@astryxdesign/core/Table";
 import type { TableColumn } from "@astryxdesign/core/Table";
-import { Heading, Text } from "@astryxdesign/core/Text";
+import { Text } from "@astryxdesign/core/Text";
 import { useQuery } from "@tanstack/react-query";
 
 import { DateText } from "#/components/date-text";
 import { LoadError } from "#/components/load-error";
 import { Money } from "#/components/money";
+import { PageHeader } from "#/components/page-header";
 import { TextSkeleton } from "#/components/text-skeleton";
 import { listClaimsOptions } from "#/lib/api/@tanstack/react-query.gen";
 import type { ClaimSummary, ListClaimsData } from "#/lib/api/types.gen";
@@ -68,12 +70,14 @@ const skeletonColumns: TableColumn<{ id: number }>[] = columns.map(
 // message.
 export const ClaimQueue = ({
   title,
+  description,
   scope,
   emptyTitle,
   page,
   onPageChange,
 }: {
   title: string;
+  description: string;
   scope: ListClaimsData["query"]["scope"];
   emptyTitle: string;
   page: number;
@@ -132,8 +136,12 @@ export const ClaimQueue = ({
 
   return (
     <VStack gap={4} hAlign="stretch">
-      <Heading level={1}>{title}</Heading>
-      {body()}
+      <PageHeader description={description} title={title} />
+      <Card padding={4}>
+        <VStack gap={4} hAlign="stretch">
+          {body()}
+        </VStack>
+      </Card>
     </VStack>
   );
 };

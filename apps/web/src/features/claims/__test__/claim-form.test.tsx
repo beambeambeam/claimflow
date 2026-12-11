@@ -331,7 +331,7 @@ describe("F02-TEST-19 (F02-AC-13): New Claim form", { timeout: 30_000 }, () => {
 
     await user.type(screen.getByLabelText("Title"), "Bangkok workshop travel");
     await user.type(screen.getByLabelText("Purpose"), "Train fares and hotel");
-    await fillItem(user, 0, { amount: "250.00", description: "Train" });
+    await fillItem(user, 0, { amount: "48500.00", description: "Train" });
     await user.click(getButton("Add line item"));
     await fillItem(user, 1, { amount: "1600.00", description: "Lunch" });
     await user.click(getButton("Submit"));
@@ -351,6 +351,61 @@ describe("F02-TEST-19 (F02-AC-13): New Claim form", { timeout: 30_000 }, () => {
     // The next submit sends the same values again, and the server may accept them now.
     await user.click(getButton("Submit"));
     await screen.findByText("Claim CLM-2026-000123 submitted");
+  });
+
+  it("hides the total message once the running total is back within 50,000.00 THB, and shows it again above", async () => {
+    server.use(
+      http.post(
+        claimsUrl,
+        () =>
+          HttpResponse.json(
+            {
+              type: "about:blank",
+              title: "Some fields are invalid.",
+              status: 422,
+              code: "VALIDATION_FAILED",
+              instance: "/api/v1/claims",
+              requestId: "req-claim-422",
+              errors: [
+                {
+                  field: "total",
+                  rule: "BR-06",
+                  message: "Claim total cannot be more than 50,000.00 THB.",
+                },
+              ],
+            },
+            { status: 422 }
+          ),
+        { once: true }
+      )
+    );
+    const user = renderForm();
+
+    await user.type(screen.getByLabelText("Title"), "Bangkok workshop travel");
+    await user.type(screen.getByLabelText("Purpose"), "Train fares and hotel");
+    await fillItem(user, 0, { amount: "10000.01", description: "Flight" });
+    await user.click(getButton("Add line item"));
+    await fillItem(user, 1, { amount: "20000.00", description: "Hotel" });
+    await user.click(getButton("Add line item"));
+    await fillItem(user, 2, { amount: "20000.00", description: "Train" });
+    await user.click(getButton("Submit"));
+
+    await screen.findByText("Claim total cannot be more than 50,000.00 THB.");
+
+    const [amount] = screen.getAllByLabelText("Amount");
+    await user.clear(amount);
+    await user.type(amount, "10000.00");
+
+    screen.getByText("Total ฿50,000.00");
+    expect(
+      screen.queryByText("Claim total cannot be more than 50,000.00 THB.")
+    ).toBeNull();
+
+    await user.clear(amount);
+    await user.type(amount, "10000.01");
+
+    screen.getByText("Total ฿50,000.01");
+    screen.getByText("Claim total cannot be more than 50,000.00 THB.");
   });
 
   it("keeps the values and offers Try again with the request ID after a server error", async () => {

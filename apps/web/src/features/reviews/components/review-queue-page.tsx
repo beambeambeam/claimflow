@@ -9,6 +9,7 @@ export const ReviewQueuePage = ({
   onPageChange: (page: number) => void;
 }) => (
   <ClaimQueue
+    description="Submitted claims assigned to you, oldest first."
     emptyTitle="No claims waiting for your review."
     onPageChange={onPageChange}
     page={page}
