@@ -693,3 +693,7 @@ Every merge into `main` redeploys the demo. Add a row for each deploy during the
 | Commit | Change | Deployed (UTC) | Cloud Run revision | Behavior |
 | --- | --- | --- | --- | --- |
 | `2c72202` | Docs only (#143) | 2026-12-07 07:14 | `claimflow-00028-7dx` (Deploy demo run 47769941987) | Same as `v0.1.2.0`. Version at handoff |
+| `fff48dd` | Go dependency bump (#146) | 2026-12-10 07:35 | `claimflow-00029-dm5` (Deploy demo run 48496774247) | No behavior change. After the first UAT run |
+| `be3663d` | Bun dependency bump (#147) | 2026-12-10 07:40 | `claimflow-00030-r4g` (Deploy demo run 48497467295) | No behavior change |
+| `64be479` | `v0.1.2.1`: UAT fixes for #148 and #151 (#152) | 2026-12-10 13:06 | `claimflow-00031-9hv` (Deploy demo run 48552361723) | Claim form total banner; Summary date message |
+| `c3468eb` | `v0.1.3.0`: landing page and its look across the app (#154) | 2026-12-11 13:35 | `claimflow-00032-w4w` (Deploy demo run 48793250808) | Presentation only. Final release; retested version |
