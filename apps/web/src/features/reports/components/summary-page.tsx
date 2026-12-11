@@ -11,6 +11,7 @@ import { Heading, Text } from "@astryxdesign/core/Text";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { LoadError } from "#/components/load-error";
+import { PageHeader } from "#/components/page-header";
 import { StatusBadge, statusLabels } from "#/components/status-badge";
 import { TextSkeleton } from "#/components/text-skeleton";
 import { getDecisionSummaryOptions } from "#/lib/api/@tanstack/react-query.gen";
@@ -237,10 +238,12 @@ export const SummaryPage = ({
     return (
       <>
         {tiles()}
-        <VStack gap={2} hAlign="stretch">
-          <Heading level={2}>Approved totals</Heading>
-          {totals()}
-        </VStack>
+        <Card padding={4}>
+          <VStack gap={3} hAlign="stretch">
+            <Heading level={2}>Approved totals</Heading>
+            {totals()}
+          </VStack>
+        </Card>
         {average()}
       </>
     );
@@ -248,7 +251,10 @@ export const SummaryPage = ({
 
   return (
     <VStack gap={4} hAlign="stretch">
-      <Heading level={1}>Summary</Heading>
+      <PageHeader
+        description="Claims by status, approved totals by month and category, and the average decision time."
+        title="Summary"
+      />
       {/* A member without report:read gets only the access message (F-10 §2.2), not the range controls. */}
       {forbidden ? null : (
         <HStack gap={4} vAlign="end">

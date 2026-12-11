@@ -16,7 +16,7 @@ RUN bun run --cwd apps/web build
 
 FROM ghcr.io/dmno-dev/varlock:1.24.0 AS varlock
 
-FROM golang:1.27.4 AS api
+FROM golang:1.27.5 AS api
 WORKDIR /src
 COPY apps/api/go.mod apps/api/go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod go mod download

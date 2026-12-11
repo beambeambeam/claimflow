@@ -218,7 +218,9 @@ const ClaimView = ({
       <ReturnBanner claim={claim} />
       <VStack aria-label="Claim" as="section" gap={2}>
         <HStack gap={3} vAlign="center">
-          <Heading level={1}>{claim.claimNo}</Heading>
+          <Heading level={1} type="display-3">
+            {claim.claimNo}
+          </Heading>
           <StatusBadge status={claim.status} />
         </HStack>
         <Text type="large">{claim.title}</Text>

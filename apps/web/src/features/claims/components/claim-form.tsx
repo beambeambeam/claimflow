@@ -7,6 +7,7 @@ import { Heading, Text } from "@astryxdesign/core/Text";
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 
+import { PageHeader } from "#/components/page-header";
 import type { PickedReceiptFile } from "#/features/claims/receipt-files";
 import {
   attachedReceiptFile,
@@ -364,7 +365,10 @@ export const ClaimForm = ({
         submit("primary");
       }}
     >
-      <Heading level={1}>{editing ? "Edit Claim" : "New Claim"}</Heading>
+      <PageHeader
+        description="Add one line item for each paid expense, with its receipt reference."
+        title={editing ? "Edit Claim" : "New Claim"}
+      />
 
       <form.AppField name="title">
         {(field) => <field.TextField label="Title" />}
