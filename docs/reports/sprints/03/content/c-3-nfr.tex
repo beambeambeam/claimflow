@@ -1,0 +1,26 @@
+\partsection{C.3}{Non-functional requirements: targets and final results}\label{C:3}
+
+Each NFR target is the SRS \S8 text; the result is measured or checked on \finaltag{} (\finalsha{}) unless the row says otherwise. FV-nn are the final release checks of the traceability matrix (Appendix F.1).
+
+\begin{center}\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}p{1.2cm}p{4.4cm}p{8.6cm}p{1.2cm}@{}}
+\toprule \textbf{NFR} & \textbf{Target (SRS \S8)} & \textbf{Measured or checked on the final release} & \textbf{Result} \\ \midrule \endhead
+NFR-01 & Salted bcrypt (cost $\geq$ 10) or argon2 only; no plaintext password in the database, logs or responses & F01-TEST-10 reads every stored password and the captured log after a right and a wrong login; F01-TEST-11 checks the stored session token is a hash (CI on \finalsha{}, D.1) & PASS \\
+NFR-02 & 401 without a session, 403 for a wrong role or no ownership, on 100\% of protected endpoints & F01-TEST-12 calls every OpenAPI operation except login, health and ready without a session: all 401 (CI). Deployed: 6 of 6 anonymous requests 401, every forbidden request 403 (A.3) & PASS \\
+NFR-03 & Session $\leq$ 8 h; logout invalidates it at once & F01-TEST-09: 200 at 7 h 59 min, 401 at 8 h; F01-TEST-08: 401 right after logout (CI) & PASS \\
+NFR-04 & No secrets in Git; configuration from documented environment variables & Only \texttt{.env.example} and \texttt{.env.schema} are tracked; gitleaks 8.21.2 over \texttt{v0.1.2.0..c3468eb}: one hit, a commit SHA in a perf report, not a secret (FV-06). Cloud secrets in Secret Manager (D.4) & PASS \\
+NFR-05 & Claims, items and history present after restart and redeploy & Deployed: claims written before the \texttt{64be479} and \finalsha{} revisions read back unchanged (D.4). Local: a submitted claim reads back identical after an API stop and a database container stop and start on \finalsha{} (D.4) & PASS \\
+NFR-06 & Status change and history entry in one transaction & Tests with a failing history insert leave the claim unchanged for every transition (CI) & PASS \\
+NFR-07 & $\geq$ 200 claims; 95\% of API requests under 1 s on the deployed instance & 2026-12-11 15:30 UTC, revision \texttt{claimflow-00032-w4w}, seed plus 240 load claims, 20 timed rounds after one warm-up: 260 requests, p50 67.6 ms, \textbf{p95 403.5 ms} (target 1,000 ms), max 507.0 ms. The three logins are the slowest (p95 413--436 ms, bcrypt); every other request p95 $\leq$ 120.1 ms. Earlier on \texttt{v0.1.2.0}: p95 363.6 ms (Appendix G.3) & PASS \\
+NFR-08 & Validation errors name the field and the rule & Component and API tests of the field messages (CI); CF-UAT-02 and CF-UAT-14 re-tests on \finalsha{} (D.2) & PASS \\
+NFR-09 & Every BR tested; 100\% Go statement coverage; CI on every PR & 18 of 18 BR rows cite automated tests (C.2); coverage 100\% (1,610/1,610); CI runs on every pull request and on pushes to \texttt{main} & PASS \\
+NFR-10 & One \texttt{docker compose up} with documented variables only & On \finalsha{}: one \texttt{docker compose up --build} with only the documented variables built the image, migrated and seeded, and served the app (\texttt{/ready} 200, \texttt{/health} the full SHA, login through API and UI) (D.4). The same \texttt{Dockerfile} builds in CI and its image is the one deployed (D.4) & PASS \\
+\bottomrule
+\end{longtable}
+\end{center}
+
+\textbf{NFR-07 evidence.} The command and its full output on the final release (the seed password is replaced by a placeholder; it is never written to the report):
+
+\evidencefile{nfr-07-final.txt}{content/data/nfr-07-final.txt}
+
+\noindent The same result as a committed-style report is \path{docs/perf/nfr-07-v0.1.3.0.md} (Appendix G.4, p.~\pageref{app:G4}). The run is from one developer machine in Thailand to \texttt{asia-southeast1}; network latency is included, and the result is for this load (one client, sequential requests), not for concurrent users.

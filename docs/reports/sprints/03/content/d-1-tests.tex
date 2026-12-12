@@ -1,0 +1,69 @@
+\partsection{D.1}{Final build, tests and CI on the final commit}\label{D:1}
+
+\textbf{CI on \finalsha{}} (push to \texttt{main}, CI run 48791849106, 2026-12-11 13:25 to 13:33 UTC): jobs \texttt{code\_quality}, \texttt{test}, \texttt{api}, \texttt{build}, \texttt{image} and \texttt{release} all \texttt{success}; the release job (150011181072) created \finaltag{}, and Deploy demo run 48793250808 deployed it (D.4). Counts from the job logs:
+
+\begin{shell}
+CI run 48791849106 on c3468eba46e0e4a8b356c67a00632936965ce8f3
+job api:   gotestsum -- -race -coverpkg=./...   DONE 719 tests   (0 failed, 0 skipped)
+           go-test-coverage: total coverage 100% (1610/1610)
+           file, package and total thresholds (100%): PASS
+           govulncheck: No vulnerabilities found.
+           generate check (no diff), golangci-lint, go mod tidy checks: pass
+job test:  web (Vitest with coverage)   Test Files  30 passed (30)
+                                       Tests  250 passed (250)
+job code_quality: format check and lint: pass
+job build: bun run build: pass          job image: container image build: pass
+\end{shell}
+
+
+Raw excerpts of the two job logs (downloaded with \texttt{gh run view --log}; escape codes removed, nothing else changed). Job \texttt{api}, with the per-package \texttt{gotestsum} lines, the 719-test total, the 100\% thresholds and \texttt{govulncheck}:
+
+\evidencefile{ci-api-excerpt.txt}{content/data/ci-api-excerpt.txt}
+
+Job \texttt{test} (web, Vitest, with coverage): the web suite also has a 100\% threshold (\path{apps/web/vite.config.ts}) and the same step printed Statements 100\% (911/911), Branches 100\% (499/499), Functions 100\% (336/336) and Lines 100\% (892/892), the last five lines of the excerpt:
+
+\evidencefile{ci-web-excerpt.txt}{content/data/ci-web-excerpt.txt}
+
+\evidence{figures/github/ci-run.png}{GitHub Actions, CI run 48791849106 on \finalsha{} (push to \texttt{main}): every job succeeded, and the release job created \finaltag{}.}
+\evidence{figures/github/release-v0130.png}{GitHub Releases: \finaltag{}, the assessed release, created by semantic-release from \finalsha{}.}
+
+\textbf{Go API, rerun for this report} on a checkout of \finalsha{} (the worktree differs from the commit only under \path{docs}), Windows, Docker Desktop with PostgreSQL 17 containers from \path{internal/pgtest}. This JSON stream feeds the AC tables (A.1, Appendix F.2):
+
+\evidencefile{final-go-local.txt}{content/data/final-go-local.txt}
+
+\textbf{Go API with the race detector and the coverage gate (local run on \finalsha{}).}
+
+\IfFileExists{content/data/final-go-test.txt}{%
+The log \path{content/data/final-go-test.txt} has 1,601 lines (every test with \texttt{-v}); shown here are its summary header and its last lines (the last package, the exit status and the coverage gate). The full file is in the report sources.
+\VerbatimInput[tabsize=4, fontsize=\footnotesize, frame=single, framesep=5pt, rulecolor=\color{black!25}, breaklines=true, breakanywhere=true, firstline=1, lastline=5]{content/data/final-go-test.txt}
+\VerbatimInput[tabsize=4, fontsize=\footnotesize, frame=single, framesep=5pt, rulecolor=\color{black!25}, breaklines=true, breakanywhere=true, firstline=1588]{content/data/final-go-test.txt}
+\noindent The raw \texttt{go tool cover} total (64.5\%) includes generated code (\path{env}, \path{internal/api}, \path{internal/db}) that \path{.testcoverage.yml} excludes; the gate measures the hand-written code, 1,610 of 1,610 statements.}%
+{\evidencefile{final-go-test.txt}{content/data/final-go-test.txt}}
+
+\textbf{End-to-end, Playwright on a local seeded stack with the load data. Verdict: 12 of 12 pass at \texttt{--timeout=90000}; the first run at the default 30 s had 2 timeouts (below).} (Product DoD item 4: E2E runs before the release on a local stack, not in CI). Twelve tests in eleven specs, F-01 to F-11, in installed Chrome with one worker, against the Vite dev server and the API on \finalsha{}.
+
+\emph{First full run (default 30 s per-test timeout): 10 passed, 2 failed, 0 skipped.} F04-TEST-24 and F07-TEST-12 hit the 30 s test timeout; their failure snapshots already show the expected final state, and the API returned no unexpected 4xx or 5xx. Rerun alone, F04-TEST-24 and F07-TEST-12 passed, but F04-TEST-23 then failed on a 5 s login wait (the login took 5.11 s under load). The cause is the speed of this Windows machine (journeys take 25 to 37 s), not a functional regression; no app code, spec or assertion was changed.
+
+\evidencefile{final-e2e.txt}{content/data/final-e2e.txt}
+
+\emph{Final result, full rerun with only the per-test timeout raised} (\texttt{--timeout=90000}; assertions and their own timeouts unchanged) on a freshly set-up stack: \textbf{12 passed, 0 failed, 0 skipped} in 4.0 min. The 90 s value only suits this slow Windows machine, where one journey takes 25 to 37 s against the 30 s default; the E2E specs are not part of CI (Product DoD item 4), so no CI run exists at the default timeout to compare. This is the E2E result counted in A.1 and Appendix F.2.
+
+\evidencefile{final-e2e-rerun.txt}{content/data/final-e2e-rerun.txt}
+
+\textbf{Failed and skipped.} Go: 0 failed, 0 skipped of 250 top-level tests and 469 subtests (719 in all), locally with \texttt{-race} and in CI. Web: 250 of 250 in CI; the full web suite is not run on the author's machine, where it times out under load (back matter). E2E: 12 of 12 with the raised per-test timeout; the first run at the default timeout had 2 timeouts, shown above. No test was disabled, skipped or weakened to obtain these results. The 11 manual checks and the commit each last ran on are in Appendix F.2; F10-TEST-11 (\texttt{69bfa7c}), F11-TEST-01 and 12 (\texttt{68e8b77}) and F11-TEST-23 and 24 (\texttt{v0.1.2.0}) were not re-run on \finalsha{} and say so.
+
+\subsubsection*{Test excerpts}
+
+\textbf{Domain rule: BR-09, the two-stage threshold is ``more than 10,000.00''} (F08-TEST-03, F08-AC-02).
+\path{apps/api/claims_pending_finance_test.go}, commit \finalsha{}, lines 92--113. Setup: a fresh PostgreSQL with the seed, the real router, \texttt{rev.malee} logged in. For two claims of \texttt{req.anan}, exactly 10,000.00 and 10,000.01, the assigned reviewer approves with the current \texttt{If-Match}; the assertions are that 10,000.00 is \texttt{APPROVED} with a decision time and 10,000.01 is \texttt{PENDING\_FINANCE} without one.
+
+\VerbatimInput[tabsize=4, fontsize=\footnotesize, frame=single, framesep=5pt, rulecolor=\color{black!25}, breaklines=true, breakanywhere=true]{content/data/excerpt-br09.go}
+
+\textbf{Access restriction: only a Finance Officer who is not the requester makes the final decision} (F08-TEST-08, F08-AC-07, BR-01, BR-02, NFR-02; endpoints added in Sprint 3).
+\path{apps/api/claims_final_decision_test.go}, commit \finalsha{}, lines 106--140. Setup: a claim brought to \texttt{PENDING\_FINANCE}. The assigned reviewer \texttt{rev.malee}, another reviewer \texttt{rev.somchai} and the owner \texttt{req.anan} each send \texttt{final-approve} and \texttt{final-reject}: every request is 403 \texttt{FORBIDDEN} and the stored claim is unchanged. Then a claim whose requester is \texttt{fin.wanida} herself: her own final decision is 403 too (BR-01).
+
+\VerbatimInput[tabsize=4, fontsize=\footnotesize, frame=single, framesep=5pt, rulecolor=\color{black!25}, breaklines=true, breakanywhere=true]{content/data/excerpt-f08-access.go}
+
+\textbf{Execution results of the two excerpts} (from the run above):
+
+\evidencefile{excerpt-results.txt}{content/data/excerpt-results.txt}

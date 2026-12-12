@@ -1,0 +1,157 @@
+$ B=https://claimflow-5bcxewbqkq-as.a.run.app/api/v1   (password shown as <seed password>)
+GET /health -> HTTP 200 {"status": "ok", "version": "c3468eba46e0e4a8b356c67a00632936965ce8f3"}
+
+req.anan: POST /auth/login {"username":"req.anan","password":"<seed password>"} -> HTTP 200
+req.ploy: POST /auth/login {"username":"req.ploy","password":"<seed password>"} -> HTTP 200
+rev.somchai: POST /auth/login {"username":"rev.somchai","password":"<seed password>"} -> HTTP 200
+fin.wanida: POST /auth/login {"username":"fin.wanida","password":"<seed password>"} -> HTTP 200
+
+(mine total 107, fetched 100)
+=== 1. Read-only read-back of req.anan's draft list (F-05) ===
+
+[2026-12-12 06:42:15 UTC] req.anan: GET /claims?scope=mine&pageSize=100   (own claims; the DRAFT rows are filtered client-side (the list has no status filter, a status param is 400))
+HTTP 200
+{
+  "total": 107,
+  "drafts": [
+    {
+      "claimNo": "CLM-2026-000031",
+      "status": "DRAFT",
+      "title": "UAT-13 run 1 – Draft toner",
+      "total": "500.00"
+    },
+    {
+      "claimNo": "CLM-2026-900007",
+      "status": "DRAFT",
+      "title": "Office supplies – draft",
+      "total": "1250.00"
+    }
+  ]
+}
+
+=== 2. DELETE /claims/{id} (F-05) ===
+
+[2026-12-12 06:42:15 UTC] anon: DELETE /claims/01a266c2-6ccf-7163-aba2-a5580f841b23   (no session)
+HTTP 401   expected 401: PASS
+{"code": "UNAUTHENTICATED", "title": "Authentication required.", "status": 401}
+
+[2026-12-12 06:42:15 UTC] req.ploy: DELETE /claims/01a25e3e-726d-787a-be8a-b02463483a83   (CLM-2026-000031 is a DRAFT of req.anan, cross-user)
+HTTP 403   expected 403: PASS
+{"code": "FORBIDDEN", "title": "Forbidden.", "status": 403}
+
+[2026-12-12 06:42:15 UTC] req.anan: GET /claims/01a25e3e-726d-787a-be8a-b02463483a83   (read back: draft still exists)
+HTTP 200
+{
+  "claimNo": "CLM-2026-000031",
+  "title": "UAT-13 run 1 – Draft toner",
+  "status": "DRAFT",
+  "version": 0,
+  "ETag": "\"0\"",
+  "total": "500.00",
+  "returnCount": 0,
+  "items": [
+    {
+      "category": "SUPPLIES",
+      "amount": "500.00",
+      "receiptFiles": []
+    }
+  ],
+  "history": []
+}
+
+=== 3. POST /claims/{id}/final-reject (F-08) ===
+
+[2026-12-12 06:42:15 UTC] anon: POST /claims/01a266c2-6ccf-7163-aba2-a5580f841b23/final-reject {"comment": "live check: must be refused"}   (no session)
+HTTP 401   expected 401: PASS
+{"code": "UNAUTHENTICATED", "title": "Authentication required.", "status": 401}
+
+[2026-12-12 06:42:16 UTC] rev.somchai: POST /claims/01a266c2-6ccf-7163-aba2-a5580f841b23/final-reject {"comment": "live check: must be refused"}   (reviewer, not Finance)
+HTTP 403   expected 403: PASS
+{"code": "FORBIDDEN", "title": "Forbidden.", "status": 403}
+
+[2026-12-12 06:42:16 UTC] fin.wanida: POST /claims/01a266c2-6ccf-7163-aba2-a5580f841b23/final-reject {"comment": "live check: must be refused"}   (CLM-2026-000062 is APPROVED, not PENDING_FINANCE)
+HTTP 409   expected 409: PASS
+{"code": "INVALID_TRANSITION", "title": "The claim cannot move to that status.", "status": 409, "errors": [{"field": "status", "message": "Only a claim pending finance can be finally approved or rejected.", "rule": "BR-03"}]}
+
+[2026-12-12 06:42:16 UTC] req.anan: GET /claims/01a266c2-6ccf-7163-aba2-a5580f841b23   (read back: unchanged)
+HTTP 200
+{
+  "claimNo": "CLM-2026-000062",
+  "title": "Final demo two-stage 2026-12-11 20:18",
+  "status": "APPROVED",
+  "version": 2,
+  "ETag": "\"2\"",
+  "total": "15000.00",
+  "returnCount": 0,
+  "items": [
+    {
+      "category": "TRAVEL",
+      "amount": "9000.00",
+      "receiptFiles": []
+    },
+    {
+      "category": "ACCOMMODATION",
+      "amount": "6000.00",
+      "receiptFiles": []
+    }
+  ],
+  "history": [
+    "2026-12-11T20:19:07.58475Z SUBMIT - -> SUBMITTED",
+    "2026-12-11T20:19:10.302502Z APPROVE SUBMITTED -> PENDING_FINANCE",
+    "2026-12-11T20:19:14.99092Z FINAL_APPROVE PENDING_FINANCE -> APPROVED"
+  ]
+}
+
+=== 4. Receipt files (F-11) ===
+
+[2026-12-12 06:42:16 UTC] anon: POST /receipt-files/00000000-0000-7000-8000-000000000000/complete   (no session)
+HTTP 401   expected 401: PASS
+{"code": "UNAUTHENTICATED", "title": "Authentication required.", "status": 401}
+
+[2026-12-12 06:42:17 UTC] anon: DELETE /receipt-files/00000000-0000-7000-8000-000000000000   (no session)
+HTTP 401   expected 401: PASS
+{"code": "UNAUTHENTICATED", "title": "Authentication required.", "status": 401}
+
+[2026-12-12 06:42:17 UTC] req.ploy: POST /receipt-files/01a266c2-c42a-7a75-89c2-c0ee585ad858/complete   (file on CLM-2026-000066 of req.anan, cross-user)
+HTTP 403   expected 403: PASS
+{"code": "FORBIDDEN", "title": "Forbidden.", "status": 403}
+
+[2026-12-12 06:42:17 UTC] req.ploy: DELETE /receipt-files/01a266c2-c42a-7a75-89c2-c0ee585ad858   (same file, cross-user)
+HTTP 403   expected 403: PASS
+{"code": "FORBIDDEN", "title": "Forbidden.", "status": 403}
+
+[2026-12-12 06:42:17 UTC] req.anan: GET /claims/01a266c2-cd0b-70aa-bcbf-c1dcbc295a17   (read back: receipt file still attached)
+HTTP 200
+{
+  "claimNo": "CLM-2026-000066",
+  "title": "Final demo receipt 2026-12-11 20:18",
+  "status": "SUBMITTED",
+  "version": 0,
+  "ETag": "\"0\"",
+  "total": "320.00",
+  "returnCount": 0,
+  "items": [
+    {
+      "category": "TRAVEL",
+      "amount": "320.00",
+      "receiptFiles": [
+        "train-ticket.png"
+      ]
+    }
+  ],
+  "history": [
+    "2026-12-11T20:19:32.220759Z SUBMIT - -> SUBMITTED"
+  ]
+}
+
+=== Summary of expected codes ===
+PASS  anon         DELETE /claims/01a266c2-6ccf-7163-aba2-a5580f841b23                           expected 401 got 401
+PASS  req.ploy     DELETE /claims/01a25e3e-726d-787a-be8a-b02463483a83                           expected 403 got 403
+PASS  anon         POST   /claims/01a266c2-6ccf-7163-aba2-a5580f841b23/final-reject              expected 401 got 401
+PASS  rev.somchai  POST   /claims/01a266c2-6ccf-7163-aba2-a5580f841b23/final-reject              expected 403 got 403
+PASS  fin.wanida   POST   /claims/01a266c2-6ccf-7163-aba2-a5580f841b23/final-reject              expected 409 got 409
+PASS  anon         POST   /receipt-files/00000000-0000-7000-8000-000000000000/complete           expected 401 got 401
+PASS  anon         DELETE /receipt-files/00000000-0000-7000-8000-000000000000                    expected 401 got 401
+PASS  req.ploy     POST   /receipt-files/01a266c2-c42a-7a75-89c2-c0ee585ad858/complete           expected 403 got 403
+PASS  req.ploy     DELETE /receipt-files/01a266c2-c42a-7a75-89c2-c0ee585ad858                    expected 403 got 403
+9 of 9 as expected

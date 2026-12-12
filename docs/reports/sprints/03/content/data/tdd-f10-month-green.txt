@@ -1,0 +1,4 @@
+$ cd apps/api
+$ git checkout 0336dc6   # fix: read the summary date range as Bangkok dates
+$ go test -count=1 -run TestF10TEST05 ./internal/report
+ok  	github.com/beambeambeam/claimflow/apps/api/internal/report	13.933s

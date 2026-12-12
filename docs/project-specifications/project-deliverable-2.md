@@ -1,6 +1,6 @@
 # CPE 334 Project Deliverable 2
 
-> Source: `project_deliverable_2_v1.pdf`. Full text converted to Markdown. See [conversion and privacy notes](README.md).
+> Source: `project_deliverable_2_v1.pdf`. Full text converted to Markdown from the course PDF.
 
 Sprint 2 completion and Sprint 3 progress
 

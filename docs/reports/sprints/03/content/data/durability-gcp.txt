@@ -1,0 +1,78 @@
+ClaimFlow v0.1.3.0 - data durability across redeploys, on the deployed database
+==============================================================================
+Checked at: 2026-12-11T15:31:53Z (2026-12-11 22:31:53 +07)
+Service: https://claimflow-5bcxewbqkq-as.a.run.app  (Cloud Run `claimflow`, asia-southeast1)
+GET /api/v1/health -> 200 {"status":"ok","version":"c3468eba46e0e4a8b356c67a00632936965ce8f3"}
+
+Store: Cloud SQL for PostgreSQL instance `claimflow-pg` (POSTGRES_17, asia-southeast1, RUNNABLE),
+attached to the service through the annotation run.googleapis.com/cloudsql-instances =
+cpe334-claimflow:asia-southeast1:claimflow-pg; the revision gets DATABASE_URL from Secret Manager.
+The container keeps no data: claims, history, users and sessions live in Cloud SQL, and receipt files
+in the GCS bucket (GCS_BUCKET). A new revision replaces only the container; the migrate job (claimflow-migrate) runs
+migrations (additive, per deploy.yml) and the seed against the same database, so earlier rows stay.
+
+Revisions (gcloud run revisions list, creation time):
+  claimflow-00031-9hv (64be479)              2026-12-10T13:06:22.328554Z  = 2026-12-10 20:06:22 +07
+  claimflow-00032-w4w (c3468eb, v0.1.3.0)    2026-12-11T13:35:13.717606Z  = 2026-12-11 20:35:13 +07
+  Traffic: 100% to claimflow-00032-w4w (latestRevision: true)
+
+Login: POST /api/v1/auth/login as req.anan (password <seed password>) -> session cookie
+GET /api/v1/claims?scope=mine&pageSize=100 -> 200, total 94
+
+Claims created BEFORE both deploys, read back on the current revision (GET /api/v1/claims/{id}):
+
+CLM-2026-000040  "UAT-15 run 1 – Printer repair"  status SUBMITTED  total 4200.00  items 2  version 0  -> HTTP 200
+  createdAt 2026-12-10T05:40:51.036817Z = 2026-12-10 12:40:51 +07
+  createdAt < 00031-9hv created (2026-12-10 20:06:22 +07): True;  < 00032-w4w created (2026-12-11 20:35:13 +07): True
+  history (1 entries):
+    2026-12-10 12:40:51 +07  SUBMIT         None        -> SUBMITTED       by Anan K.
+
+CLM-2026-000032  "UAT-09 run 1 – Client lunch"  status APPROVED  total 1150.00  items 1  version 8  -> HTTP 200
+  createdAt 2026-12-10T04:40:16.219697Z = 2026-12-10 11:40:16 +07
+  createdAt < 00031-9hv created (2026-12-10 20:06:22 +07): True;  < 00032-w4w created (2026-12-11 20:35:13 +07): True
+  history (8 entries):
+    2026-12-10 11:40:16 +07  SUBMIT         None        -> SUBMITTED       by Anan K.
+    2026-12-10 11:45:37 +07  RETURN         SUBMITTED   -> RETURNED        by Malee S.  "Attach the itemised bill."
+    2026-12-10 11:47:29 +07  RESUBMIT       RETURNED    -> SUBMITTED       by Anan K.
+    2026-12-10 11:49:28 +07  RETURN         SUBMITTED   -> RETURNED        by Malee S.  "Amount does not match the bill."
+    2026-12-10 11:50:11 +07  RESUBMIT       RETURNED    -> SUBMITTED       by Anan K.
+    2026-12-10 11:50:50 +07  RETURN         SUBMITTED   -> RETURNED        by Malee S.  "Use the client's legal name."
+    2026-12-10 11:51:27 +07  RESUBMIT       RETURNED    -> SUBMITTED       by Anan K.
+    2026-12-10 11:52:04 +07  APPROVE        SUBMITTED   -> APPROVED        by Malee S.
+
+CLM-2026-000026  "UAT-01 run 2 – Khon Kaen client visit"  status APPROVED  total 2230.75  items 2  version 1  -> HTTP 200
+  createdAt 2026-12-10T04:08:08.659587Z = 2026-12-10 11:08:08 +07
+  createdAt < 00031-9hv created (2026-12-10 20:06:22 +07): True;  < 00032-w4w created (2026-12-11 20:35:13 +07): True
+  history (2 entries):
+    2026-12-10 11:08:08 +07  SUBMIT         None        -> SUBMITTED       by Anan K.
+    2026-12-10 11:09:57 +07  APPROVE        SUBMITTED   -> APPROVED        by Malee S.  "UAT-01 approved"
+
+CLM-2026-000025  "F11-TEST-25 deployed receipt"  status SUBMITTED  total 120.00  items 1  version 0  -> HTTP 200
+  createdAt 2026-12-06T16:21:52.724177Z = 2026-12-06 23:21:52 +07
+  createdAt < 00031-9hv created (2026-12-10 20:06:22 +07): True;  < 00032-w4w created (2026-12-11 20:35:13 +07): True
+  history (1 entries):
+    2026-12-06 23:21:52 +07  SUBMIT         None        -> SUBMITTED       by Anan K.
+
+CLM-2026-000011  "UAT-03 run 1 – Office supplies"  status SUBMITTED  total 1200.00  items 1  version 0  -> HTTP 200
+  createdAt 2026-11-20T06:47:55.353755Z = 2026-11-20 13:47:55 +07
+  createdAt < 00031-9hv created (2026-12-10 20:06:22 +07): True;  < 00032-w4w created (2026-12-11 20:35:13 +07): True
+  history (1 entries):
+    2026-11-20 13:47:55 +07  SUBMIT         None        -> SUBMITTED       by Anan K.
+
+CLM-2026-000002  "UAT-06 run 1 – Workshop travel"  status APPROVED  total 6899.99  items 3  version 1  -> HTTP 200
+  createdAt 2026-11-19T18:18:12.519708Z = 2026-11-20 01:18:12 +07
+  createdAt < 00031-9hv created (2026-12-10 20:06:22 +07): True;  < 00032-w4w created (2026-12-11 20:35:13 +07): True
+  history (2 entries):
+    2026-11-20 01:18:12 +07  SUBMIT         None        -> SUBMITTED       by Anan K.
+    2026-11-20 01:21:15 +07  APPROVE        SUBMITTED   -> APPROVED        by Malee S.  "Approved for the Q4 workshop."
+
+CLM-2026-900008  "Client site taxi"  status RETURNED  total 1250.00  items 1  version 1  -> HTTP 200
+  createdAt 2026-11-24T06:39:49.716757Z = 2026-11-24 13:39:49 +07
+  createdAt < 00031-9hv created (2026-12-10 20:06:22 +07): True;  < 00032-w4w created (2026-12-11 20:35:13 +07): True
+  history (2 entries):
+    2026-11-24 13:39:49 +07  SUBMIT         None        -> SUBMITTED       by Anan K.
+    2026-11-24 15:39:49 +07  RETURN         SUBMITTED   -> RETURNED        by Malee S.  "Please attach the taxi receipt."
+
+Result: 7/7 claims created before the 64be479 and c3468eb revisions were read back, with their
+full history, from the c3468eb revision. The UAT claims of 2026-12-10 (Sprint 3 UAT session) survived two redeploys
+(64be479 on 2026-12-10 20:06 +07 and c3468eb on 2026-12-11 20:35 +07); the older ones survived every deploy since.

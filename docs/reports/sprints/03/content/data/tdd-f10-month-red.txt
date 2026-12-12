@@ -1,0 +1,14 @@
+$ cd apps/api
+$ git checkout c6c00ae   # test: F10-TEST-05 Bangkok month edges of the date range
+$ go test -count=1 -v -run TestF10TEST05 ./internal/report
+=== RUN   TestF10TEST05MonthEdgesInBangkok/October
+    summary_test.go:346: approvedTotals = [{2026-10 TRAVEL 1000.00} {2026-11 ACCOMMODATION 2000.00} {2026-11 MEALS 1200.00}], want [{2026-10 TRAVEL 1000.00}]
+=== RUN   TestF10TEST05MonthEdgesInBangkok/from_1_November
+    summary_test.go:346: approvedTotals = [], want [{2026-11 ACCOMMODATION 2000.00} {2026-11 MEALS 1200.00}]
+=== RUN   TestF10TEST05MonthEdgesInBangkok/no_range
+--- FAIL: TestF10TEST05MonthEdgesInBangkok (0.62s)
+    --- FAIL: TestF10TEST05MonthEdgesInBangkok/October (0.07s)
+    --- FAIL: TestF10TEST05MonthEdgesInBangkok/from_1_November (0.01s)
+    --- PASS: TestF10TEST05MonthEdgesInBangkok/no_range (0.01s)
+FAIL
+FAIL	github.com/beambeambeam/claimflow/apps/api/internal/report	13.970s

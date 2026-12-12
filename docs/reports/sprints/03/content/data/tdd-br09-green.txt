@@ -1,0 +1,5 @@
+$ cd apps/api
+$ git checkout f233bba   # feat: send a high-value approval to Pending finance (BR-09)
+$ go test -count=1 -run 'TestF08TEST0[1-5]' . ./internal/claim
+ok  	github.com/beambeambeam/claimflow/apps/api	26.587s
+ok  	github.com/beambeambeam/claimflow/apps/api/internal/claim	22.690s

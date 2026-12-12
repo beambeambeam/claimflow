@@ -1,0 +1,19 @@
+# apps/api/.env.example (development values; copy to apps/api/.env, never committed)
+GIN_MODE=debug
+PORT=8080
+DATABASE_URL=postgres://claimflow:<password>@localhost:5432/claimflow?sslmode=disable
+COOKIE_SECURE=false
+BCRYPT_COST=12
+LOG_LEVEL=info
+APP_VERSION=dev
+SEED_USER_PASSWORD=<local value>
+GCS_BUCKET=claimflow-receipts
+STORAGE_EMULATOR_HOST=localhost:4443
+
+# apps/web/.env.example
+API_URL=http://localhost:8080
+
+# .env.example (for docker compose up)
+SEED_USER_PASSWORD=<local value>
+DB_PORT=5432
+APP_PORT=8080

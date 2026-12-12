@@ -1,0 +1,51 @@
+# commit: 2c72202 (base 2c72202 with the test file from 15de283)
+# test file: apps/web/src/features/reports/__test__/summary-page.test.tsx
+# command: cd apps/web && bun x vp test run src/features/reports/__test__/summary-page.test.tsx -t "F10-TEST-08"
+# date: 2026-12-12
+# source: F10-TEST-08 red, fails against base summary-page.tsx
+
+
+ RUN  v5.1.2 <repo>/apps/web
+
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+ > src/features/reports/__test__/summary-page.test.tsx (14 tests | 1 failed | 5 skipped) 18280ms
+   > Summary (14)
+     x F10-TEST-08 extra: says the end date must be on or after the start date when To is typed before From 10244ms
+
+------- Failed Tests 1 -------
+
+ FAIL  src/features/reports/__test__/summary-page.test.tsx > Summary > F10-TEST-08 extra: says the end date must be on or after the start date when To is typed before From
+TestingLibraryElementError: Unable to find an element with the text: The end date must be on or after the start date.. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+[DOM dump of the rendered page elided]
+[DOM dump of the rendered page elided]
+ > waitForWrapper ../../node_modules/.bun/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ > ../../node_modules/.bun/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ > src/features/reports/__test__/summary-page.test.tsx:208:18
+    206|     });
+    207|
+    208|     await screen.findByText(
+       |                  ^
+    209|       "The end date must be on or after the start date.",
+    210|       {},
+
+------------------------[1/1]-
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 8 passed | 5 skipped (14)
+   Start at  15:39:40
+   Duration  27.77s (tests 67%, import 15%, environment 13%, transform 5%)
+

@@ -1,6 +1,6 @@
 # CPE 334 Group Work Specification
 
-> Source: `group_work_specs_v1.pdf`. Full text converted to Markdown. See [conversion and privacy notes](README.md).
+> Source: `group_work_specs_v1.pdf`. Full text converted to Markdown from the course PDF.
 
 Introduction to Software Engineering in the Age of AI Agents
 

@@ -1,0 +1,44 @@
+\partsection{D.2}{Independent UAT and re-tests}\label{D:2}
+
+\textbf{Who and what.} The UAT was run by another course team, the Queue and Service Management System team (GitHub \texttt{MacOverlorD} and \texttt{TauForge}), not by the developers; results and findings are on GitHub (tracking issue \#144; findings \#148 to \#151). The 16 cases CF-UAT-01 to CF-UAT-16 (written \texttt{CF-UAT-nn} in the issues and this report, and \texttt{UAT-nn} with the same numbers in the handoff) are in the handoff \path{docs/sprints/sprint-3/uat/uat-handoff.md} (Appendix G.1, p.~\pageref{app:G1}); the run, triage, fixes and retests are recorded in \path{docs/sprints/sprint-3/uat/uat-report.md} (Appendix G.5, p.~\pageref{app:G5}). Each case has steps and expected results. CF-UAT-01 to CF-UAT-07 reuse the Lab 6 cases (journey, rule boundaries, ownership, role limits, reject reason, persistence, login), updated for the released behaviour (L7/01, two-stage approval, Receipt Files); CF-UAT-08 to CF-UAT-16 cover the journeys added in Sprints 2 and 3 (drafts, return and resubmit, withdraw and stale page, two-stage approval and final reject, All Claims, Summary, Receipt Files, API access).
+
+\textbf{Tested version.} First run 10 December 2026 on the deployed \texttt{2c72202} (revision \texttt{claimflow-00028-7dx}), which has the same \path{apps} and \path{deploy} as \texttt{v0.1.2.0}. Re-tests 11 December 2026 on the deployed \finalsha{} (\finaltag). The expected result of every case is its handoff text; the actual results below are the tester's own words in \#144 and the finding issues.
+
+\begin{center}\scriptsize\setlength{\tabcolsep}{2.5pt}
+\begin{longtable}{@{}p{1.0cm}p{2.05cm}p{1.35cm}p{3.3cm}p{3.0cm}p{1.35cm}p{3.5cm}@{}}
+\toprule \textbf{Case} & \textbf{Tester} & \textbf{Version (first run 10 Dec 2026)} & \textbf{Expected (short; full steps in the handoff)} & \textbf{Actual (tester's words)} & \textbf{Result} & \textbf{Finding, re-test on \finalsha{}} \\ \midrule \endhead
+CF-UAT-01 & \texttt{MacOverlorD} & \texttt{2c72202} & Requester submits a 2-item claim; the reviewer approves; under 10,000.00, so final & As expected & PASS & -- \\
+CF-UAT-02 & \texttt{MacOverlorD} & \texttt{2c72202} & Values past each limit refused with the field message; at the limit accepted; nothing stored on refusal & Every rule message as expected; step 7--8: total banner stayed after the total was fixed & PASS with finding \#148 & \#148 (minor), fixed in \#152 (\texttt{916af3b}, \texttt{v0.1.2.1}). Re-test PASS 11/11, \texttt{CLM-2026-000050}, 21:42--21:45 \\
+CF-UAT-03 & \texttt{MacOverlorD} & \texttt{2c72202} & Other requester, unrelated reviewer, anonymous cannot see or decide; claim unchanged & As expected & PASS & -- \\
+CF-UAT-04 & \texttt{MacOverlorD} & \texttt{2c72202} & Reviewer cannot decide own claim; Finance cannot create claims; Finance cannot act on unassigned claim & As expected & PASS & -- \\
+CF-UAT-05 & \texttt{MacOverlorD} & \texttt{2c72202} & Reject needs 10 to 500 characters; rejected claim cannot be decided again; requester sees the reason & As expected & PASS & -- \\
+CF-UAT-06 & \texttt{MacOverlorD} & \texttt{2c72202} & Decided claim and draft keep status, items, file, total and history across sessions & As expected & PASS & -- \\
+CF-UAT-07 & \texttt{MacOverlorD} & \texttt{2c72202} & Only valid credentials log in; no hint which part was wrong; role landing pages; logout ends session & As expected & PASS & -- \\
+CF-UAT-08 & \texttt{MacOverlorD} & \texttt{2c72202} & Save, fix and submit a draft; delete a second draft; nobody else sees a draft & As expected & PASS & -- \\
+CF-UAT-09 & \texttt{MacOverlorD} & \texttt{2c72202} & Return with reason, owner edits and resubmits to the same reviewer; after 3 returns approve or reject only & As expected & PASS & -- \\
+CF-UAT-10 & \texttt{MacOverlorD} & \texttt{2c72202} & Owner withdraws; a reviewer on an old page cannot approve; claim leaves the queue & Steps 1--4, 6--8 as expected; step 5: toast not seen (tab reloaded), server answered 409 & PASS except step 5 & \#150, not a defect; handoff corrected in \#153. Re-test PASS 8/8, \texttt{CLM-2026-000051}, 21:56--22:07 \\
+CF-UAT-11 & \texttt{MacOverlorD} & \texttt{2c72202} & Approval of exactly 10,000.00 is final; 10,000.01 goes to Finance, owner cannot withdraw; Finance final-approves & As expected & PASS & -- \\
+CF-UAT-12 & \texttt{MacOverlorD} & \texttt{2c72202} & Final reject needs 10 to 500 characters; Finance as assigned reviewer approves at any amount & As expected & PASS & -- \\
+CF-UAT-13 & \texttt{MacOverlorD} & \texttt{2c72202} & Filters narrow and combine; search case-insensitive, \% and \_ literal; filters in the address; no hidden claims & As expected except step 2: Clear filters not shown before a filter is set & PASS with finding \#149 & \#149, not a defect (F-09 \S2); handoff corrected in \#153. Re-check matches the corrected step \\
+CF-UAT-14 & \texttt{MacOverlorD} & \texttt{2c72202} & Reviewer summary counts own claims; Finance all non-drafts; tiles ignore the range; totals follow the range & Step 9: typed end date before start showed the date control's message, not the page's & FAIL (minor) & \#151, fixed in \#152 (\texttt{15de283}, \texttt{v0.1.2.1}). Re-test PASS, steps 8--10, 22:09--22:10 \\
+CF-UAT-15 & \texttt{MacOverlorD} & \texttt{2c72202} & Allowed files only, at most 5 per item; owner, reviewer, Finance open them, others cannot; link expires & As expected & PASS & -- \\
+CF-UAT-16 & \texttt{MacOverlorD} & \texttt{2c72202} & API refuses no session (401), wrong role (403), another member's record (403), and changes nothing & As expected & PASS & -- \\
+\bottomrule
+\end{longtable}
+\end{center}
+
+\noindent All sixteen first-run results were recorded by \texttt{MacOverlorD} on \texttt{2c72202} (10 December 2026, \path{docs/sprints/sprint-3/uat/uat-report.md} section 2). The re-tests (CF-UAT-02, 10, 13, 14) were run on \finalsha{} on 11 December 2026.
+
+\textbf{The independent tester's own records on GitHub} (\texttt{MacOverlorD}, Queue team): the first-run summary on \#144 and the four re-test comments (\#148 to \#151) on \finalsha{}.
+
+\evidencesmall{figures/github/uat-144-first-run.png}{\#144: first-run summary by the independent tester, 10 Dec 2026, version \texttt{2c72202}.}{0.96}
+\noindent The name \texttt{Max\_Verstappen} in that summary is the display name the tester used in the run summary; the comment is posted by the GitHub user \texttt{MacOverlorD}.
+
+\evidencesmall{figures/github/uat-148-retest.png}{\#148: re-test PASS of CF-UAT-02 on the deployed \finalsha{}, 11 Dec 2026.}{0.96}
+\evidencesmall{figures/github/uat-149-retest.png}{\#149: re-check of CF-UAT-13 step 2 on the deployed \finalsha{} against the corrected handoff, 11 Dec 2026: the app matches, not a defect, OK to close.}{0.96}
+\evidencesmall{figures/github/uat-150-retest.png}{\#150: re-test PASS of CF-UAT-10 on the deployed \finalsha{}, 11 Dec 2026.}{0.96}
+\evidencesmall{figures/github/uat-151-retest.png}{\#151: re-test PASS of CF-UAT-14 steps 8 to 10 on the deployed \finalsha{}, 11 Dec 2026.}{0.96}
+
+\noindent\textbf{Totals.} First run, all on 10 December 2026: 16 cases, 14 PASS, 1 PASS except one step (CF-UAT-10), 1 FAIL at one step (CF-UAT-14). Of the 14 PASS, 12 have no finding and two are PASS with a finding: CF-UAT-02 (\#148, the total banner) and CF-UAT-13 (\#149, a handoff error); the tester recorded PASS for both and raised the finding next to it; 4 findings, all minor; 2 were defects (fixed and re-tested PASS), 2 were handoff errors (corrected, re-checked). Re-tests on \finalsha{} by \texttt{MacOverlorD} (times UTC+7, 11 Dec). \textbf{Not re-run on \finalsha{}:} the other 12 cases. Why this is enough: the only change after \texttt{2c72202} beyond the two fixes is \#154, which changes presentation only (no route, permission, API or rule change, A.1); the four journeys the fixes touched were re-tested independently on \finalsha{}; and the full automated regression on \finalsha{} (Go 719 tests and web 250 tests in CI, E2E 12 of 12 covering F-01 to F-11, D.1) and the live access checks (A.3) cover every journey. It is recorded as limitation L-01 (back matter), not as a failure. Developer self-checks are not counted as acceptance.
+
+\textbf{Earlier independent UAT.} Lab 6 (Queue team, on \texttt{eed7b27}): findings \#86 (whitespace-only text, minor) and \#87 (double submit, major), fixed in \#92 and \#91 and released in \#93 (B.1); the Lab 6 cases are the base of CF-UAT-01 to CF-UAT-07.

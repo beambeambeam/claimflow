@@ -1,0 +1,266 @@
+$ B=https://claimflow-5bcxewbqkq-as.a.run.app/api/v1   (password shown as <seed password>)
+GET /health -> HTTP 200 {"status": "ok", "version": "c3468eba46e0e4a8b356c67a00632936965ce8f3"}
+
+rev.somchai: POST /auth/login {"username":"rev.somchai","password":"<seed password>"} -> HTTP 200
+fin.wanida: POST /auth/login {"username":"fin.wanida","password":"<seed password>"} -> HTTP 200
+
+(review queue of rev.somchai: 16 SUBMITTED; finance queue: 17 PENDING_FINANCE)
+
+=== 1. BR-04: reject with an invalid reason (F-04) ===
+
+[2026-12-12 08:36:54 UTC] rev.somchai: POST /claims/01a24c2a-c356-705b-841d-124bc2c8d443/reject {"comment": ""}   (CLM-LOAD-0013 is SUBMITTED, assigned to rev.somchai; empty reason)
+HTTP 422   expected 422: PASS
+{"code": "VALIDATION_FAILED", "title": "Some fields are invalid.", "status": 422, "errors": [{"field": "comment", "message": "Enter a reason (10 to 500 characters).", "rule": "BR-04"}]}
+
+[2026-12-12 08:36:55 UTC] rev.somchai: GET /claims/01a24c2a-c356-705b-841d-124bc2c8d443   (read back: status unchanged)
+HTTP 200
+{
+  "claimNo": "CLM-LOAD-0013",
+  "title": "Team lunch (load 0013)",
+  "status": "SUBMITTED",
+  "version": 1,
+  "ETag": "\"1\"",
+  "total": "8200.00",
+  "returnCount": 0,
+  "items": [
+    {
+      "category": "SUPPLIES",
+      "amount": "2500.00",
+      "receiptFiles": []
+    },
+    {
+      "category": "OTHER",
+      "amount": "2200.00",
+      "receiptFiles": []
+    },
+    {
+      "category": "ACCOMMODATION",
+      "amount": "1900.00",
+      "receiptFiles": []
+    },
+    {
+      "category": "SUPPLIES",
+      "amount": "1600.00",
+      "receiptFiles": []
+    }
+  ],
+  "history": [
+    "2026-07-18T06:28:00Z SUBMIT DRAFT -> SUBMITTED"
+  ]
+}
+
+[2026-12-12 08:36:55 UTC] rev.somchai: POST /claims/01a24c2a-c356-705b-841d-124bc2c8d443/reject {"comment": "short"}   (CLM-LOAD-0013 is SUBMITTED, assigned to rev.somchai; too-short reason (5 characters; minimum is 10))
+HTTP 422   expected 422: PASS
+{"code": "VALIDATION_FAILED", "title": "Some fields are invalid.", "status": 422, "errors": [{"field": "comment", "message": "Reason must be at least 10 characters.", "rule": "BR-04"}]}
+
+[2026-12-12 08:36:55 UTC] rev.somchai: GET /claims/01a24c2a-c356-705b-841d-124bc2c8d443   (read back: status unchanged)
+HTTP 200
+{
+  "claimNo": "CLM-LOAD-0013",
+  "title": "Team lunch (load 0013)",
+  "status": "SUBMITTED",
+  "version": 1,
+  "ETag": "\"1\"",
+  "total": "8200.00",
+  "returnCount": 0,
+  "items": [
+    {
+      "category": "SUPPLIES",
+      "amount": "2500.00",
+      "receiptFiles": []
+    },
+    {
+      "category": "OTHER",
+      "amount": "2200.00",
+      "receiptFiles": []
+    },
+    {
+      "category": "ACCOMMODATION",
+      "amount": "1900.00",
+      "receiptFiles": []
+    },
+    {
+      "category": "SUPPLIES",
+      "amount": "1600.00",
+      "receiptFiles": []
+    }
+  ],
+  "history": [
+    "2026-07-18T06:28:00Z SUBMIT DRAFT -> SUBMITTED"
+  ]
+}
+
+=== 2. BR-04: return with an invalid reason (F-06) ===
+
+[2026-12-12 08:36:55 UTC] rev.somchai: POST /claims/01a24c2a-c356-705b-841d-124bc2c8d443/return {"comment": ""}   (CLM-LOAD-0013 is SUBMITTED, assigned to rev.somchai; empty reason)
+HTTP 422   expected 422: PASS
+{"code": "VALIDATION_FAILED", "title": "Some fields are invalid.", "status": 422, "errors": [{"field": "comment", "message": "Enter a reason (10 to 500 characters).", "rule": "BR-04"}]}
+
+[2026-12-12 08:36:55 UTC] rev.somchai: GET /claims/01a24c2a-c356-705b-841d-124bc2c8d443   (read back: status unchanged)
+HTTP 200
+{
+  "claimNo": "CLM-LOAD-0013",
+  "title": "Team lunch (load 0013)",
+  "status": "SUBMITTED",
+  "version": 1,
+  "ETag": "\"1\"",
+  "total": "8200.00",
+  "returnCount": 0,
+  "items": [
+    {
+      "category": "SUPPLIES",
+      "amount": "2500.00",
+      "receiptFiles": []
+    },
+    {
+      "category": "OTHER",
+      "amount": "2200.00",
+      "receiptFiles": []
+    },
+    {
+      "category": "ACCOMMODATION",
+      "amount": "1900.00",
+      "receiptFiles": []
+    },
+    {
+      "category": "SUPPLIES",
+      "amount": "1600.00",
+      "receiptFiles": []
+    }
+  ],
+  "history": [
+    "2026-07-18T06:28:00Z SUBMIT DRAFT -> SUBMITTED"
+  ]
+}
+
+[2026-12-12 08:36:56 UTC] rev.somchai: POST /claims/01a24c2a-c356-705b-841d-124bc2c8d443/return {"comment": "short"}   (CLM-LOAD-0013 is SUBMITTED, assigned to rev.somchai; too-short reason (5 characters; minimum is 10))
+HTTP 422   expected 422: PASS
+{"code": "VALIDATION_FAILED", "title": "Some fields are invalid.", "status": 422, "errors": [{"field": "comment", "message": "Reason must be at least 10 characters.", "rule": "BR-04"}]}
+
+[2026-12-12 08:36:56 UTC] rev.somchai: GET /claims/01a24c2a-c356-705b-841d-124bc2c8d443   (read back: status unchanged)
+HTTP 200
+{
+  "claimNo": "CLM-LOAD-0013",
+  "title": "Team lunch (load 0013)",
+  "status": "SUBMITTED",
+  "version": 1,
+  "ETag": "\"1\"",
+  "total": "8200.00",
+  "returnCount": 0,
+  "items": [
+    {
+      "category": "SUPPLIES",
+      "amount": "2500.00",
+      "receiptFiles": []
+    },
+    {
+      "category": "OTHER",
+      "amount": "2200.00",
+      "receiptFiles": []
+    },
+    {
+      "category": "ACCOMMODATION",
+      "amount": "1900.00",
+      "receiptFiles": []
+    },
+    {
+      "category": "SUPPLIES",
+      "amount": "1600.00",
+      "receiptFiles": []
+    }
+  ],
+  "history": [
+    "2026-07-18T06:28:00Z SUBMIT DRAFT -> SUBMITTED"
+  ]
+}
+
+=== 3. POST /claims/{id}/withdraw (F-07) ===
+
+[2026-12-12 08:36:56 UTC] anon: POST /claims/01a24c2a-c356-705b-841d-124bc2c8d443/withdraw   (no session)
+HTTP 401   expected 401: PASS
+{"code": "UNAUTHENTICATED", "title": "Authentication required.", "status": 401}
+
+[2026-12-12 08:36:56 UTC] rev.somchai: POST /claims/01a24c2a-c356-705b-841d-124bc2c8d443/withdraw   (CLM-LOAD-0013 belongs to another user, rev.somchai is not the owner)
+HTTP 403   expected 403: PASS
+{"code": "FORBIDDEN", "title": "Forbidden.", "status": 403}
+
+[2026-12-12 08:36:56 UTC] rev.somchai: GET /claims/01a24c2a-c356-705b-841d-124bc2c8d443   (read back: status unchanged)
+HTTP 200
+{
+  "claimNo": "CLM-LOAD-0013",
+  "title": "Team lunch (load 0013)",
+  "status": "SUBMITTED",
+  "version": 1,
+  "ETag": "\"1\"",
+  "total": "8200.00",
+  "returnCount": 0,
+  "items": [
+    {
+      "category": "SUPPLIES",
+      "amount": "2500.00",
+      "receiptFiles": []
+    },
+    {
+      "category": "OTHER",
+      "amount": "2200.00",
+      "receiptFiles": []
+    },
+    {
+      "category": "ACCOMMODATION",
+      "amount": "1900.00",
+      "receiptFiles": []
+    },
+    {
+      "category": "SUPPLIES",
+      "amount": "1600.00",
+      "receiptFiles": []
+    }
+  ],
+  "history": [
+    "2026-07-18T06:28:00Z SUBMIT DRAFT -> SUBMITTED"
+  ]
+}
+
+=== 4. BR-04: finance final-reject with an empty reason (F-08) ===
+
+[2026-12-12 08:36:57 UTC] fin.wanida: POST /claims/01a24c2a-c2e6-70fd-84db-911e32f60baa/final-reject {"comment": ""}   (CLM-LOAD-0005 is PENDING_FINANCE; empty reason)
+HTTP 422   expected 422: PASS
+{"code": "VALIDATION_FAILED", "title": "Some fields are invalid.", "status": 422, "errors": [{"field": "comment", "message": "Enter a reason (10 to 500 characters).", "rule": "BR-04"}]}
+
+[2026-12-12 08:36:57 UTC] fin.wanida: GET /claims/01a24c2a-c2e6-70fd-84db-911e32f60baa   (read back: status unchanged)
+HTTP 200
+{
+  "claimNo": "CLM-LOAD-0005",
+  "title": "Team lunch (load 0005)",
+  "status": "PENDING_FINANCE",
+  "version": 2,
+  "ETag": "\"2\"",
+  "total": "18400.00",
+  "returnCount": 0,
+  "items": [
+    {
+      "category": "OTHER",
+      "amount": "16000.00",
+      "receiptFiles": []
+    },
+    {
+      "category": "ACCOMMODATION",
+      "amount": "2400.00",
+      "receiptFiles": []
+    }
+  ],
+  "history": [
+    "2026-07-06T00:33:00Z SUBMIT DRAFT -> SUBMITTED",
+    "2026-07-06T08:33:00Z APPROVE SUBMITTED -> PENDING_FINANCE"
+  ]
+}
+
+=== Summary of expected codes ===
+PASS  rev.somchai  POST   /claims/01a24c2a-c356-705b-841d-124bc2c8d443/reject                    expected 422 got 422
+PASS  rev.somchai  POST   /claims/01a24c2a-c356-705b-841d-124bc2c8d443/reject                    expected 422 got 422
+PASS  rev.somchai  POST   /claims/01a24c2a-c356-705b-841d-124bc2c8d443/return                    expected 422 got 422
+PASS  rev.somchai  POST   /claims/01a24c2a-c356-705b-841d-124bc2c8d443/return                    expected 422 got 422
+PASS  anon         POST   /claims/01a24c2a-c356-705b-841d-124bc2c8d443/withdraw                  expected 401 got 401
+PASS  rev.somchai  POST   /claims/01a24c2a-c356-705b-841d-124bc2c8d443/withdraw                  expected 403 got 403
+PASS  fin.wanida   POST   /claims/01a24c2a-c2e6-70fd-84db-911e32f60baa/final-reject              expected 422 got 422
+7 of 7 as expected
