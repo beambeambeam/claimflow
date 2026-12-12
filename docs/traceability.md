@@ -406,7 +406,8 @@ Manual checks on the final release:
 | F11-TEST-23 | `deploy/setup.sh` dry run and two real runs; bucket and IAM settings | No; `deploy/` is unchanged after `v0.1.2.0` | `v0.1.2.0` (`8ad0bc4`) | PASS (`v0.1.2.0`) |
 | F11-TEST-24 | Service and job env, Secret Manager, secret scan | Yes (FV-11) | `c3468eb` | PASS |
 | F11-TEST-25 | Upload and open on the deployed URL; oversize `PUT` | Yes (FV-10) | `c3468eb` | PASS |
-| NFR results against the SRS §8 targets: |
+
+NFR results against the SRS §8 targets:
 
 | NFR | Target (SRS §8) | Measured or checked on the final release | Result |
 | --- | --- | --- | --- |
