@@ -1,0 +1,121 @@
+% ClaimFlow Final Delivery report (CPE 334, issue #122). Build: bun run pdf 03
+% in docs/reports, or save in VS Code with LaTeX Workshop.
+\documentclass[11pt]{article}
+\newcommand{\sprintname}{Final Delivery}
+\newcommand{\deliverable}{Final Project Delivery}
+\input{../../preamble}
+\emergencystretch=2em
+
+% ---- Final-report macros ---------------------------------------------------
+
+% The assessed release, named once.
+\newcommand{\finaltag}{\texttt{v0.1.3.0}}
+\newcommand{\finalsha}{\texttt{c3468eb}}
+\newcommand{\finalshafull}{\texttt{c3468eba46e0e4a8b356c67a00632936965ce8f3}}
+\newcommand{\deployurl}{\url{https://claimflow-5bcxewbqkq-as.a.run.app}}
+% The YouTube title can still change; edit it here only.
+\newcommand{\videotitle}{CPE334 Claimflow}
+\newcommand{\videourl}{\url{https://youtu.be/MqGLFjne5t0}}
+
+% \TODOEVIDENCE{name}: evidence another step still has to produce. Red in the
+% PDF and marks the report as a draft. check-report does not count it: search
+% the sources for TODOEVIDENCE.
+\newcommand{\TODOEVIDENCE}[1]{\textcolor{todored}{\textbf{[TODO EVIDENCE: #1]}}\reportdrafttrue}
+
+% \vidTBC: a video time the team has not yet supplied. Red, so it cannot be missed.
+\newcommand{\vidTBC}{\textcolor{todored}{\textbf{TBC}}}
+
+% \evidencefile{name}{file}: the verbatim output file if it exists, else the
+% placeholder. A rebuild picks the file up without an edit.
+\newcommand{\evidencefile}[2]{%
+  \IfFileExists{#2}%
+    {\VerbatimInput[tabsize=4, fontsize=\footnotesize, frame=single, framesep=5pt,
+      rulecolor=\color{black!25}, breaklines=true, breakanywhere=true]{#2}}%
+    {\par\noindent\fcolorbox{todored}{white}{\parbox{0.97\linewidth}{\TODOEVIDENCE{#1}\\
+      \small\itshape Expected file: \detokenize{#2}}}\par}}
+
+% \evidencelines{file}{first}{last}: a line range of a verbatim evidence file,
+% with the file's own line numbers so the text can cite them.
+\newcommand{\evidencelines}[3]{%
+  \IfFileExists{#1}%
+    {\VerbatimInput[tabsize=4, fontsize=\footnotesize, frame=single, framesep=5pt,
+      rulecolor=\color{black!25}, breaklines=true, breakanywhere=true,
+      numbers=left, numbersep=3pt, firstnumber=#2, firstline=#2, lastline=#3]{#1}}%
+    {\par\noindent\fcolorbox{todored}{white}{\parbox{0.97\linewidth}{\TODOEVIDENCE{#1}}}\par}}
+
+% The documentation PR and its merge commit, defined once: replace the two
+% placeholders with e.g. \#160 and \texttt{abc1234} when the docs PR merges.
+\newcommand{\docsPR}{\TODOEVIDENCE{docs PR number}}
+\newcommand{\docsCommit}{\TODOEVIDENCE{docs commit}}
+
+% \inputif{name}{file}: a generated .tex file if it exists, else the placeholder.
+\newcommand{\inputif}[2]{%
+  \IfFileExists{#2}{\input{#2}}%
+    {\par\noindent\fcolorbox{todored}{white}{\parbox{0.97\linewidth}{\TODOEVIDENCE{#1}\\
+      \small\itshape Expected file: \detokenize{#2}}}\par}}
+
+\newcommand{\demofacts}[7]{%
+  \begin{center}\small
+  \begin{tabular}{@{}>{\bfseries}p{3.1cm}p{13.2cm}@{}}
+  \toprule
+  IDs, version & #1 \\
+  Role & #2 \\
+  Starting conditions & #3 \\
+  Steps & #4 \\
+  Expected result & #5 \\
+  Actual result & #6 \\
+  Backend evidence & #7 \\
+  \bottomrule
+  \end{tabular}
+  \end{center}}
+
+% Back matter and appendices are not rubric parts: own headings and labels.
+\newcommand{\reportback}[2]{%
+  \clearpage\phantomsection\addcontentsline{toc}{section}{#2}%
+  \label{part:#1:start}%
+  {\noindent\bfseries\Large\color{brand} #2\par}%
+  \vspace{2pt}\noindent\textcolor{brand}{\rule{\linewidth}{1.2pt}}\par\vspace{6pt}}
+
+\begin{document}
+
+\input{content/00-front}
+
+\reportpart{A}{Final working product (35)}
+\input{content/a-1-completion}
+\input{content/a-2-demos}
+\input{content/a-3-access}
+\reportpartend{A}
+
+\reportpart{B}{Engineering process and team evidence (15)}
+\input{content/b-1-history}
+\input{content/b-2-chains}
+\input{content/b-3-tdd}
+\reportpartend{B}
+
+\reportpart{C}{Final requirements and verification traceability (20)}
+\input{content/c-1-documents}
+\input{content/c-2-matrix}
+\input{content/c-3-nfr}
+\reportpartend{C}
+
+\reportpart{D}{Final QA and Product Definition of Done (20)}
+\input{content/d-1-tests}
+\input{content/d-2-uat}
+\Needspace{14\baselineskip}\input{content/d-3-defects}
+\input{content/d-4-deploy}
+\input{content/d-5-dod}
+\reportpartend{D}
+
+\reportpart{E}{Demonstration video (10)}
+\input{content/e-video}
+\reportpartend{E}
+
+\reportback{Z}{Back matter: contributions, AI use, and known limitations}
+\input{content/back-matter}
+\reportpartend{Z}
+
+\reportback{APX}{Appendices: complete documents}
+\input{content/x-appendices}
+\reportpartend{APX}
+
+\end{document}

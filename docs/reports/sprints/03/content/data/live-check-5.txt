@@ -1,0 +1,91 @@
+$ B=https://claimflow-5bcxewbqkq-as.a.run.app/api/v1   (password shown as <seed password>)
+GET /health -> HTTP 200 {"status": "ok", "version": "c3468eba46e0e4a8b356c67a00632936965ce8f3"}
+
+Rule (docs/sprints/sprint-3/F-09-filter-and-search.md section 1.1 and 1.4):
+  requester: her own claims, drafts included
+  reviewer : own claims + claims assigned to them that are not DRAFT
+  finance  : every claim that is not DRAFT
+  SQL      : requester_id = actor OR (assigned_reviewer_id = actor AND status <> 'DRAFT') OR (actor_role = 'finance' AND status <> 'DRAFT')
+
+req.anan: POST /auth/login {"username":"req.anan","password":"<seed password>"} -> HTTP 200   (session only; no other write)
+rev.somchai: POST /auth/login {"username":"rev.somchai","password":"<seed password>"} -> HTTP 200   (session only; no other write)
+rev.malee: POST /auth/login {"username":"rev.malee","password":"<seed password>"} -> HTTP 200   (session only; no other write)
+fin.wanida: POST /auth/login {"username":"fin.wanida","password":"<seed password>"} -> HTTP 200   (session only; no other write)
+
+=== req.anan ===
+[2026-12-12 09:26:53 UTC] req.anan: GET /claims?scope=all&pageSize=100&page=1
+HTTP 200  page 1 of rows 100  total 107
+[2026-12-12 09:26:53 UTC] req.anan: GET /claims?scope=all&pageSize=100&page=2
+HTTP 200  page 2 of rows 7  total 107
+returned 107 of total 107; own 107, assigned-to-me (not own) 0, other non-draft 0; DRAFT rows 2 (foreign drafts 0); duplicates 0
+rows violating the rule: 0 []
+examples (claimNo | status | requester | assigned reviewer):
+  CLM-2026-000067 | SUBMITTED | Anan K. | Malee S.
+  CLM-2026-000064 | WITHDRAWN | Anan K. | Malee S.
+  CLM-2026-000062 | APPROVED | Anan K. | Malee S.
+  CLM-2026-000031 | DRAFT | Anan K. | -
+  CLM-2026-000024 | REJECTED | Anan K. | Malee S.
+req.anan: PASS  (107 rows, all satisfy the rule)
+
+=== rev.somchai ===
+[2026-12-12 09:27:08 UTC] rev.somchai: GET /claims?scope=all&pageSize=100&page=1
+HTTP 200  page 1 of rows 74  total 74
+returned 74 of total 74; own 26, assigned-to-me (not own) 48, other non-draft 0; DRAFT rows 0 (foreign drafts 0); duplicates 0
+rows violating the rule: 0 []
+examples (claimNo | status | requester | assigned reviewer):
+  CLM-2026-000047 | APPROVED | Niran | Somchai
+  CLM-2026-000044 | REJECTED | Niran | Somchai
+  CLM-2026-900010 | PENDING_FINANCE | Niran | Somchai
+  CLM-LOAD-0137 | REJECTED | Somchai | Prasert
+  CLM-LOAD-0073 | SUBMITTED | Somchai | Prasert
+rev.somchai: PASS  (74 rows, all satisfy the rule)
+
+=== rev.malee ===
+[2026-12-12 09:27:18 UTC] rev.malee: GET /claims?scope=all&pageSize=100&page=1
+HTTP 200  page 1 of rows 100  total 206
+[2026-12-12 09:27:18 UTC] rev.malee: GET /claims?scope=all&pageSize=100&page=2
+HTTP 200  page 2 of rows 100  total 206
+[2026-12-12 09:27:19 UTC] rev.malee: GET /claims?scope=all&pageSize=100&page=3
+HTTP 200  page 3 of rows 6  total 206
+returned 206 of total 206; own 29, assigned-to-me (not own) 177, other non-draft 0; DRAFT rows 0 (foreign drafts 0); duplicates 0
+rows violating the rule: 0 []
+examples (claimNo | status | requester | assigned reviewer):
+  CLM-2026-000067 | SUBMITTED | Anan K. | Malee S.
+  CLM-2026-000064 | WITHDRAWN | Anan K. | Malee S.
+  CLM-2026-000062 | APPROVED | Anan K. | Malee S.
+  CLM-2026-000042 | SUBMITTED | Malee S. | Prasert
+  CLM-2026-000024 | REJECTED | Anan K. | Malee S.
+rev.malee: PASS  (206 rows, all satisfy the rule)
+
+=== fin.wanida ===
+[2026-12-12 09:27:47 UTC] fin.wanida: GET /claims?scope=all&pageSize=100&page=1
+HTTP 200  page 1 of rows 100  total 309
+[2026-12-12 09:27:47 UTC] fin.wanida: GET /claims?scope=all&pageSize=100&page=2
+HTTP 200  page 2 of rows 100  total 309
+[2026-12-12 09:27:47 UTC] fin.wanida: GET /claims?scope=all&pageSize=100&page=3
+HTTP 200  page 3 of rows 100  total 309
+[2026-12-12 09:27:48 UTC] fin.wanida: GET /claims?scope=all&pageSize=100&page=4
+HTTP 200  page 4 of rows 9  total 309
+returned 309 of total 309; own 0, assigned-to-me (not own) 29, other non-draft 280; DRAFT rows 0 (foreign drafts 0); duplicates 0
+rows violating the rule: 0 []
+examples (claimNo | status | requester | assigned reviewer):
+  CLM-2026-000067 | SUBMITTED | Anan K. | Malee S.
+  CLM-2026-000064 | WITHDRAWN | Anan K. | Malee S.
+  CLM-2026-000062 | APPROVED | Anan K. | Malee S.
+  CLM-2026-000044 | REJECTED | Niran | Somchai
+  CLM-2026-900010 | PENDING_FINANCE | Niran | Somchai
+fin.wanida: PASS  (309 rows, all satisfy the rule)
+
+=== Row visible to fin.wanida, absent for rev.somchai ===
+CLM-2026-000067 | SUBMITTED | requester Anan K. | assigned reviewer Malee S.
+in fin.wanida's list: yes; in rev.somchai's list: no; assigned to rev.somchai: no
+[2026-12-12 09:28:29 UTC] rev.somchai: GET /claims/01a268b8-a3b8-7f02-9b6c-63f96db0b590   (read-only; row is outside rev.somchai's scope)
+HTTP 403
+fin.wanida total 309 vs rev.somchai total 74
+
+=== Summary ===
+PASS  req.anan     GET /claims?scope=all  rows 107
+PASS  rev.somchai  GET /claims?scope=all  rows 74
+PASS  rev.malee    GET /claims?scope=all  rows 206
+PASS  fin.wanida   GET /claims?scope=all  rows 309
+4 of 4 as expected; fin-only row shown: yes

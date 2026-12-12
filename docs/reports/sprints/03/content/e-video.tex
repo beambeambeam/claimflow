@@ -1,0 +1,36 @@
+\partsection{E.1}{Final demonstration video}\label{E:1}
+
+\begin{center}\small
+\begin{tabular}{@{}>{\bfseries}p{3.4cm}p{12.4cm}@{}}
+\toprule
+Video title & \videotitle \\
+Link & \videourl{} (YouTube, unlisted: anyone with the link can watch; no sign-in needed) \\
+Length & 3:41 \\
+Assessed release & \finaltag{}, commit \finalshafull{}, deployed at \deployurl{}. The title slide shows \finaltag{} $\cdot$ \finalsha{} \\
+Presenters & \studentOneName{} (\studentOneId) and \studentTwoName{} (\studentTwoId); both on camera together in the same room. \studentOneName{} presents Intro, Themes, Start Demo, 1st and 2nd Feature; \studentTwoName{} presents Architecture, 3rd, 4th and 5th Feature and the Outro (speaker per chapter in the table below) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Timestamp index.} The ten chapters of the video, from Intro to Outro, with the start times published with the video (YouTube chapters). The content of each chapter follows the team's recording plan: one high-value claim is followed through all three sprints. The demo runs on the deployed final version with the seed accounts; the claims shown are synthetic.
+
+\begin{center}\small
+\begin{longtable}{@{}p{1.9cm}p{9.3cm}p{4.4cm}@{}}
+\toprule \textbf{Time} & \textbf{Content} & \textbf{Report section} \\ \midrule \endhead
+0:00--0:14 & \textbf{Intro} (\studentOneName{}). Both students on camera: names and IDs, final release \finaltag{} (\finalsha{}), deployed URL & Front matter \\
+0:14--0:26 & \textbf{Themes} (\studentOneName{}). What ClaimFlow does for the Requester, Reviewer and Finance Officer & Front matter; A.1 \\
+0:26--0:54 & \textbf{Architecture} (\studentTwoName{}). Google Cloud Run, Cloud SQL, GCS, CI and the Deploy demo workflow & D.4, Appendix B.1 \\
+0:54--0:57 & \textbf{Start Demo} (\studentOneName{}). Demo agenda (agenda slide); the deployed app & A.2, Figure~\ref{fig:landing}, p.~\pageref{fig:landing} \\
+0:57--1:39 & \textbf{1st Feature: Requester creates a claim} (\studentOneName{}). \texttt{req.anan} adds line items and a Receipt File; the server calculates the total; a Meals item over 1,500.00 THB is refused (rule rejection, BR-12); the claim over 10,000.00 THB is submitted (F-01, F-02, F-11) & A.2 Demos 1, 4, 5 \\
+1:39--2:25 & \textbf{2nd Feature: Two-stage approval} (\studentOneName{}). \texttt{rev.malee} opens the Receipt File and approves from the Review Queue; the claim moves to Pending finance, not Approved (BR-09); \texttt{fin.wanida} gives the final approval from the Finance Queue (F-04, F-08) & A.2 Demo 1 \\
+2:25--2:45 & \textbf{3rd Feature: Persisted result} (\studentTwoName{}). \texttt{req.anan} reloads and opens the claim: Approved, line items, total, Receipt File and the full history from the database (F-03, FR-07) & A.2 Demo 1 (read-back); A.3 \\
+2:45--3:09 & \textbf{4th Feature: Access rejection} (\studentTwoName{}). The unassigned reviewer \texttt{rev.somchai} gets 403 for the claim through the API; a browser with no session gets 401 (NFR-02) & A.2 Demo 8; A.3 (p.~\pageref{A:3}) \\
+3:09--3:31 & \textbf{5th Feature: Sprint 2 and 3 extras} (\studentTwoName{}). A decision without a reason is refused (failure case, BR-04: 422 on the deployed service, \path{live-check-4.txt} lines 11, 95 and 226, A.3); return with a reason and resubmit, or withdraw; All Claims filters and search; the Summary screen (F-05 to F-07, F-09, F-10) & A.2 Demos 2, 3, 6, 7; BR-04 in A.3 (run 4, FV-14) and D.1 \\
+3:31--3:41 & \textbf{Outro} (\studentTwoName{}). Both students on camera: 11 of 11 features delivered, final CI and test results, known limitations & A.1, D.1, back matter \\
+\bottomrule
+\end{longtable}
+\end{center}
+
+\noindent\textbf{Where each claim is shown.} The released version is shown in the Intro (title slide); the rule rejection, BR-12, in the 1st Feature chapter; the 403 and 401 failure cases in the 4th Feature chapter.
+
+\noindent\textbf{Not in the video} (shown in the report instead): the full 401/403 request log, the test runs, UAT and the deployment evidence.

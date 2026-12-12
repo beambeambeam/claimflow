@@ -1,0 +1,5 @@
+$ go test -json -count=1 ./...   (c3468eb; the two excerpt tests, from build/go.json)
+=== RUN   TestF08TEST08OnlyFinanceMakesTheFinalDecision
+--- PASS: TestF08TEST08OnlyFinanceMakesTheFinalDecision (3.56s)
+=== RUN   TestF08TEST03ThresholdIsMoreThanTenThousand
+--- PASS: TestF08TEST03ThresholdIsMoreThanTenThousand (2.63s)

@@ -1,0 +1,109 @@
+$ B=https://claimflow-5bcxewbqkq-as.a.run.app/api/v1
+--- Anonymous: no session cookie ---
+
+[2026-12-11 22:19:00 UTC+0700] anon: GET /health
+HTTP 200
+{"status": "ok", "version": "c3468eba46e0e4a8b356c67a00632936965ce8f3"}
+
+[2026-12-11 22:19:01 UTC+0700] anon: GET /ready
+HTTP 200
+{"status": "ok"}
+
+[2026-12-11 22:19:01 UTC+0700] anon: GET /auth/me   (no session)
+HTTP 401
+{"code": "UNAUTHENTICATED", "instance": "/api/v1/auth/me", "requestId": "01a265af-a85d-7ed3-ad0d-f644e113dc23", "status": 401, "title": "Authentication required.", "type": "about:blank"}
+
+[2026-12-11 22:19:01 UTC+0700] anon: GET /claims?scope=mine   (no session)
+HTTP 401
+{"code": "UNAUTHENTICATED", "instance": "/api/v1/claims", "requestId": "01a265af-a8be-7887-a256-653880bcc20a", "status": 401, "title": "Authentication required.", "type": "about:blank"}
+
+[2026-12-11 22:19:01 UTC+0700] anon: GET /claims?scope=finance   (no session)
+HTTP 401
+{"code": "UNAUTHENTICATED", "instance": "/api/v1/claims", "requestId": "01a265af-a93a-7a9b-a212-e16825874faa", "status": 401, "title": "Authentication required.", "type": "about:blank"}
+
+[2026-12-11 22:19:01 UTC+0700] anon: GET /claims?scope=all   (no session)
+HTTP 401
+{"code": "UNAUTHENTICATED", "instance": "/api/v1/claims", "requestId": "01a265af-a996-731a-b6b2-9601f4f751a5", "status": 401, "title": "Authentication required.", "type": "about:blank"}
+
+[2026-12-11 22:19:01 UTC+0700] anon: GET /reports/summary   (no session)
+HTTP 401
+{"code": "UNAUTHENTICATED", "instance": "/api/v1/reports/summary", "requestId": "01a265af-aa78-77d9-b28b-d9ae651c9787", "status": 401, "title": "Authentication required.", "type": "about:blank"}
+
+[2026-12-11 22:19:01 UTC+0700] anon: POST /claims/00000000-0000-0000-0000-000000000000/final-approve   (no session)
+HTTP 401
+{"code": "UNAUTHENTICATED", "instance": "/api/v1/claims/00000000-0000-0000-0000-000000000000/final-approve", "requestId": "01a265af-aaeb-7cd6-8ed3-fccd2f2338f1", "status": 401, "title": "Authentication required.", "type": "about:blank"}
+
+--- Authenticated: seed accounts, password read from the private env file and not shown ---
+
+[2026-12-11 22:19:02 UTC+0700] req.anan: POST /auth/login {"username": "req.anan", "password": "<seed password>"}
+HTTP 200
+{"username": "req.anan", "role": "requester", "permissions": {"claim": ["create", "list"], "receipt": ["create"]}}
+
+[2026-12-11 22:19:02 UTC+0700] req.anan: GET /claims?scope=mine&pageSize=100
+HTTP 200
+total 94; first: CLM-2026-000051 WITHDRAWN, CLM-2026-000049 APPROVED, CLM-2026-000048 SUBMITTED, CLM-2026-000040 SUBMITTED, CLM-2026-000039 APPROVED, CLM-2026-000038 APPROVED
+
+[2026-12-11 22:19:02 UTC+0700] req.anan: GET /claims/01a24c2a-c327-7a38-8c95-96b66927a910   (oldest own claim, read back from PostgreSQL after later deploys)
+HTTP 200
+{"claimNo": "CLM-LOAD-0010", "title": "Training course fee (load 0010)", "status": "APPROVED", "version": 3, "total": "15500.00", "createdAt": "2026-07-02T21:06:00Z", "history": [{"action": "SUBMIT", "fromStatus": "DRAFT", "toStatus": "SUBMITTED", "createdAt": "2026-07-03T02:06:00Z"}, {"action": "APPROVE", "fromStatus": "SUBMITTED", "toStatus": "PENDING_FINANCE", "createdAt": "2026-07-03T15:06:00Z"}, {"action": "FINAL_APPROVE", "fromStatus": "PENDING_FINANCE", "toStatus": "APPROVED", "createdAt": "2026-07-04T05:06:00Z"}]}   (fields trimmed)
+
+[2026-12-11 22:19:02 UTC+0700] req.anan: GET /reports/summary   (requester has no report:read)
+HTTP 403
+{"code": "FORBIDDEN", "instance": "/api/v1/reports/summary", "requestId": "01a265af-adff-76b1-802d-3f250555376a", "status": 403, "title": "Forbidden.", "type": "about:blank"}
+
+[2026-12-11 22:19:02 UTC+0700] req.anan: GET /claims?scope=finance   (requester has no finance:list)
+HTTP 403
+{"code": "FORBIDDEN", "instance": "/api/v1/claims", "requestId": "01a265af-ae6c-71c8-b9c5-4d880031363b", "status": 403, "title": "Forbidden.", "type": "about:blank"}
+
+[2026-12-11 22:19:02 UTC+0700] req.anan: GET /claims?scope=review   (requester has no review:list)
+HTTP 403
+{"code": "FORBIDDEN", "instance": "/api/v1/claims", "requestId": "01a265af-aecb-7c2e-bc75-76a3c82c1bd8", "status": 403, "title": "Forbidden.", "type": "about:blank"}
+
+[2026-12-11 22:19:03 UTC+0700] fin.wanida: POST /auth/login {"username": "fin.wanida", "password": "<seed password>"}
+HTTP 200
+{"username": "fin.wanida", "role": "finance", "permissions": {"finance": ["list"], "report": ["read"], "review": ["list"]}}
+
+[2026-12-11 22:19:03 UTC+0700] fin.wanida: GET /claims?scope=finance
+HTTP 200
+total 16; first: CLM-LOAD-0005 PENDING_FINANCE, CLM-LOAD-0080 PENDING_FINANCE, CLM-LOAD-0230 PENDING_FINANCE, CLM-LOAD-0020 PENDING_FINANCE, CLM-LOAD-0095 PENDING_FINANCE, CLM-LOAD-0170 PENDING_FINANCE
+
+[2026-12-11 22:19:03 UTC+0700] fin.wanida: GET /reports/summary
+HTTP 200
+{"approvedTotals": [{"category": "TRAVEL", "month": "2026-07", "total": "38800.00"}, {"category": "ACCOMMODATION", "month": "2026-07", "total": "14800.00"}, {"category": "MEALS", "month": "2026-07", "total": "11500.00"}, {"category": "SUPPLIES", "month": "2026-07", "total": "40000.00"}, {"category": "TRAINING", "month": "2026-07", "total": "21900.00"}, {"category": "OTHER", "month": "2026-07", "to
+
+[2026-12-11 22:19:03 UTC+0700] rev.somchai: POST /auth/login {"username": "rev.somchai", "password": "<seed password>"}
+HTTP 200
+{"username": "rev.somchai", "role": "reviewer", "permissions": {"claim": ["create", "list"], "receipt": ["create"], "report": ["read"], "review": ["list"]}}
+
+[2026-12-11 22:19:04 UTC+0700] rev.somchai: GET /claims?scope=finance   (reviewer has no finance:list)
+HTTP 403
+{"code": "FORBIDDEN", "instance": "/api/v1/claims", "requestId": "01a265af-b3b2-7bc9-9a02-1088c77be68d", "status": 403, "title": "Forbidden.", "type": "about:blank"}
+
+[2026-12-11 22:19:04 UTC+0700] rev.somchai: POST /claims/01a24c2a-c2e6-70fd-84db-911e32f60baa/final-approve   (CLM-LOAD-0005 PENDING_FINANCE; reviewer is not Finance (BR-09))
+HTTP 403
+{"code": "FORBIDDEN", "instance": "/api/v1/claims/01a24c2a-c2e6-70fd-84db-911e32f60baa/final-approve", "requestId": "01a265af-b4b2-735f-b845-4065f8d7a101", "status": 403, "title": "Forbidden.", "type": "about:blank"}
+
+[2026-12-11 22:19:04 UTC+0700] rev.somchai: POST /claims/01a24c2a-c2e6-70fd-84db-911e32f60baa/final-reject {"comment": "live access check, must be refused"}   (same claim)
+HTTP 403
+{"code": "FORBIDDEN", "instance": "/api/v1/claims/01a24c2a-c2e6-70fd-84db-911e32f60baa/final-reject", "requestId": "01a265af-b526-7cfb-ab0e-599f08ea3cef", "status": 403, "title": "Forbidden.", "type": "about:blank"}
+
+[2026-12-11 22:19:04 UTC+0700] rev.somchai: GET /claims/01a24c2a-c2e6-70fd-84db-911e32f60baa   (claim not assigned to rev.somchai)
+HTTP 403
+{"code": "FORBIDDEN", "instance": "/api/v1/claims/01a24c2a-c2e6-70fd-84db-911e32f60baa", "requestId": "01a265af-b618-7901-a145-0541bf5f7c45", "status": 403, "title": "Forbidden.", "type": "about:blank"}
+
+[2026-12-11 22:19:04 UTC+0700] req.ploy: POST /auth/login {"username": "req.ploy", "password": "<seed password>"}
+HTTP 200
+{"username": "req.ploy", "role": "requester", "permissions": {"claim": ["create", "list"], "receipt": ["create"]}}
+
+[2026-12-11 22:19:05 UTC+0700] req.ploy: GET /claims/01a24c2a-c327-7a38-8c95-96b66927a910   (another requester's claim (cross-user))
+HTTP 403
+{"code": "FORBIDDEN", "instance": "/api/v1/claims/01a24c2a-c327-7a38-8c95-96b66927a910", "requestId": "01a265af-ba1c-751b-9251-96e60e3d3cac", "status": 403, "title": "Forbidden.", "type": "about:blank"}
+
+[2026-12-11 22:19:06 UTC+0700] req.ploy: POST /claims/01a2655b-1e36-7d41-8d62-067e402acd94/withdraw   (withdraw another requester's claim)
+HTTP 403
+{"code": "FORBIDDEN", "instance": "/api/v1/claims/01a2655b-1e36-7d41-8d62-067e402acd94/withdraw", "requestId": "01a265af-bbef-7987-a251-b23d61b77946", "status": 403, "title": "Forbidden.", "type": "about:blank"}
+
+[2026-12-11 22:19:06 UTC+0700] req.anan: GET /claims/01a2655b-1e36-7d41-8d62-067e402acd94   (unchanged after the refused requests)
+HTTP 200
+{"claimNo": "CLM-2026-000048", "title": "test", "status": "SUBMITTED", "version": 0, "total": "15000.00", "createdAt": "2026-12-11T13:46:40.028236Z", "history": [{"action": "SUBMIT", "fromStatus": null, "toStatus": "SUBMITTED", "createdAt": "2026-12-11T13:46:40.028236Z"}]}   (fields trimmed)
+

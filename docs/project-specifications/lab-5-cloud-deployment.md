@@ -1,6 +1,6 @@
 # CPE 334 Lab 5
 
-> Source: `01_SE_Lab_5_updated.pdf`. Full text converted to Markdown. See [conversion and privacy notes](README.md).
+> Source: `01_SE_Lab_5_updated.pdf`. Full text converted to Markdown from the course PDF.
 >
 > Conversion note: the instructor and TA contact block is omitted. Figure 1 is kept as its caption only. The Thai summary on page 11 is omitted; it restates the English text, and the English text prevails.
 

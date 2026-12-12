@@ -1,0 +1,4 @@
+$ cd apps/api
+$ git checkout aa13fa5   # feat: receipt files on drafts and returned claims, and the sweep
+$ go test -count=1 -run 'TestF11TEST(18|22)' .
+ok  	github.com/beambeambeam/claimflow/apps/api	24.174s

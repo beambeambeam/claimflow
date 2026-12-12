@@ -53,8 +53,8 @@ type: description
 Examples:
 
 ```text
-feat: add course search
-fix: preserve the selected term after refresh
+feat: add a landing page and carry its look across the app
+fix: resolve the Sprint 3 UAT findings in the claim form and Summary
 chore: upgrade stable dependencies
 ```
 
@@ -79,8 +79,8 @@ feat  fix  refactor  chore  docs  test  ci  build  perf
 Examples:
 
 ```text
-feat/course-search
-fix/semester-picker-state
+feat/decision-summary
+fix/prevent-double-submit
 ci/semantic-release
 ```
 

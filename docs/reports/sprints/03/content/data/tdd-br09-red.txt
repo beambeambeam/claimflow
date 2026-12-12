@@ -1,0 +1,15 @@
+$ cd apps/api
+$ git checkout edce51e   # test: high-value approval goes to Pending finance ... (red)
+$ go test -count=1 -run 'TestF08TEST0[1-5]' . ./internal/claim
+--- FAIL: TestF08TEST01HighValueApprovalGoesToPendingFinance (1.30s)
+    claims_pending_finance_test.go:71: claim = APPROVED, decidedAt "2026-11-05T03:00:00Z", version 1; want PENDING_FINANCE, no decidedAt, version 1
+--- FAIL: TestF08TEST03ThresholdIsMoreThanTenThousand (0.78s)
+    claims_pending_finance_test.go:109: 10000.01: status APPROVED, decidedAt "2026-11-05T03:00:00Z"; want PENDING_FINANCE, decided false
+--- FAIL: TestF08TEST05PendingFinanceAllowsNoOwnerOrReviewerAction (0.46s)
+    claims_pending_finance_test.go:135: status after approve = APPROVED, want PENDING_FINANCE
+FAIL
+FAIL	github.com/beambeambeam/claimflow/apps/api	76.599s
+--- FAIL: TestF08TEST02ApproveTargetUsesTheHighValueThreshold (0.00s)
+    approve_test.go:24: approveTarget(1000001, reviewer) = APPROVED, want PENDING_FINANCE
+FAIL
+FAIL	github.com/beambeambeam/claimflow/apps/api/internal/claim	73.466s

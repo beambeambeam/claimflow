@@ -1,0 +1,85 @@
+ClaimFlow final release v0.1.3.0 = c3468eba46e0e4a8b356c67a00632936965ce8f3 - deployment evidence
+====================================================================================================
+Pipeline (.github/workflows/deploy.yml, deploy/release.sh, deploy/smoke.sh, deploy/setup.sh):
+1. setup.sh (one-time, Cloud Shell) created Artifact Registry, Cloud SQL `claimflow-pg`, Secret Manager secrets, the receipts bucket, the `claimflow-migrate` job and the `claimflow` Cloud Run service.
+2. "Deploy demo" starts when CI succeeds on a push to main (workflow_run), skips a commit that is no longer main's head, signs in to GCP by Workload Identity Federation (no key file).
+3. It builds the image with APP_VERSION=<full SHA> and pushes it to Artifact Registry tagged with that SHA.
+4. release.sh resolves the tag to its digest, updates and runs the `claimflow-migrate` job (migrate + seed) with --wait, then updates the service to the digest (COOKIE_SECURE, GIN_MODE=release, GCS_BUCKET, startup probe on /api/v1/ready) and sends 100% traffic to the latest revision.
+5. smoke.sh checks /api/v1/health version == SHA, /api/v1/ready 200, / serves the web build, unknown /api route = JSON 404; a manual run with image_tag rolls back to an earlier image without migrating.
+
+CI and deploy runs (gh run view)
+--------------------------------
+CI           run 48791849106  push of c3468eb to main  2026-12-11T13:25:22Z -> 13:33:47Z  success
+             https://github.com/beambeambeam/claimflow/actions/runs/48791849106
+Deploy demo  run 48793250808  workflow_run, head c3468eb  job deploy 150011578878  13:33:53Z -> 13:35:44Z  success
+             https://github.com/beambeambeam/claimflow/actions/runs/48793250808
+Earlier deploys: 64be479 run 48552361723 (2026-12-10T13:05:03Z, success); be3663d run 48497467295 (2026-12-10T07:39:08Z, success)
+
+Key lines from `gh run view 48793250808 --log` (job deploy; timestamps UTC)
+---------------------------------------------------------------------------
+  2026-12-11T13:34:31Z  #41 pushing manifest for asia-southeast1-docker.pkg.dev/cpe334-claimflow/claimflow/claimflow:c3468eba46e0e4a8b356c67a00632936965ce8f3@sha256:f120e56ebacaf763787ba773ee746769ca1f1f247a94e3cee2f7cefe95e8af11
+  2026-12-11T13:34:33Z      "digest": "sha256:f120e56ebacaf763787ba773ee746769ca1f1f247a94e3cee2f7cefe95e8af11",
+  2026-12-11T13:34:37Z  Image: asia-southeast1-docker.pkg.dev/cpe334-claimflow/claimflow/claimflow@sha256:f120e56ebacaf763787ba773ee746769ca1f1f247a94e3cee2f7cefe95e8af11
+  2026-12-11T13:34:38Z  Updating Cloud Run job [claimflow-migrate] in project [cpe334-claimflow] region [asia-southeast1]
+  2026-12-11T13:34:43Z  Job [claimflow-migrate] has successfully been updated.
+  2026-12-11T13:34:43Z  gcloud run jobs execute claimflow-migrate
+  2026-12-11T13:34:44Z  Creating execution...
+  2026-12-11T13:35:02Z  Starting execution...........................................................................................................................................................done
+  2026-12-11T13:35:09Z  Running execution.................................................................................done
+  2026-12-11T13:35:09Z  Done.
+  2026-12-11T13:35:09Z  Execution [claimflow-migrate-29pz8] has successfully completed.
+  2026-12-11T13:35:11Z  Deploying...
+  2026-12-11T13:35:26Z  Routing traffic.....done
+  2026-12-11T13:35:28Z  Done.
+  2026-12-11T13:35:35Z  Service URL: https://claimflow-5bcxewbqkq-as.a.run.app
+  2026-12-11T13:35:35Z  Revision: claimflow-00032-w4w
+  2026-12-11T13:35:35Z  ##[group]Run bash deploy/smoke.sh "$SERVICE_URL" "$IMAGE_TAG"
+  2026-12-11T13:35:36Z  PASS /api/v1/health reports c3468eba46e0e4a8b356c67a00632936965ce8f3
+  2026-12-11T13:35:36Z  PASS /api/v1/ready 200
+  2026-12-11T13:35:36Z  PASS / serves the web build
+  2026-12-11T13:35:37Z  PASS unknown /api route is a JSON 404
+
+Image: the tag c3468eb... points to the image index sha256:f120e56e...; the revision records the platform image
+manifest inside that index, sha256:b3648923... (pushed in the same build at 2026-12-11T13:34:32Z).
+
+gcloud run revisions list --service claimflow --region asia-southeast1 --limit 6   (read-only)
+-------------------------------------------------------------------------------------------
+  NAME                 CREATION_TIMESTAMP           READY  IMAGE
+  claimflow-00032-w4w  2026-12-11T13:35:13.717606Z  True   asia-southeast1-docker.pkg.dev/cpe334-claimflow/claimflow/claimflow@sha256:b36489230407bc2e20e153a4099fef21a885e20677bdf1313b29ec03f8aaf4f4
+  claimflow-00031-9hv  2026-12-10T13:06:22.328554Z  True   asia-southeast1-docker.pkg.dev/cpe334-claimflow/claimflow/claimflow@sha256:fdf7c1e73b0a700024d9796b64df8a87e5904b1ed3fa26824ba4b022e84106f8
+  claimflow-00030-r4g  2026-12-10T07:40:22.422555Z  True   asia-southeast1-docker.pkg.dev/cpe334-claimflow/claimflow/claimflow@sha256:8613f93fda4eb56b8d27a5170feecd533bc0e82e1b9579a65d40914196fb39e9
+  claimflow-00029-dm5  2026-12-10T07:35:37.124092Z  True   asia-southeast1-docker.pkg.dev/cpe334-claimflow/claimflow/claimflow@sha256:2955dfa4ae855bc9d63ebbe762a88b0605cd2b9ce882ae9530c67291690f8889
+  claimflow-00028-7dx  2026-12-07T07:13:38.371243Z  True   asia-southeast1-docker.pkg.dev/cpe334-claimflow/claimflow/claimflow@sha256:1b9876bb700c616ba55aa1421ca797dbb566a911bd9b298b73f40b1400c1d14e
+  claimflow-00027-s9x  2026-12-06T17:30:44.174856Z  True   asia-southeast1-docker.pkg.dev/cpe334-claimflow/claimflow/claimflow@sha256:7c80a44ec0843cd7470525bdb28b06472dbb06f49aab67d0a94e219cc545d733
+  Commit per revision (matched by the platform-image digest pushed with each SHA tag in Artifact Registry):
+  00032-w4w = c3468eb (v0.1.3.0)   00031-9hv = 64be479   00030-r4g = be3663d   00029-dm5 = fff48dd
+  00028-7dx = 2c72202 (UAT version) 00027-s9x = b25d657
+  Creation times in UTC+7: 00032 2026-12-11 20:35:13, 00031 2026-12-10 20:06:22, 00030 2026-12-10 14:40:22,
+  00029 2026-12-10 14:35:37, 00028 2026-12-07 14:13:38, 00027 2026-12-07 00:30:44
+
+gcloud run services describe claimflow --region asia-southeast1   (traffic, URL; read-only)
+----------------------------------------------------------------------------------------
+  spec:
+    template:
+      metadata:
+        annotations:
+          autoscaling.knative.dev/maxScale: '2'
+          run.googleapis.com/client-name: gcloud
+          run.googleapis.com/client-version: 595.0.0
+          run.googleapis.com/cloudsql-instances: cpe334-claimflow:asia-southeast1:claimflow-pg
+          run.googleapis.com/startup-cpu-boost: 'true'
+      spec:
+        containers:
+        - image: asia-southeast1-docker.pkg.dev/cpe334-claimflow/claimflow/claimflow@sha256:f120e56ebacaf763787ba773ee746769ca1f1f247a94e3cee2f7cefe95e8af11
+  status:
+    latestCreatedRevisionName: claimflow-00032-w4w
+    latestReadyRevisionName: claimflow-00032-w4w
+    traffic:
+    - latestRevision: true
+      percent: 100
+      revisionName: claimflow-00032-w4w
+    url: https://claimflow-5bcxewbqkq-as.a.run.app
+
+Live check: GET https://claimflow-5bcxewbqkq-as.a.run.app/api/v1/health at 2026-12-11T15:31:53Z ->
+  200 {"status":"ok","version":"c3468eba46e0e4a8b356c67a00632936965ce8f3"}
+Cloud SQL (gcloud sql instances describe claimflow-pg): POSTGRES_17, asia-southeast1, RUNNABLE, db-f1-micro

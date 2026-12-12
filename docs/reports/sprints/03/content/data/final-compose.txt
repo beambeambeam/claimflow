@@ -1,0 +1,78 @@
+# ClaimFlow NFR-10 (Deployability) reproducible Docker setup check, commit c3468eb (v0.1.3.0)
+# NFR-10 (docs/srs.md): "The application builds and runs with one `docker compose up`, using only documented environment variables."
+#   Verification method: fresh-clone build check.
+# Documented path (docker-compose.yml header, root .env.example): copy .env.example to .env, fill it in, then
+#   `APP_VERSION=$(git rev-parse HEAD) docker compose up --build -d`. The one-shot `migrate` service runs
+#   `varlock run -- /app/api migrate up && varlock run -- /app/api seed`; `app` serves the API and the built web app on :8080.
+# Machine: Windows 11, Docker Desktop (Engine 29.6.1, Compose v5.2.0). Started 2026-12-11T16:33:04Z.
+#
+# Deviations, all through documented mechanisms, no repo file changed:
+#   - .env = .env.example with SEED_USER_PASSWORD set to a local-only invented value (redacted below) and DB_PORT=55434,
+#     because Windows PostgreSQL holds host port 5432 (.env.example: "Change them when 5432 or 8080 is taken"). .env is
+#     gitignored and was deleted afterwards. No compose override file was needed.
+#   - `-p cf-nfr10` project name, so this check cannot touch the existing `claimflow` project's `db` volume on this machine
+#     (`docker compose down -v` would delete it). The compose file itself is unchanged.
+#   - `--wait` added so the command returns once every service is healthy / completed.
+#
+# $ cp .env.example .env   # then: SEED_USER_PASSWORD=<local seed password>, DB_PORT=55434 (APP_PORT=8080 unchanged)
+# $ time APP_VERSION=$(git rev-parse HEAD) docker compose -p cf-nfr10 up -d --build --wait
+#   -> exit 0, real 8m48.8s (cold build: Go module download + `go build` 218.6s, web `bun install` + `vite build`,
+#      image pulls). Image claimflow:local 215MB. Services after `up`:
+#
+$ docker compose -p cf-nfr10 ps -a
+SERVICE    IMAGE                           STATUS                      PORTS
+app        claimflow:local                 Up 14 seconds               127.0.0.1:8080->8080/tcp
+db         postgres:17                     Up 44 seconds (healthy)     127.0.0.1:55434->5432/tcp
+gcs        fsouza/fake-gcs-server:1.56.1   Up 44 seconds (healthy)     127.0.0.1:4443->4443/tcp
+gcs-init   curlimages/curl:8.17.0          Exited (0) 38 seconds ago   
+migrate    claimflow:local                 Exited (0) 15 seconds ago   
+
+$ docker compose -p cf-nfr10 logs migrate gcs-init
+applied 00001_auth.sql
+applied 00002_claims.sql
+applied 00003_claim_filters.sql
+applied 00004_receipt_files.sql
+seeded 7 users and 10 new claims
+
+$ curl -sS -i http://localhost:8080/api/v1/ready
+HTTP/1.1 200 OK
+Content-Type: application/json
+{"status":"ok"}
+
+$ curl -sS http://localhost:8080/api/v1/health
+{"status":"ok","version":"c3468eba46e0e4a8b356c67a00632936965ce8f3"}
+
+(git rev-parse HEAD = c3468eba46e0e4a8b356c67a00632936965ce8f3)
+
+$ docker compose -p cf-nfr10 run --rm migrate   # documented one-shot: varlock run -- /app/api migrate up && varlock run -- /app/api seed (rerun, idempotent)
+seeded 7 users and 0 new claims
+exit 0
+
+$ curl -sS -i http://localhost:8080/   (landing page served by the API image from /app/web)
+HTTP 200 text/html; charset=utf-8 405 bytes
+<title>ClaimFlow</title>
+
+$ curl -sS -c jar -X POST http://localhost:8080/api/v1/auth/login -H "Content-Type: application/json" -d "{\"username\":\"req.anan\",\"password\":\"<local seed password>\"}"
+HTTP 200
+{"data":{"id":"01a265fb-7c4b-7c33-936e-1b1a4760eb8b","name":"Anan K.","permissions":{"claim":["create","list"],"receipt":["create"]},"role":"requester","username":"req.anan"}}
+
+$ curl -sS -b jar http://localhost:8080/api/v1/auth/me
+{"data":{"id":"01a265fb-7c4b-7c33-936e-1b1a4760eb8b","name":"Anan K.","permissions":{"claim":["create","list"],"receipt":["create"]},"role":"requester","username":"req.anan"}}
+
+HTTP 200
+$ wrong password -> expect 401
+HTTP 401
+$ curl -sS -b jar 'http://localhost:8080/api/v1/claims?scope=mine'
+HTTP 200, 4 claims for req.anan (seed: Submitted, Approved, Draft, Returned)
+
+$ node browser-check.cjs   # installed Chrome via Playwright, against the compose app on :8080
+GET / -> HTTP 200, title "ClaimFlow", url http://localhost:8080/
+landing h1: Expense claims for department teams
+web login as req.anan -> http://localhost:8080/claims, first heading: My Claims
+
+# Result: PASS. One `docker compose up --build` (documented env only) built the image, started db + gcs, created the bucket,
+#   migrated and seeded, and served the app: /api/v1/ready 200, /api/v1/health version = full commit SHA of c3468eb,
+#   migrate/seed rerun idempotent (0 new claims), landing page / HTTP 200 and renders "Expense claims for department teams",
+#   req.anan logs in through the API (200, wrong password 401) and through the web UI (lands on My Claims).
+# Cleanup: `docker compose -p cf-nfr10 down -v` (containers, network, volumes cf-nfr10_db and cf-nfr10_gcs removed),
+#   the newly built claimflow:local image (697a0286c713, 215MB) removed, .env deleted.

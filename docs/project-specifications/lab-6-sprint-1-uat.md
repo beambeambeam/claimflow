@@ -1,6 +1,6 @@
 # CPE334 Lab 6
 
-> Source: `Lab_6_Sprint_1_UAT.pdf`. Full text converted to Markdown. See [conversion and privacy notes](README.md).
+> Source: `Lab_6_Sprint_1_UAT.pdf`. Full text converted to Markdown from the course PDF.
 
 Independent user acceptance testing and defect management
 

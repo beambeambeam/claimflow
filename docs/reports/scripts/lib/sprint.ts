@@ -34,6 +34,18 @@ export interface SprintConfig {
   // Status text of manual checks in the AC table, by TEST id. Others get the
   // CI-check text.
   manualChecks?: Record<string, (commit: string) => string>;
+  // name -> repo path of a Markdown document md-to-tex converts from the
+  // working tree into content/data/md-<name>.tex (for documents that are not
+  // on GitHub yet, so render-docs cannot capture them).
+  localDocs?: Record<string, string>;
+  // Public GitHub pages for capture-github: a path under the repository URL,
+  // and a selector to crop to, or none for the top `height` pixels.
+  githubPages?: {
+    name: string;
+    path: string;
+    selector?: string;
+    height?: number;
+  }[];
 }
 
 export interface Sprint {

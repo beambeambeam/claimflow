@@ -1,0 +1,54 @@
+\partsection{B.3}{TDD red and green for rule, defect and change work}\label{B:3}
+
+The red and green commits below are taken from each PR's evidence table and \path{docs/traceability.md}, and each was checked to exist and to touch the files named with \texttt{git cat-file -t} and \texttt{git show --stat}. Except where output is shown below, they were not re-run at the red commits for this report; ``red'' means the commit adds the failing test before the code that makes it pass, as the PR and the matrix record. The commits are branch commits kept under each PR's Commits tab; the tag gives the released version. All of them are in \finaltag{}, and the tests named pass there (D.1).
+
+\begin{center}\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}p{2.5cm}p{2.5cm}p{4.3cm}p{4.3cm}p{1.9cm}@{}}
+\toprule \textbf{Rule or change, tests} & \textbf{Issue, PR (author / approver)} & \textbf{Red commit (author date, UTC+7)} & \textbf{Green commit (author date, UTC+7)} & \textbf{Released in} \\ \midrule \endhead
+BR-09 high-value approval to Pending finance; F08-TEST-02, 03, 05 & \#46, PR \#113 (\texttt{beambeambeam} / \texttt{Kiatisakk}) & \texttt{edce51e}, 2026-11-25 23:44: \path{claims_pending_finance_test.go} +186 and a stub \texttt{approveTarget} that always returns \texttt{APPROVED}, so the tests compile and fail & \texttt{f233bba}, 2026-11-25 23:46: ``send a high-value approval to Pending finance (BR-09)'' & \texttt{v0.1.2.0} \\
+BR-02 for final decisions; F08-TEST-08 & \#47, PR \#113 (\texttt{beambeambeam} / \texttt{Kiatisakk}) & \texttt{47ed2d5}, 2026-11-25 23:48: \path{claims_final_decision_test.go} +254 & \texttt{952c32d}, 2026-11-26 00:00 & \texttt{v0.1.2.0} \\
+F-10 Bangkok month edges; F10-TEST-05 (a defect caught by its red test) & \#49, PR \#119 (\texttt{Kiatisakk} / \texttt{beambeambeam}) & \texttt{c6c00ae}, 2026-11-27 18:08: \path{summary_test.go} +71 & \texttt{0336dc6}, 2026-11-27 18:10: one line in \path{dates.go}, \texttt{time.UTC} to \texttt{time.\allowbreak FixedZone(\allowbreak "Asia/\allowbreak Bangkok",\allowbreak{} 7*60*60)} & \texttt{v0.1.2.0} \\
+F-09 visibility and Bangkok date range; F09-TEST-03, 08 & \#48, PR \#118 (\texttt{beambeambeam} / \texttt{Kiatisakk}) & \texttt{d8c6710}, 2026-11-27 15:19: \path{list_all_test.go} +210 & \texttt{6f57aeb}, 2026-11-27 15:21: queries, service, migration \path{00003_claim_filters.sql} & \texttt{v0.1.2.0} \\
+Change L7/01, BR-04 minimum 10; F04-TEST-06, 07, 21, 24 & \#99, PR \#105 (\texttt{beambeambeam} / \texttt{Kiatisakk}, after changes requested) & \texttt{405c906}, 2026-11-24 23:24 (\path{act_test.go}, boundary 9/10) and \texttt{6cabc3e}, 2026-11-24 23:25 (HTTP, dialog, E2E) & \texttt{b51c058}, 2026-11-24 23:26: \texttt{feat!: require a 10 character reject reason} & \texttt{v0.1.0.0} \\
+Defect \#148, total message; F02-TEST-19 case & PR \#152 (\texttt{beambeambeam} / \texttt{Kiatisakk}, after changes requested) & \textbf{no red commit}: the test and the fix are one commit. Red shown by running the new test against the base \path{claim-form.tsx} at \texttt{2c72202}: ``the message stays at 50,000.00'' (output below) & \texttt{916af3b}, 2026-12-10 14:27 (+ \texttt{ac31a27}, 2026-12-10 19:54, after review) & \texttt{v0.1.2.1} \\
+Defect \#151, Summary end-before-start message; F10-TEST-08 case & PR \#152 (\texttt{beambeambeam} / \texttt{Kiatisakk}, after changes requested) & \textbf{no red commit}; red shown on the base \path{summary-page.tsx} at \texttt{2c72202}: ``the To input keeps its own min message'' (output below) & \texttt{15de283}, 2026-12-10 14:28 (+ \texttt{b91df9a}, 2026-12-10 19:54) & \texttt{v0.1.2.1} \\
+BR-05, 06, 07, 12 (chain A) & \#28, \#29, PR \#60 (\texttt{Kiatisakk} / \texttt{beambeambeam}) & \texttt{ca3a703}, 2026-11-14 11:40 & \texttt{7b4787d}, 2026-11-14 11:42 & \texttt{v0.0.3.0} \\
+BR-10, FR-17 sweep (chain B); F11-TEST-18, 22 & \#126, PR \#129 (\texttt{beambeambeam} / \texttt{Kiatisakk}, after changes requested) & \texttt{024932a}, 2026-12-01 20:47 & \texttt{aa13fa5}, 2026-12-01 20:56 & \texttt{v0.1.2.0} \\
+\bottomrule
+\end{longtable}
+\end{center}
+
+\noindent The squash commits on the staging branches and on \texttt{main} are not repeated here; each tag in the last column is listed with its commit in B.1. Dates are the git author dates of the branch commits.
+
+\subsubsection*{Red and green output, run for this report}
+
+For three of the pairs above the red commit was checked out and its tests were run (\texttt{go test -count=1}) in a clean worktree, and again at the green commit; the output is verbatim. The red output shows the failing assertions of the behaviour that did not exist yet; the green output shows the same tests passing.
+
+\noindent\textbf{BR-09 (F08-TEST-01 to 05)}, red at \texttt{edce51e}:
+\evidencefile{tdd-br09-red.txt}{content/data/tdd-br09-red.txt}
+Green at \texttt{f233bba}:
+\evidencefile{tdd-br09-green.txt}{content/data/tdd-br09-green.txt}
+
+\noindent\textbf{F-10 Bangkok month edges (F10-TEST-05)}, red at \texttt{c6c00ae}:
+\evidencefile{tdd-f10-month-red.txt}{content/data/tdd-f10-month-red.txt}
+Green at \texttt{0336dc6}:
+\evidencefile{tdd-f10-month-green.txt}{content/data/tdd-f10-month-green.txt}
+
+\noindent\textbf{F-11 sweep and frozen-claim edits (chain B, F11-TEST-18 and 22)}, red at \texttt{024932a}:
+\evidencefile{tdd-f11-red.txt}{content/data/tdd-f11-red.txt}
+Green at \texttt{aa13fa5}:
+\evidencefile{tdd-f11-green.txt}{content/data/tdd-f11-green.txt}
+
+\noindent\textbf{Defects \#148 and \#151 (PR \#152).} There is no red commit for either (the test and the fix were committed together), so the new tests were run for this report against the pre-fix code: the base commit \texttt{2c72202} with only the fix's test file copied in (red), and at \texttt{15de283}, which contains \texttt{916af3b} (green). Vitest, verbatim except that its box-drawing and arrow characters are written in ASCII.
+
+\noindent\textbf{\#148, F02-TEST-19} (``hides the total message once the running total is back within 50,000.00 THB''), red at \texttt{2c72202} with the test file of \texttt{916af3b}: 1 failed, 13 passed.
+\evidencefile{tdd-148-red.txt}{content/data/tdd-148-red.txt}
+Green at \texttt{15de283}: 14 of 14 passed.
+\evidencefile{tdd-148-green.txt}{content/data/tdd-148-green.txt}
+
+\noindent\textbf{\#151, F10-TEST-08} (``says the end date must be on or after the start date when To is typed before From''), red at \texttt{2c72202} with the test file of the fix: 1 failed, 8 passed, 5 skipped.
+\evidencefile{tdd-151-red.txt}{content/data/tdd-151-red.txt}
+Green at \texttt{15de283}: 9 passed, 5 skipped (the 5 skipped are the other tests of the file, filtered out by \texttt{-t "F10-TEST-08"}).
+\evidencefile{tdd-151-green.txt}{content/data/tdd-151-green.txt}
+
+\noindent\textbf{Honest exceptions.} The two defect fixes of PR \#152 are weaker evidence than the other pairs: each regression test was committed with its fix, so the red is shown by running the new test against the old code of \texttt{2c72202} (output above, run for this report; also recorded in \path{docs/traceability.md}, rows FR-02, NFR-08 and F10-TEST-08, after review finding 6280045818 asked for it), not by a red commit: the fix PR itself has no separate red commit. Contract F-06 0.3 accepts a mutation or base check only where the behaviour existed before its test; here the behaviour did not exist, so this is a deviation from Product DoD item 5. Earlier exceptions are listed in the matrix (Appendix F): tests that passed when written because earlier green commits already covered them, and E2E specs written after the code.

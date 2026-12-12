@@ -1,0 +1,120 @@
+\partsection{A.3}{Access restrictions on the live API, including endpoints added after Sprint 1}\label{A:3}
+
+A UI screenshot does not show backend protection, so the API of the deployed \finaltag{} was called directly, with one cookie jar per seed account (a Python script; the password was read from a private file and is shown as \texttt{<seed password>}), in four runs:
+\begin{itemize}\setlength\itemsep{1pt}
+\item \textbf{Run 1}, \path{content/data/live-check.txt}, 2026-12-11 22:19:00--22:19:06 (UTC+7): role and session checks on the Sprint 3 endpoints. It wrote no claim.
+\item \textbf{Run 2}, \path{content/data/live-check-2.txt}, 2026-12-12 04:10:47--04:10:51 (UTC+7), recorded as FV-12 in \path{docs/traceability.md} (deployed \finalsha{}): invalid transitions, the remaining endpoints added after Sprint 1, and read-backs of the A.2 demo claims. \textbf{15 of 15 requests returned the expected code}; every refused request left the claim unchanged (read-backs in the same file).
+\item \textbf{Run 3}, \path{content/data/live-check-3.txt}, 2026-12-12 13:42:15--13:42:17 (UTC+7; the file stamps 06:42 UTC), recorded as FV-13 in \path{docs/traceability.md} (deployed \finalsha{}): the endpoints that runs 1 and 2 had left to integration tests, called only with requests that must be refused. \textbf{9 of 9 requests returned the expected code} (summary, lines 147--157), and the read-backs show the draft, the Approved claim and the Receipt File unchanged. It also reads back (GET only) the Draft list of \texttt{req.anan}, lines 10--31 (F-05).
+\item \textbf{Run 4}, \path{content/data/live-check-4.txt}, 2026-12-12 15:36:54--15:36:57 (UTC+7; the file stamps 08:36 UTC), recorded as FV-14 in \path{docs/traceability.md} (\texttt{/health} reports \finalsha{}, line 2): the BR-04 reason rule and the F-07 withdraw cases that runs 1 to 3 had left to integration tests, again only requests that must be refused. \textbf{7 of 7 requests returned the expected code} (summary, lines 258--266). \texttt{rev.somchai} rejects the Submitted \texttt{CLM-LOAD-0013} with an empty reason (4:11) and with a 5-character reason (4:52), and returns it with an empty (4:95) and a 5-character reason (4:136): each is 422 with rule BR-04 (the reason must be 10 to 500 characters after trimming) and the read-backs (4:15, 4:56, 4:99, 4:140) show the claim still Submitted, version 1. \texttt{fin.wanida} final-rejects the Pending finance \texttt{CLM-LOAD-0005} with an empty reason: 422 BR-04 (4:226), still Pending finance, version 2 (4:230). Withdraw of \texttt{CLM-LOAD-0013} without a session is 401 (4:179) and by \texttt{rev.somchai}, who is not the owner, 403 (4:183), unchanged (4:187).
+\item \textbf{Run 5}, \path{content/data/live-check-5.txt}, 2026-12-12 16:26:53--16:28:29 (UTC+7; the file stamps 09:26--09:28 UTC), recorded as FV-15 in \path{docs/traceability.md} (\texttt{/health} reports \finalsha{}, line 2): GET only. Each of \texttt{req.anan}, \texttt{rev.somchai}, \texttt{rev.malee} and \texttt{fin.wanida} lists \texttt{GET /claims?scope=all} with every page, and every row is checked against the F-09 visibility rule quoted on lines 4--8. \textbf{4 of 4 users PASS} (summary, lines 86--91): 107, 74, 206 and 309 rows, none outside the rule. \texttt{CLM-2026-000067} is in \texttt{fin.wanida}'s list and not in \texttt{rev.somchai}'s, and his direct GET of it is 403 (lines 79--84).
+\end{itemize}
+All five outputs are verbatim except that long claim bodies are trimmed to the fields shown. In the table, ``1:32'' means \path{live-check.txt} line 32, ``2:101'' means \path{live-check-2.txt} line 101, ``3:34'' means \path{live-check-3.txt} line 34 ``4:179'' means \path{live-check-4.txt} line 179 and ``5:28'' means \path{live-check-5.txt} line 28 (the line numbers printed beside the listings below). A cell ``integration test only'' names the Go test that asserts the case; that request was not called on the deployed service.
+
+\begin{center}\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{4.1cm}>{\raggedright\arraybackslash}p{1.1cm}>{\raggedright\arraybackslash}p{4.9cm}>{\raggedright\arraybackslash}p{2.1cm}>{\raggedright\arraybackslash}p{3.6cm}@{}}
+\toprule \textbf{Endpoint added after Sprint 1} & \textbf{Feature} & \textbf{Check (one request per row)} & \textbf{Result} & \textbf{Lines (and read-back)} \\ \midrule \endhead
+\texttt{PUT /claims/\{id\}} (edit a Draft or Returned claim) & F-05, F-06 & No session & 401 & 2:101 \\
+ &  & \texttt{req.ploy} edits \texttt{req.anan}'s Returned claim & 403 & 2:125; unchanged 2:133 \\
+\midrule
+\texttt{DELETE /claims/\{id\}} (delete a Draft) & F-05 & No session & 401 & 3:34 \\
+ &  & \texttt{req.ploy} deletes \texttt{req.anan}'s Draft & 403 & 3:38; Draft still exists 3:42 \\
+ &  & Owner deletes a Draft & 204 & live-409-recovery.txt \\
+\midrule
+\texttt{POST /claims/\{id\}/\allowbreak{}submit} (submit a Draft, resubmit a Returned claim) & F-05, F-06 & No session & 401 & 2:109 \\
+ &  & \texttt{req.ploy} resubmits \texttt{req.anan}'s claim & 403 & 2:129 \\
+\midrule
+\texttt{POST /claims/\{id\}/\allowbreak{}reject} & F-04 & \texttt{rev.somchai}, empty reason & 422 BR-04 & 4:11; unchanged 4:15 \\
+ &  & \texttt{rev.somchai}, 5-character reason & 422 BR-04 & 4:52; unchanged 4:56 \\
+\midrule
+\texttt{POST /claims/\{id\}/\allowbreak{}return} & F-06 & No session & 401 & 2:105 \\
+ &  & \texttt{rev.somchai}, not the assigned reviewer & 403 & 2:156 \\
+ &  & \texttt{rev.somchai}, empty reason & 422 BR-04 & 4:95; unchanged 4:99 \\
+ &  & \texttt{rev.somchai}, 5-character reason & 422 BR-04 & 4:136; unchanged 4:140 \\
+\midrule
+\texttt{POST /claims/\{id\}/\allowbreak{}withdraw} & F-07 & No session & 401 & 4:179 \\
+ &  & \texttt{rev.somchai}, not the owner & 403 & 4:183; unchanged 4:187 \\
+ &  & \texttt{req.ploy} on another requester's claim & 403 & 1:102; unchanged 1:106 \\
+\midrule
+\texttt{POST /claims/\{id\}/\allowbreak{}final-approve} & F-08 & No session & 401 & 1:32 \\
+ &  & \texttt{rev.somchai}, not Finance & 403 & 1:82 \\
+\midrule
+\texttt{POST /claims/\{id\}/\allowbreak{}final-reject} & F-08 & No session & 401 & 3:64 \\
+ &  & \texttt{rev.somchai}, not Finance & 403 & 1:86; 3:68 \\
+ &  & \texttt{fin.wanida} on an Approved claim (BR-03) & 409 INVALID\_\allowbreak{}TRANSITION & 3:72; unchanged 3:76 \\
+ &  & \texttt{fin.wanida}, empty reason (BR-04) & 422 BR-04 & 4:226; unchanged 4:230 \\
+\midrule
+\texttt{GET /claims?scope=finance} & F-08 & No session & 401 & 1:20 \\
+ &  & \texttt{req.anan} & 403 & 1:54 \\
+ &  & \texttt{rev.somchai} & 403 & 1:78 \\
+ &  & \texttt{fin.wanida} & 200 & 1:66 \\
+\midrule
+\texttt{GET /claims?scope=all} & F-09 & No session & 401 & 1:24 \\
+ &  & Every role may list; each user's rows match the visibility rule (4 users, 696 rows) & 200 & 5:28; 5:41; 5:58; 5:77 \\
+ &  & A claim of another requester, read & 403 & 1:98 \\
+\midrule
+\texttt{GET /reports/summary} & F-10 & No session & 401 & 1:28 \\
+ &  & \texttt{req.anan} & 403 & 1:50 \\
+ &  & \texttt{rev.malee} gets only her assigned claims & 200 & 2:488 (Finance: 2:292) \\
+\midrule
+\texttt{POST /receipt-files} & F-11 & No session & 401 & 2:97 \\
+\midrule
+\texttt{GET /receipt-files/\{id\}/\allowbreak{}content} & F-11 & No session & 401 & 2:121 \\
+ &  & \texttt{rev.somchai}, not assigned & 403 & 2:117 \\
+ &  & \texttt{req.ploy} & 403 & 2:113 \\
+\midrule
+\texttt{POST /receipt-files/\{id\}/\allowbreak{}complete} & F-11 & No session & 401 & 3:107 \\
+ &  & \texttt{req.ploy} on \texttt{req.anan}'s file & 403 & 3:115; file still attached 3:123 \\
+\midrule
+\texttt{DELETE /receipt-files/\{id\}} & F-11 & No session & 401 & 3:111 \\
+ &  & \texttt{req.ploy} & 403 & 3:119; file still attached 3:123 \\
+\midrule
+\multicolumn{5}{@{}l}{\textit{Sprint 1 endpoints re-checked on the final release}} \\ \midrule
+\texttt{GET /auth/me}, \texttt{GET /claims?scope=mine} & F-01, F-03 & No session & 401 & 1:12; 1:16 \\
+\midrule
+\texttt{GET /claims?scope=review} & F-04 & \texttt{req.anan} & 403 & 1:58 \\
+\midrule
+\texttt{GET /claims/\{id\}} & F-03 & \texttt{rev.somchai}, not assigned & 403 & 1:90 \\
+ &  & \texttt{req.ploy} on another requester's claim & 403 & 1:98 \\
+\midrule
+\texttt{POST /claims/\{id\}/\allowbreak{}approve} & F-04 & \texttt{req.anan} approving her own claim (BR-01, BR-02) & 403 & 2:160 \\
+
+\bottomrule
+\end{longtable}
+\end{center}
+
+No case is left to integration tests only: the All Claims visibility filter is checked on the deployed service in run 5. Withdraw without a session and as a non-owner are now live checks (run 4). F01-TEST-12 is the route inventory test: every operation in \path{openapi.yaml} is 401 without a session.
+
+\subsubsection*{Invalid transitions on the live service}
+
+The lifecycle rules are enforced by the API itself, not only by hidden buttons (run 2, lines 10--93). Each refused request returns 409 \texttt{INVALID\_TRANSITION} with the rule, and the read-back shows the claim unchanged:
+\begin{itemize}\setlength\itemsep{1pt}
+\item \texttt{req.anan} withdraws her Approved \texttt{CLM-2026-000062} (Demo 1): 409, BR-16 ``Only a submitted or returned claim can be withdrawn.'' (2:12).
+\item \texttt{rev.malee} approves the same, already Approved claim again: 409, BR-03 (2:16). Read-back: still \texttt{APPROVED}, version 2, the same three history rows (2:20).
+\item \texttt{req.anan} withdraws \texttt{CLM-LOAD-0140}, which is Pending finance: 409, BR-16 (2:49); read-back still \texttt{PENDING\_FINANCE} (2:53).
+\item \texttt{req.anan} submits her Withdrawn \texttt{CLM-2026-000064} (Demo 3): 409, BR-03 ``Only a draft or a returned claim can be submitted.'' (2:91).
+\end{itemize}
+
+\evidencelines{content/data/live-check-2.txt}{1}{187}
+\evidencelines{content/data/live-check-2.txt}{643}{659}
+
+\noindent\textbf{Run 3} (\path{live-check-3.txt}): the Draft list read-back (lines 10--31), the refused requests with their read-backs (lines 32--146) and the summary (lines 147--157). The password is shown as \texttt{<seed password>}; every request here is one the API must refuse, and each read-back shows nothing changed.
+
+\evidencelines{content/data/live-check-3.txt}{1}{157}
+
+\noindent\textbf{Run 4} (\path{live-check-4.txt}): the BR-04 reason checks (lines 9--175), the withdraw checks (lines 177--222), the final-reject check (lines 224--256) and the summary (lines 258--266). Every request is one the API must refuse; each read-back shows nothing changed.
+
+\evidencelines{content/data/live-check-4.txt}{1}{266}
+
+\noindent\textbf{Run 5} (\path{live-check-5.txt}): the visibility rule (lines 4--8), each user's list and rule check (lines 10--84) and the summary (lines 86--91). GET only; the password is shown as \texttt{<seed password>}.
+
+\evidencelines{content/data/live-check-5.txt}{1}{91}
+
+Run 1 also reads back \texttt{req.anan}'s oldest claim, \texttt{CLM-LOAD-0010} (created by \texttt{seed:load} for July 2026), with its \texttt{SUBMIT}, \texttt{APPROVE} and \texttt{FINAL\_APPROVE} history after every later deploy; durability across the redeploys of 10 and 11 December is in D.4.
+
+\evidencelines{content/data/live-check.txt}{1}{109}
+
+\subsubsection*{Version conflict and recovery from expected failures}
+
+On the same deployed release (12 Dec, 02:58--02:59 UTC+7), as \texttt{req.anan}: (1) a claim with a Meals item of 1,600.00 is refused with 422 and rule BR-12 on \texttt{items[0].amount}, and no claim is created; the same claim corrected to 1,500.00 is accepted (201, \texttt{CLM-2026-000059}, Submitted), the recovery shown in the browser in A.2 Demo 4. (2) A submit with a stale version (\texttt{If-Match: "7"} on a version-0 draft, \texttt{CLM-2026-000060}) is refused with 409 \texttt{CONFLICT}; the read-back shows the draft unchanged (Draft, version 0), and the draft is then deleted with its current version (204, then 404). \texttt{CLM-2026-000059} stays in the demo data (back matter, L-02).
+
+\evidencefile{live-409-recovery.txt}{content/data/live-409-recovery.txt}
