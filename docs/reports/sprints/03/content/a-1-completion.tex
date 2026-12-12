@@ -1,0 +1,37 @@
+\partsection{A.1}{Product completion table}\label{A:1}
+
+The agreed scope is F-01 to F-11 in \path{docs/features.md} (Appendix A.2), with the approved changes recorded there and in the SRS revision history: L7/01 (BR-04 reason minimum 5 to 10 characters, Lab 7, PR \#101 and PR \#105), F-11 Receipt Files added to Sprint 3 in SRS 0.4 (PR \#123, replacing the dropped idea \#61), and the Lab 6 and Sprint 3 UAT defect fixes (\#86, \#87, \#148, \#151). Every feature is in the assessed release \finaltag{} (\finalsha). \emph{Status} is the final status on that commit; the evidence column points to the parts of this report that show it.
+
+\begin{center}\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}p{2.9cm}p{1.1cm}p{1.6cm}p{2.4cm}p{1.8cm}p{1.6cm}p{4.2cm}@{}}
+\toprule \textbf{Feature} & \textbf{Sprint} & \textbf{Contract (AC, TEST)} & \textbf{Implemented in (PR)} & \textbf{First release} & \textbf{Status} & \textbf{Final evidence} \\ \midrule \endhead
+F-01 Authentication and roles & 1 & 0.7 (21, 24) & \#36, \#56, \#58, \#59 & \texttt{v0.0.3.0} & Complete & A.3 live 401/403; D.1 Go/web in CI; CF-UAT-07 \\ \midrule
+F-02 Submit a claim & 1 & 0.8 (14, 21) & \#60; fixes \#91, \#92, \#152 & \texttt{v0.0.3.0} & Complete & A.2 Demo 1 and 4 (BR-12); CF-UAT-01, CF-UAT-02 re-test \\ \midrule
+F-03 My Claims & 1 & 0.3 (11, 12) & \#63 & \texttt{v0.0.3.0} & Complete & A.2 Demo 1 read-back; CF-UAT-06 \\ \midrule
+F-04 Review decision & 1 & 0.10 (20, 24) & \#65; L7/01 \#105 & \texttt{v0.0.3.0} & Complete & A.2 Demo 1; CF-UAT-01, CF-UAT-05 \\ \midrule
+F-05 Drafts & 2 & 0.3 (20, 26) & \#104 & \texttt{v0.1.1.0} & Complete & D.1; CF-UAT-08 (PASS); live read-back of the Draft list, \path{live-check-3.txt} lines 10--31 (FV-13) \\ \midrule
+F-06 Return and resubmit & 2 & 0.4 (13, 17) & \#108 & \texttt{v0.1.1.0} & Complete & A.2 Demo 2; CF-UAT-09 \\ \midrule
+F-07 Withdraw & 2 & 0.2 (10, 13) & \#108 & \texttt{v0.1.1.0} & Complete & A.2 Demo 3; CF-UAT-10 \\ \midrule
+F-08 Two-stage approval & 3 & 0.3 (14, 19) & \#113 & \texttt{v0.1.2.0} & Complete & A.2 Demo 1; A.3 final-approve 403; CF-UAT-11, CF-UAT-12 \\ \midrule
+F-09 Filter and search & 3 & 0.4 (11, 13) & \#118 & \texttt{v0.1.2.0} & Complete & A.2 Demo 6; CF-UAT-13 \\ \midrule
+F-10 Decision summaries & 3 & 0.5 (12, 13) & \#119, \#120; fix \#152 & \texttt{v0.1.2.0} & Complete & A.2 Demo 7; C.3 NFR-07; CF-UAT-14 re-test \\ \midrule
+F-11 Receipt Files & 3 & 0.8 (23, 25) & \#129, \#130, \#134, \#137 & \texttt{v0.1.2.0} & Complete & A.2 Demo 5; CF-UAT-15 \\
+\midrule
+\multicolumn{7}{@{}l}{\textit{Approved changes and fixes, each with its status}} \\ \midrule
+L7/01 reject reason 10 to 500 characters (BR-04) & Lab 7 & SRS 0.3, F-04 0.8 & \#99; \#101, \#105 & \texttt{v0.1.0.0} & Complete & B.3 (red \texttt{405c906}, green \texttt{b51c058}); F04-TEST-06, 07, 21, 24; CF-UAT-05 \\
+F-11 Receipt Files added to Sprint 3, replacing F-EXTRA-01 & 3 & SRS 0.4, F-11 0.1 & \#123 & \texttt{v0.1.2.0} & Complete & A.2 Demo 5; B.1 contract table; CF-UAT-15 \\
+\#61 F-EXTRA-01 receipt files for line items (planned for Sprint 3) & 3 & none & -- & -- & Dropped & Closed as not planned on 2026-11-24: replaced by F-11 in SRS 0.4 (B.1) \\
+Lab 6 UAT fixes \#86 (whitespace-only text), \#87 (double submit) & Lab 6 & F-02 & \#92, \#91; release \#93 & no tag & Complete & D.2 (earlier UAT); B.1 \\
+Sprint 3 UAT fixes \#148 (total banner), \#151 (Summary date message) & after 3 & F-02 0.8 & \#152 & \texttt{v0.1.2.1} & Complete & D.2 re-tests PASS; B.3 \\
+Landing page (PR \#154) & after 3 & none & \#154 & \finaltag{} & Complete, presentation only; not a contract feature & D.5; DEBT-07 (B.1) \\
+\bottomrule
+\end{longtable}
+\end{center}
+
+\noindent\textbf{Disclosures.} (1) \finaltag{} adds a public landing page (PR \#154, merged 11 Dec). It is not in the agreed scope and has no contract; it went into \texttt{main} after the Sprint 3 release, during the period the plan reserved for fixes. It changed no API route, rule or migration: under \path{apps/api} it changes only the Go version (1.27.4 to 1.27.5, a security update for standard-library advisories, DEF-10 in D.3) and the indirect module \texttt{golang.org/x/net} (0.63.0 to 0.64.0) in \path{go.mod}, \path{go.sum}, \path{tools.mod} and \path{golangci-lint.mod} (\texttt{git diff v0.1.2.1 v0.1.3.0 -- apps/api}); the rest is the web front end, and the full CI suite and the live checks were rerun on it (D.1, A.3). (2) The final E2E run on \finalsha{} (D.1, p.~\pageref{D:1}): 12 of 12 Playwright tests pass with the per-test timeout raised to 90 s; the first full run at the default 30 s passed 10 of 12, with two timeouts caused by the speed of the test machine. Both runs are shown; the 12 of 12 rerun is the result counted below.
+
+\subsubsection*{Completion by acceptance criterion}
+
+One row per AC of the eleven contracts. \emph{Covers} is the requirement column of the contract's AC table; \emph{Implementation} names the endpoint, code unit or web component; \emph{Executed verification} lists the planned tests of the contract's STS for that AC (\texttt{F0N-T0M} abbreviates \texttt{F0N-TEST-0M}); \emph{Result} counts the tests that passed in this report's runs on \finalsha{} (Go: D.1 run; Vitest: CI run 48791849106, 250 of 250; E2E: D.1). Generated by \path{docs/reports/scripts/gen-ac-table.ts} from the contracts, the test sources and the Go JSON stream. The planned-test-to-actual-test table is in Appendix F.2 (p.~\pageref{app:F2}).
+
+\inputif{completion-table (gen-ac-table 03)}{content/data/completion-table.tex}

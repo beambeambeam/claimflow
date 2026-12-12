@@ -1,0 +1,29 @@
+# commit: 15de283 (fix)
+# test file: apps/web/src/features/reports/__test__/summary-page.test.tsx
+# command: cd apps/web && bun x vp test run src/features/reports/__test__/summary-page.test.tsx -t "F10-TEST-08"
+# date: 2026-12-12
+# source: F10-TEST-08 green
+
+
+ RUN  v5.1.2 <repo>/apps/web
+
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+
+ Test Files  1 passed (1)
+      Tests  9 passed | 5 skipped (14)
+   Start at  15:41:08
+   Duration  19.24s (tests 47%, import 28%, environment 21%, transform 4%)
+

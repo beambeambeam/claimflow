@@ -1,0 +1,15 @@
+# commit: 916af3b/15de283 (fix)
+# test file: apps/web/src/features/claims/__test__/claim-form.test.tsx
+# command: cd apps/web && bun x vp test run src/features/claims/__test__/claim-form.test.tsx -t "F02-TEST-19"
+# date: 2026-12-12
+# source: F02-TEST-19 green, run at 15de283 (contains 916af3b)
+
+
+ RUN  v5.1.2 <repo>/apps/web
+
+
+ Test Files  1 passed (1)
+      Tests  14 passed (14)
+   Start at  15:40:21
+   Duration  40.15s (tests 70%, import 20%, environment 9%, transform 1%)
+

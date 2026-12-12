@@ -1,0 +1,38 @@
+\partsection{C.1}{The final documents and where they are}\label{C:1}
+
+The documents describe the released behaviour of \finaltag{}, including the approved changes (L7/01 in SRS 0.3 and F-04 0.8; F-11 in SRS 0.4, re-baselined to SRS 1.0 on 2026-12-11 with no requirement changed; the S3-to-GCS change in F-11 0.4 and ADR 0002) and the final data, access and deployment design (System-Level SDS: schema, permission matrix, Cloud Run, Cloud SQL and GCS). Each is reproduced in full in the appendices.
+
+\begin{center}\small\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}p{5.2cm}p{5.6cm}p{2.4cm}p{2.6cm}@{}}
+\toprule \textbf{Document} & \textbf{File} & \textbf{Version} & \textbf{Page} \\ \midrule \endhead
+Software Requirements Specification (FR-01 to FR-17, BR-01 to BR-18, NFR-01 to NFR-10) & \path{docs/srs.md} & 1.0 (docs PR) & \pageref{app:A1} \\
+Feature inventory (F-01 to F-11, responsibilities SR-01 to SR-07) & \path{docs/features.md} & 1.2 (docs PR) & \pageref{app:A2} \\
+System-Level SDS & \path{docs/system-sds.md} & 1.1 (docs PR) & \pageref{app:B1} \\
+ADR 0001 Finance Officer reviews a department head & \path{docs/adr/0001-...md} & accepted & \pageref{app:B2} \\
+ADR 0002 Receipt Files in GCS with signed URLs & \path{docs/adr/0002-...md} & accepted & \pageref{app:B3} \\
+F-01 Authentication (AC, STS) & \path{docs/sprints/sprint-1/F-01-authentication.md} & 0.7 & \pageref{app:C1} \\
+F-02 Submit a claim & \path{.../sprint-1/F-02-submit-claim.md} & 0.8 & \pageref{app:C2} \\
+F-03 My Claims & \path{.../sprint-1/F-03-my-claims.md} & 0.3 & \pageref{app:C3} \\
+F-04 Review decision & \path{.../sprint-1/F-04-review-decision.md} & 0.10 & \pageref{app:C4} \\
+Sprint 1 Definition of Done & \path{.../sprint-1/definition-of-done.md} & & \pageref{app:C5} \\
+F-05 Drafts & \path{.../sprint-2/F-05-drafts.md} & 0.3 & \pageref{app:D1} \\
+F-06 Return and resubmit & \path{.../sprint-2/F-06-return-resubmit.md} & 0.4 & \pageref{app:D2} \\
+F-07 Withdraw & \path{.../sprint-2/F-07-withdraw.md} & 0.2 & \pageref{app:D3} \\
+Sprint 2 Definition of Done & \path{.../sprint-2/definition-of-done.md} & & \pageref{app:D4} \\
+F-08 Two-stage approval & \path{.../sprint-3/F-08-two-stage-approval.md} & 0.3 & \pageref{app:E1} \\
+F-09 Filter and search & \path{.../sprint-3/F-09-filter-and-search.md} & 0.4 & \pageref{app:E2} \\
+F-10 Decision summaries & \path{.../sprint-3/F-10-decision-summaries.md} & 0.5 & \pageref{app:E3} \\
+F-11 Receipt Files & \path{.../sprint-3/F-11-receipt-files.md} & 0.8 & \pageref{app:E4} \\
+Sprint 3 (Product) Definition of Done & \path{.../sprint-3/definition-of-done.md} & 0.2 & \pageref{app:E5} \\
+Traceability matrix, full & \path{docs/traceability.md} & docs PR & \pageref{app:F1} \\
+Planned test to actual test on \finalsha{} & generated (\texttt{gen-ac-table}) & & \pageref{app:F2} \\
+Sprint 3 UAT handoff (cases CF-UAT-01 to CF-UAT-16) & \path{docs/sprints/sprint-3/uat/uat-handoff.md} & docs PR & \pageref{app:G1} \\
+Sprint 3 UAT results, triage, fixes and retests & \path{docs/sprints/sprint-3/uat/uat-report.md} & docs PR & \pageref{app:G5} \\
+F-10 index check (EXPLAIN ANALYZE) & \path{docs/perf/f10-index-check.md} & & \pageref{app:G2} \\
+NFR-07 timed runs, \texttt{v0.1.2.0} and \finaltag{} & \path{docs/perf/nfr-07-*.md} & & \pageref{app:G3}, \pageref{app:G4} \\
+Defect, limitation and debt register & \path{docs/defects-and-debt.md} & docs PR & \pageref{app:H1} \\
+\bottomrule
+\end{longtable}
+\end{center}
+
+\noindent The contracts carry their AC tables (\texttt{FNN-AC-MM}) and Software Test Specifications (\texttt{FNN-TEST-MM}, with level and the AC each covers). The final re-baseline after \finalsha{} raised the SRS to 1.0, the feature inventory to 1.2 (final status per feature) and the SDS to 1.1 so that they describe \finaltag{} (1.1 also corrected its technology-stack rows against the code); no requirement changed (traceability change log, 2026-12-11 and 2026-12-12). These, the Product DoD 0.3, the traceability matrix (final result and version columns), the defect register and the NFR-07 result of \finaltag{} are merged to \texttt{main} in the documentation PR \docsPR{} (commit \docsCommit{}); the column ``docs PR'' above marks them, and each appendix names its source in its first line. They are documentation only and change no code.

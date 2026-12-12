@@ -1,0 +1,54 @@
+\partsection{B.2}{Two reviewed Issue/PR chains from different sprints}\label{B:2}
+
+Chain A is Sprint 1 rule work by \texttt{Kiatisakk} reviewed by \texttt{beambeambeam}; chain B is Sprint 3 feature work by \texttt{beambeambeam} reviewed by \texttt{Kiatisakk}. Neither was used in the Sprint 1 or Sprint 2 report. Times are UTC as GitHub records them unless marked UTC+7. The review screenshots are captured from the pull request pages by \path{docs/reports/scripts/render-reviews.ts}.
+
+\subsubsection*{Chain A, Sprint 1: F-02 submit a claim and its rules (PR \#60)}
+
+\begin{center}\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}>{\bfseries}p{2.8cm}p{13.4cm}@{}}
+\toprule
+Issues & \#28 ``F-02/01: Submit a valid claim end to end'' and \#29 ``F-02/02: Claim rules with field-level errors'', opened by \texttt{beambeambeam} 2026-11-07 06:33, assigned to \texttt{Kiatisakk}, closed 2026-11-14 09:24 after the merge \\
+Contract first & \path{docs/sprints/sprint-1/F-02-submit-claim.md} 0.1 (\texttt{9471905}), merged in PR \#23 (\texttt{e3d6afa}, 2026-11-07 01:05 UTC+7); first implementation commit \texttt{00151af} 2026-11-14 03:03 UTC+7. IDs F02-AC-01 to 14, F02-TEST-01 to 21 \\
+Branch & \texttt{feat/submit-claim} from \texttt{sprint-1}; 40 commits; 47 files, +4,805 / $-$103 \\
+PR & \#60 into \texttt{sprint-1}, opened 2026-11-14 05:46 by \texttt{Kiatisakk}; body ``Closes \#28, Closes \#29'' with a red/green table per TEST ID \\
+Review & \texttt{beambeambeam} review 5903034779 (08:11) with four inline comments; the author answered every thread (09:09); approved 5903362752 (09:12) \\
+Substantive finding & ``\textbf{E2E not in CI.} Contract \S7 item 1 says every F02-TEST row passes in CI. \texttt{ci.yml} has no Playwright step, so F02-TEST-21 only ran once locally at \texttt{b4f8360}. Add a CI job, or record this as a known gap in the contract.'' Inline 4572482465: ``\texttt{?? 0} shows [0.00 THB] if \texttt{claim.total} ever fails to parse, which hides a contract break and looks like a real total.'' \\
+Fixes & \texttt{c9d6935} (F-02 0.3: date message row and the E2E known gap), red \texttt{2c22063} then \texttt{33d6fc7} (show the raw total, not 0.00), \texttt{c66120e}, \texttt{8d52772}, \texttt{86b7ed4} \\
+TDD & BR-05, BR-06, BR-07, BR-12 (F02-TEST-04, 06, 08, 09, 11): red \texttt{ca3a703} (2026-11-14 11:40 UTC+7, \path{rules_test.go} +214) then green \texttt{7b4787d} (11:42, \path{rules.go} +85); further pairs \texttt{4d643ac}/\texttt{74b1fa6}, \texttt{efba528}/\texttt{c7d95f0}, \texttt{a30f7ef}/\texttt{031729a}, \texttt{a694857}/\texttt{a1f93b8} \\
+CI & PR head \texttt{c9d6935}, CI run 43579166743, success \\
+Staging integration & squash \texttt{a60fcf1} into \texttt{sprint-1}, 2026-11-14 09:16, merged by \texttt{beambeambeam} \\
+Release & release PR \#69 \texttt{sprint-1} to \texttt{main} (\texttt{Kiatisakk}; approved by \texttt{beambeambeam}, review 5909850223, 2026-11-15 08:28), merge \texttt{ac5bce5} 08:31, tag \texttt{v0.0.3.0}; first deployed after the Lab 5 pipeline (Deploy demo 44374575601) \\
+Later & F-02 0.5 (Lab 6 UAT \#86), 0.7 (\#70), 0.8 (Sprint 3 UAT \#148 via \#152), all in \finaltag{} \\
+\bottomrule
+\end{longtable}
+\end{center}
+
+\evidencehalf{figures/github/pr60-header.png}{Chain A: PR \#60, \texttt{feat/submit-claim} into \texttt{sprint-1}, by \texttt{Kiatisakk}, merged by \texttt{beambeambeam}.}
+\evidence{figures/github/pr60-review.png}{Chain A: review 5903034779 by \texttt{beambeambeam} with the E2E-in-CI finding.}
+\evidencehalf{figures/github/pr60-thread-total.png}{Chain A: inline thread 4572482465 on the hidden parse failure of the total, and the author's answer.}
+\evidencehalf{figures/github/pr60-approved.png}{Chain A: approval 5903362752 after the fixes.}
+
+\subsubsection*{Chain B, Sprint 3: F-11 Receipt Files (PR \#129)}
+
+\begin{center}\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}>{\bfseries}p{2.8cm}p{13.4cm}@{}}
+\toprule
+Issues & \#125 ``F-11/02: Attach Receipt Files on New Claim and open them from Claim Detail'' and \#126 ``F-11/03: Receipt Files on Drafts and Returned claims, and the sweep'', opened by \texttt{beambeambeam} 2026-12-01 11:34, closed 2026-12-02 16:30; parent ticket \#124 (F-11/01). \#125 and \#126 were done by \texttt{beambeambeam}; the assignee field was left empty and filled in on 2026-12-12 \\
+Contract first & \path{docs/sprints/sprint-3/F-11-receipt-files.md} 0.1 (\texttt{6246210}, 2026-11-28), reviewed in PR \#123 (\texttt{Kiatisakk}: changes requested 6129541935, approved 6130204167), merged \texttt{bb7fe56} 2026-12-01 18:28 UTC+7 with ADR 0002 and SRS 0.4; first implementation commit \texttt{c81474c} (a test), authored 20:01, committed 20:39 UTC+7 \\
+Branch & \texttt{feat/receipt-files-new-claim} from \texttt{sprint-3}, with the stacked \texttt{feat/receipt-files-drafts-sweep} (\#130); 21 commits; 72 files, +6,274 / $-$433 \\
+PR & \#129 into \texttt{sprint-3}, opened 2026-12-01 13:41 by \texttt{beambeambeam}; ``Closes \#125 / Closes \#126'' with red/green tables \\
+Review & \texttt{Kiatisakk}: changes requested 6153114053 (2026-12-02 14:48; three blocking findings, four follow-ups); the author answered 15:08 to 15:10; approved 6154599151 (16:09) after re-reviewing \texttt{1c799a3..724408e} \\
+Substantive finding & Inline 4771373310: ``F11-AC-15, F11-TEST-17, \S1.8, and the AC of \#126 all say 409 \texttt{INVALID\_TRANSITION} with BR-03. This asserts BR-10. BR-10 is correct under F05-AC-06, so changing the code would break F-05. Could you add a contract v0.3 row in this PR that changes F11-AC-15, F11-TEST-17, and the \S1.8 row to BR-10?'' Also: F11-TEST-01 and 12 not run although the DoD needs them; \texttt{LockReceiptFiles} locks without \texttt{ORDER BY} (deadlock risk) \\
+Fixes & \texttt{bcb2e82} and \texttt{03dc3ca} (contract 0.3), \texttt{5b034a3} (F11-TEST-01 manual run recorded), \texttt{1849238} and \texttt{724408e} (F11-TEST-12, \path{.env.example}), \texttt{84b98fb} (\texttt{ORDER BY rf.id}), \texttt{3171b7a} (bucket failures tested), \texttt{c5a6201} (ADR 0002) \\
+TDD & F11-TEST-04, 05: red \texttt{c81474c}, green \texttt{b1f41ed}; F11-TEST-18, 22: red \texttt{024932a} (2026-12-01 20:47 UTC+7, \path{receipts_drafts_test.go} +425), green \texttt{aa13fa5} (20:56, \path{sweep.go}); F11-TEST-16, 17, 19, 20 passed when written, stated as no red \\
+CI & PR head \texttt{724408e}, CI run 46911408729, success \\
+Staging integration & squash \texttt{5678c79} into \texttt{sprint-3}, 2026-12-02 16:11, merged by \texttt{Kiatisakk}; follow-ons in \texttt{sprint-3}: \#131 (F-11 0.4, S3 to GCS), \#134, \#137 \\
+Release & release PR \#140 to \texttt{main} (\texttt{Kiatisakk}; approved by \texttt{beambeambeam} 6211187507, 2026-12-06 14:23), merge \texttt{8ad0bc4} 14:36, tag \texttt{v0.1.2.0}; Deploy demo 47662685979 success; deployed checks recorded in \#142 and \#143. Carried unchanged into \finaltag{} \\
+\bottomrule
+\end{longtable}
+\end{center}
+
+\evidencehalf{figures/github/pr129-header.png}{Chain B: PR \#129, \texttt{feat/receipt-files-new-claim} into \texttt{sprint-3}, by \texttt{beambeambeam}, merged by \texttt{Kiatisakk}.}
+\evidence{figures/github/pr129-changes-requested.png}{Chain B: changes requested 6153114053 by \texttt{Kiatisakk}.}
+\evidencehalf{figures/github/pr129-thread-br10.png}{Chain B: inline thread 4771373310: the contract said BR-03 where BR-10 is right; resolved by contract revision 0.3.}
+\evidencehalf{figures/github/pr129-approved.png}{Chain B: approval 6154599151 after the re-review.}

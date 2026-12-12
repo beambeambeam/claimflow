@@ -1,0 +1,168 @@
+\partsection{A.2}{Program demonstrations on the deployed final release}\label{A:2}
+
+Eight demonstrations, all on the deployed service \deployurl{} while \texttt{/api/v1/health} reported \finalshafull{} (\finaltag, revision \texttt{claimflow-00032-w4w}), on 2026-12-12 between 03:18 and 03:20 (UTC+7), screenshots at device scale 2, in Chrome with synthetic data and the seed accounts. They were taken by \path{docs/reports/sprints/03/demo.ts} (Playwright, \texttt{bun run capture-demo 03}), not by hand; the seed password was read from a private file into the process environment and typed only into the masked field. Screenshots are cropped below the last content.
+Together they span the three sprints (F-02, F-04 in Sprint 1; F-06, F-07 in Sprint 2; F-08 to F-11 in Sprint 3), show transitions, the server total and history entries, saved data read back from the API, a rule rejection, and backend evidence for access (A.3).
+The run created claims \texttt{CLM-2026-000062} to \texttt{000066} on the demo database; one more, \texttt{CLM-2026-000067} (12 Dec 05:27), was created only to capture the Return dialog of Demo 2. An earlier capture run on 11 Dec (\texttt{CLM-2026-000053} to \texttt{000056}) was replaced by this one so that every screenshot is at full resolution; its claims, and \texttt{CLM-2026-000052} left Submitted by a first attempt that looked for the claim on page 1 of the Review Queue, stay in the demo data (back matter, L-02).
+
+\textbf{Capture time in the claim titles.} The demo claim titles carry the capture time in UTC (for example ``Final demo two-stage 2026-12-11 20:18''): 2026-12-11 20:18 UTC is 12 December 03:18 UTC+7, the time used everywhere else in this report.
+
+\textbf{Version identification and entry point.} Before the demonstrations, the browser opens the landing page of the deployed service and \texttt{/api/v1/health}, which returns the full SHA of \finalsha{}.
+
+\evidence{figures/demo/a0-1-landing.png}{The landing page \texttt{/} of the deployed release (PR \#154), first screen, logged out.\label{fig:landing}}
+\evidencesmall{figures/demo/a0-2-health-version.png}{\texttt{GET /api/v1/health} in the browser: the \texttt{version} field is the full SHA of \finalsha{}, the assessed release.}{0.6}
+
+\subsection*{Demo 1: submit, approve to Pending finance, final approve, read back (Sprints 1 and 3)}
+
+\demofacts
+ {F-02, F-04, F-08, F-03; F02-AC-01, F02-AC-08, F04-AC-04, F08-AC-01, F08-AC-05, F08-AC-12, F08-AC-13, F03-AC-05; BR-09, BR-08, FR-07; \finaltag{} / \finalsha{}, deployed}
+ {Requester \texttt{req.anan}; reviewer \texttt{rev.malee} (his assigned reviewer, not Finance); Finance Officer \texttt{fin.wanida}}
+ {Deployed database with the seed and the load data; \texttt{req.anan} has \texttt{rev.malee} as reviewer}
+ {(1) \texttt{req.anan} enters two items, Travel 9,000.00 and Accommodation 6,000.00, and submits. (2) \texttt{rev.malee} opens the claim and approves. (3) \texttt{fin.wanida} opens the Finance Queue, opens the claim and presses Final approve. (4) \texttt{req.anan} opens the claim, then its API URL.}
+ {(1) Submitted with a claim number and a server total of 15,000.00. (2) Because 15,000.00 > 10,000.00 and the reviewer is not Finance, the claim goes to Pending finance (BR-09) and the reviewer is told it waits for Finance. (3) The claim is in the Finance Queue; Final approve makes it Approved. (4) The owner sees Approved with three history entries; the API returns the same stored claim.}
+ {As expected. \texttt{CLM-2026-000062}, server total 15,000.00 THB; toast ``Claim approved. It now waits for a final decision by Finance.'' and badge Pending finance; it was listed in the Finance Queue; after Final approve ``Claim approved.''; the owner's detail shows Submitted, Approved (Submitted to Pending finance, Malee S.), Final approval (Pending finance to Approved, Wanida).}
+ {\texttt{GET /api/v1/claims/\{id\}} as the owner (verbatim listing at the end of this demo, from \path{live-check-2.txt}): \texttt{"status":"APPROVED"}, \texttt{"version":2}, \texttt{"total":"15000.00"}, \texttt{decidedAt} set, history \texttt{SUBMIT}, \texttt{APPROVE} (\texttt{SUBMITTED} to \texttt{PENDING\_FINANCE}), \texttt{FINAL\_APPROVE} (\texttt{PENDING\_FINANCE} to \texttt{APPROVED}), \texttt{allowedActions []}. A reviewer's final-approve is refused by the API with 403 (A.3).}
+
+\evidence{figures/demo/j1-1-new-claim-15000.png}{Demo 1: \texttt{req.anan} enters two items; the running total is 15,000.00 THB (F02-AC-13).}
+\evidencesmall{figures/demo/j1-2-submitted.png}{Demo 1: the claim is saved with its number and Submitted (F02-AC-01).}{0.96}
+\evidence{figures/demo/j1-3-reviewer-approves-pending-finance.png}{Demo 1: \texttt{rev.malee} approves; the claim goes to Pending finance and the history shows Submitted to Pending finance (F08-AC-01, F08-AC-12, BR-09).}
+\evidence{figures/demo/j1-4-finance-queue.png}{Demo 1: the Finance Queue of \texttt{fin.wanida} lists every Pending finance claim, oldest first; the new claim is last (F08-AC-10, F08-AC-13).}
+\evidence{figures/demo/j1-5-finance-final-approves.png}{Demo 1: Final approve by the Finance Officer: Approved, with the Final approval history entry (F08-AC-05).}
+\evidence{figures/demo/j1-6-owner-reads-back-approved.png}{Demo 1: retrieval of the persisted result. \texttt{req.anan} opens the claim: Approved, two items, server total 15,000.00 THB and three history entries (F03-AC-05, FR-07).}
+\noindent\textbf{Backend read-back} (\path{content/data/live-check-2.txt}, lines 261--288, \texttt{req.anan} on the deployed release at 2026-12-12 04:10 UTC+7; the same JSON the browser shows at \texttt{/api/v1/claims/\{id\}}, here pretty-printed and trimmed to the fields that matter): status \texttt{APPROVED}, version 2, total \texttt{15000.00}, two items, and the three history rows with their statuses.
+
+\evidencelines{content/data/live-check-2.txt}{261}{288}
+
+\subsection*{Demo 2: return with a reason and resubmit (Sprint 2)}
+
+\demofacts
+ {F-06; F06-AC-01, F06-AC-07, F06-AC-11, F06-AC-12; BR-04, BR-14; \finaltag{}, deployed}
+ {Requester \texttt{req.anan}; reviewer \texttt{rev.malee}}
+ {A Submitted claim of \texttt{req.anan} (\texttt{CLM-2026-000063}, Travel 250.00)}
+ {(1) \texttt{rev.malee} opens the claim, chooses Return and enters ``Please attach the train ticket receipt''. (2) \texttt{req.anan} opens the claim. (3) \texttt{req.anan} presses Resubmit.}
+ {(1) Returned, the reason in history. (2) The owner sees the reason and ``Returned 1 / 3'' with Edit and Resubmit. (3) Submitted again, to the same reviewer.}
+ {As expected: ``Claim returned.''; the owner's page showed the reason and ``Returned 1 / 3''; ``Claim resubmitted.'' and the history Submitted, Returned, Resubmitted.}
+ {\texttt{GET /claims/\{id\}} as \texttt{req.anan} (\path{live-check-2.txt}, lines 190--212, listing below): \texttt{CLM-2026-000063} is \texttt{SUBMITTED}, version 2, \texttt{returnCount} 1, and its history is \texttt{SUBMIT}, \texttt{RETURN} \texttt{SUBMITTED} to \texttt{RETURNED} with the comment ``Please attach the train ticket receipt'', \texttt{RESUBMIT} \texttt{RETURNED} to \texttt{SUBMITTED}. The BR-14 limit is covered by F06-TEST-01, 07, 09 in the Go suite on \finalsha{} (D.1).}
+
+\evidence{figures/demo/j2-0-return-dialog.png}{Demo 2: the Return dialog of \texttt{rev.malee} with the reason typed in (``Please attach the train ticket receipt'', 38 of 500 characters) before it is confirmed. This dialog was captured on one more synthetic claim, \texttt{CLM-2026-000067}, created on 12 Dec 05:27 UTC+7 (title ``Final demo return dialog 2026-12-12 05:27''), which was left Submitted (back matter, L-02); the claim of the next figures is \texttt{CLM-2026-000063} (F06-AC-01, F06-AC-11).}
+\evidence{figures/demo/j2-1-returned.png}{Demo 2: the reviewer returns the claim with a reason (F06-AC-01, F06-AC-11).}
+\evidence{figures/demo/j2-2-owner-sees-reason.png}{Demo 2: the owner sees the reason and ``Returned 1 / 3'' (F06-AC-12).}
+\evidence{figures/demo/j2-3-resubmitted.png}{Demo 2: Resubmit puts the claim back to the same reviewer; history Submitted, Returned, Resubmitted (F06-AC-07).}
+
+\noindent\textbf{Backend read-back of \texttt{CLM-2026-000063}} (\path{live-check-2.txt}, lines 190--212):
+
+\evidencelines{content/data/live-check-2.txt}{190}{212}
+
+\subsection*{Demo 3: withdraw (Sprint 2)}
+
+\demofacts
+ {F-07; F07-AC-01, F07-AC-09; BR-16; \finaltag{}, deployed}
+ {Requester \texttt{req.anan}}
+ {A new Submitted claim (\texttt{CLM-2026-000064})}
+ {\texttt{req.anan} opens the claim, chooses Withdraw, enters ``Trip cancelled'' and confirms.}
+ {Withdrawn, with the comment in history and no further actions.}
+ {As expected: ``Claim withdrawn.'', the Withdrawn badge and the history entry with the comment.}
+ {\texttt{GET /claims/\{id\}} as the owner (\path{live-check-2.txt}, lines 214--235, listing below): \texttt{CLM-2026-000064} is \texttt{WITHDRAWN}, version 1, history \texttt{SUBMIT}, \texttt{WITHDRAW} \texttt{SUBMITTED} to \texttt{WITHDRAWN} with ``Trip cancelled''. Only the owner can withdraw: \texttt{req.ploy}'s \texttt{POST /claims/\{id\}/withdraw} on \texttt{req.anan}'s claim was refused with 403 on the live API (A.3); withdraw from Pending finance is refused with 409 BR-16 (F08-TEST-05, D.1).}
+
+\evidence{figures/demo/j3-1-withdrawn.png}{Demo 3: the claim is Withdrawn; the history shows the withdrawal and its comment (F07-AC-01, F07-AC-09).}
+
+\noindent\textbf{Backend read-back of \texttt{CLM-2026-000064}} (\path{live-check-2.txt}, lines 214--235):
+
+\evidencelines{content/data/live-check-2.txt}{214}{235}
+
+\subsection*{Demo 4: rule rejection, Meals limit (Sprint 1 rule)}
+
+\demofacts
+ {F-02; F02-AC-06, F02-AC-11, F02-AC-13; BR-12, NFR-08; \finaltag{}, deployed}
+ {Requester \texttt{req.anan}}
+ {New Claim page}
+ {\texttt{req.anan} enters one Meals item of 1,600.00 and presses Submit.}
+ {The claim is not saved; the Amount field shows the BR-12 message and keeps the input.}
+ {As expected: ``A Meals item cannot be more than 1,500.00 THB.'' under Amount; the form stayed on New Claim with the input kept; no claim number was issued.}
+ {The API refuses the same claim with 422 \texttt{field items[0].amount}, \texttt{rule BR-12} (F02-TEST-09, \texttt{TestF02TEST09MealsLimit}, D.1); the UI check does not replace it. \textbf{Recovery}: the user changes the amount to 1,500.00 on the same form and submits; the claim is accepted as \texttt{CLM-2026-000065}, Submitted (second figure). The same rejection and recovery through the API are in A.3 (p.~\pageref{A:3}).}
+
+\evidence{figures/demo/j4-1-meals-limit-refused.png}{Demo 4: rule rejection. A Meals item of 1,600.00 THB is refused under its field (BR-12, F02-AC-06).}
+\evidence{figures/demo/j4-2-meals-corrected-submitted.png}{Demo 4: recovery. The same claim with the Meals item corrected to 1,500.00 THB is submitted and gets its claim number.}
+
+\subsection*{Demo 5: receipt file on a line item (Sprint 3)}
+
+\demofacts
+ {F-11; F11-AC-03, F11-AC-05, F11-AC-06, F11-AC-23; FR-15, FR-16, BR-18; \finaltag{}, deployed with the GCS bucket}
+ {Requester \texttt{req.anan}; reviewer \texttt{rev.malee}}
+ {New Claim page}
+ {(1) \texttt{req.anan} adds a Travel item of 320.00 and chooses a PNG file \texttt{train-ticket.png}; the browser uploads it with the signed \texttt{PUT}; Submit. (2) \texttt{rev.malee} opens the claim.}
+ {(1) The file is listed on the line item and the claim is submitted with it attached. (2) The reviewer sees the file on the line item.}
+ {As expected: \texttt{CLM-2026-000066} was submitted; the reviewer's Line items table shows \texttt{train-ticket.png}, ``Image, 16 B''.}
+ {\texttt{GET /claims/\{id\}} as the owner (\path{live-check-2.txt}, lines 237--259, listing below): \texttt{CLM-2026-000066} is \texttt{SUBMITTED}, total \texttt{320.00}, and its item has \texttt{"receiptFiles": ["train-ticket.png"]}. The upload is a signed URL to the bucket, then \texttt{complete} sniffs the bytes (F11-TEST-03, 04, 05 in D.1). Opening the file through a short-lived signed URL on the deployed release is F11-TEST-25 (recorded in \path{docs/traceability.md}, Appendix F).}
+
+\evidence{figures/demo/j5-1-receipt-attached.png}{Demo 5: the PNG is uploaded and listed on the line item before Submit (F11-AC-03, F11-AC-05).}
+\evidence{figures/demo/j5-2-reviewer-sees-receipt.png}{Demo 5: the assigned reviewer sees the file on the line item of the submitted claim (F11-AC-06).}
+
+\noindent\textbf{Backend read-back of \texttt{CLM-2026-000066}} (\path{live-check-2.txt}, lines 237--259):
+
+\evidencelines{content/data/live-check-2.txt}{237}{259}
+
+\subsection*{Demo 6: All Claims, filter and search (Sprint 3)}
+
+\demofacts
+ {F-09; F09-AC-01, F09-AC-02, F09-AC-04, F09-AC-05, F09-AC-09; FR-13; \finaltag{}, deployed}
+ {Reviewer \texttt{rev.malee}}
+ {The claims of Demos 1 to 5 exist}
+ {\texttt{rev.malee} opens All Claims with Status Approved and the search ``final demo''.}
+ {Only claims she can see, in status Approved, whose title contains the text (case-insensitive).}
+ {As expected: two rows, \texttt{CLM-2026-000062} (this run) and \texttt{CLM-2026-000053} (the earlier run), both ``Final demo two-stage \ldots'', Approved, 15,000.00 THB; Page 1 of 1. The Submitted and Withdrawn demo claims are not listed.}
+ {\texttt{scope=all} without a session is 401 on the live API (A.3); visibility per seed user is F09-TEST-08 (\texttt{TestF09TEST08ListAgreesWithPolicyVisibility}, D.1).}
+
+\evidence{figures/demo/j6-1-all-claims-filtered.png}{Demo 6: All Claims filtered by Approved and the title search; filters are in the URL (F09-AC-02, F09-AC-04, F09-AC-09).}
+
+\subsection*{Demo 7: decision summary (Sprint 3)}
+
+\demofacts
+ {F-10; F10-AC-01, F10-AC-02, F10-AC-03, F10-AC-04, F10-AC-08; FR-14; \finaltag{}, deployed with the load data}
+ {Finance Officer \texttt{fin.wanida}}
+ {Deployed database with the load data (\texttt{seed:load}) and the demo claims}
+ {\texttt{fin.wanida} opens Summary with no date range.}
+ {Six status tiles, approved totals by month and category, the average decision time.}
+ {As expected: tiles Submitted 91, Returned 17, Pending finance 17, Approved 120, Rejected 40, Withdrawn 23; approved totals for Jul to Dec 2026; ``Average decision time: 368.4 hours''. The December row includes Demo 1's 15,000.00 (Travel 9,000.00, Accommodation 6,000.00).}
+ {\texttt{GET /reports/summary} as \texttt{fin.wanida} (\path{live-check-2.txt}, lines 292--486; excerpt below): \texttt{countsByStatus} \texttt{SUBMITTED} 91, \texttt{RETURNED} 17, \texttt{PENDING\_FINANCE} 17, \texttt{APPROVED} 120, \texttt{REJECTED} 40, \texttt{WITHDRAWN} 23 and \texttt{averageDecisionHours} 368.4; the 2026-12 entries equal the December row. A requester gets 403 on the same endpoint (Demo 8 and A.3).}
+
+\evidence{figures/demo/j7-1-summary.png}{Demo 7: the Summary of the Finance Officer on the deployed data (F10-AC-08).}
+
+\noindent\textbf{Every tile equals the API value.} The response of the same endpoint for the same user (\path{content/data/live-summary-excerpt.txt}, trimmed from \path{live-check-2.txt} section 4, read 2026-12-12 04:10, 50 minutes after the capture) gives: Submitted 91, Returned 17, Pending finance 17, Approved 120, Rejected 40, Withdrawn 23, and average decision time 368.4 hours, identical to the six tiles and the footer line of the figure. The December entries equal the December row (Travel 51,150.50, Accommodation 67,560.00, Meals 21,030.24, Supplies 67,038.01, Training 28,234.56, Other 38,300.00; row total 273,313.31). The same file shows the reviewer \texttt{rev.malee}'s own summary, limited to her assigned claims (Approved 69, Submitted 64; average 678.8 hours). The figure and the API response were read before the extra claim \texttt{CLM-2026-000067} was submitted (Demo 2, 05:27) was created; a Summary opened now shows Submitted 92, which is that claim.
+
+\evidencefile{live-summary-excerpt.txt}{content/data/live-summary-excerpt.txt}
+
+\subsection*{Demo 8: access read from the API in the browser}
+
+\demofacts
+ {F-01, F-03, F-10; F01-AC-11, F03-AC-06, F10-AC-06; NFR-02; \finaltag{}, deployed}
+ {Anonymous; requester \texttt{req.anan}; requester \texttt{req.ploy}}
+ {Demo 1's claim belongs to \texttt{req.anan}}
+ {(1) Without a session, open \texttt{/api/v1/claims?scope=mine}. (2) As \texttt{req.anan}, open \texttt{/api/v1/reports/summary}. (3) As \texttt{req.ploy}, open Demo 1's claim in the API.}
+ {(1) 401 \texttt{UNAUTHENTICATED}. (2) 403 \texttt{FORBIDDEN} (no \texttt{report:read}). (3) 403 \texttt{FORBIDDEN} with no claim data.}
+ {As expected, in the three figures below.}
+ {The API's own problem+json answers; the full live checks (runs 1 to 4) are in A.3 (p.~\pageref{A:3}).}
+
+\evidencesmall{figures/demo/j8-1-anonymous-401.png}{Grey strip is an annotation (request URL and HTTP status from the real response), not browser chrome. Demo 8: no session: \texttt{GET /api/v1/claims?scope=mine} is 401 (F01-AC-11). The request, status and body are repeated verbatim below.}{0.96}
+\begin{shell}[breakanywhere=true]
+Request: GET https://claimflow-5bcxewbqkq-as.a.run.app/api/v1/claims?scope=mine
+Status:  HTTP 401
+Body:
+{"code":"UNAUTHENTICATED","instance":"/api/v1/claims","requestId":"01a268fd-9c76-7b82-9e7e-ea3c660fc141","status":401,"title":"Authentication required.","type":"about:blank"}
+\end{shell}
+
+\evidencesmall{figures/demo/j8-2-requester-summary-403.png}{Grey strip is an annotation (request URL and HTTP status from the real response), not browser chrome. Demo 8: forbidden role: a requester's \texttt{GET /api/v1/reports/summary} is 403 (F10-AC-06). The request, status and body are repeated verbatim below.}{0.96}
+\begin{shell}[breakanywhere=true]
+Request: GET https://claimflow-5bcxewbqkq-as.a.run.app/api/v1/reports/summary
+Status:  HTTP 403
+Body:
+{"code":"FORBIDDEN","instance":"/api/v1/reports/summary","requestId":"01a268fd-a5d6-7a68-971a-61f4630fb52b","status":403,"title":"Forbidden.","type":"about:blank"}
+\end{shell}
+
+\evidencesmall{figures/demo/j8-3-cross-user-403.png}{Grey strip is an annotation (request URL and HTTP status from the real response), not browser chrome. Demo 8: cross-user record: \texttt{req.ploy} reads \texttt{req.anan}'s claim: 403 with no claim data (F03-AC-06). The request, status and body are repeated verbatim below.}{0.96}
+\begin{shell}[breakanywhere=true]
+Request: GET https://claimflow-5bcxewbqkq-as.a.run.app/api/v1/claims/01a266c2-6ccf-7163-aba2-a5580f841b23
+Status:  HTTP 403
+Body:
+{"code":"FORBIDDEN","instance":"/api/v1/claims/01a266c2-6ccf-7163-aba2-a5580f841b23","requestId":"01a268fd-a9c0-7207-b896-7d6c92328c39","status":403,"title":"Forbidden.","type":"about:blank"}
+\end{shell}
+

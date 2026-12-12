@@ -1,0 +1,61 @@
+# ClaimFlow durability check (local), commit c3468eb (v0.1.3.0), API at http://localhost:8080/api/v1
+# DB: postgres:17 container cf-final-db with named volume cf-final-pg (/var/lib/postgresql/data), on 127.0.0.1:55432
+# Requests by curl with a cookie jar (no Origin header); password redacted as <local seed password>.
+# Note: a first attempt of this script created draft CLM-2026-000016 and then sent 'undefined' as the id (script bug reading the
+# {"data":...} envelope); fixed and rerun below. That draft is unrelated to the check.
+
+########## 1. Before restart
+== 2026-12-11T16:24:21Z GET http://localhost:8080/api/v1/ready
+HTTP 200
+== POST http://localhost:8080/api/v1/auth/login (req.anan, <local seed password>)
+{"data":{"id":"01a265cd-9066-7667-b28b-6a4906289f78","name":"Anan K.","permissions":{"claim":["create","list"],"receipt":["create"]},"role":"requester","username":"req.anan"}}
+
+HTTP 200
+== POST http://localhost:8080/api/v1/claims?draft=true
+HTTP/1.1 201 Created
+Etag: "0"
+Location: /api/v1/claims/01a265eb-7ead-7ee0-8820-df08c86e8e35
+{"data":{"allowedActions":["edit","delete","submit"],"assignedReviewer":null,"claimNo":"CLM-2026-000017","createdAt":"2026-12-11T16:24:21.925878Z","decidedAt":null,"firstSubmittedAt":null,"history":[],"id":"01a265eb-7ead-7ee0-8820-df08c86e8e35","items":[{"amount":"350.00","category":"TRAVEL","description":"Taxi to client site","expenseDate":"2026-12-10","lineNo":1,"receiptFiles":[],"receiptRef":"RCPT-FINAL-001"},{"amount":"420.50","category":"MEALS","description":"Lunch with client","expenseDate":"2026-12-10","lineNo":2,"receiptFiles":[],"receiptRef":"RCPT-FINAL-002"}],"purpose":"Durability check across a database restart","requester":{"id":"01a265cd-9066-7667-b28b-6a4906289f78","name":"Anan K.","position":"Staff, Section A"},"returnCount":0,"status":"DRAFT","submittedAt":null,"title":"Final restart check c3468eb","total":"770.50","updatedAt":"2026-12-11T16:24:21.925878Z","version":0}}
+claim id: 01a265eb-7ead-7ee0-8820-df08c86e8e35  etag: "0"
+== POST http://localhost:8080/api/v1/claims/01a265eb-7ead-7ee0-8820-df08c86e8e35/submit (If-Match: "0")
+HTTP/1.1 200 OK
+Etag: "1"
+== GET http://localhost:8080/api/v1/claims/01a265eb-7ead-7ee0-8820-df08c86e8e35 (before restart)
+{"data":{"allowedActions":["withdraw"],"assignedReviewer":{"id":"01a265cd-650c-7238-a248-1678cd3aea86","name":"Malee S.","position":"Section Head A"},"claimNo":"CLM-2026-000017","createdAt":"2026-12-11T16:24:21.925878Z","decidedAt":null,"firstSubmittedAt":"2026-12-11T16:24:22.473463Z","history":[{"action":"SUBMIT","actor":{"id":"01a265cd-9066-7667-b28b-6a4906289f78","name":"Anan K.","position":"Staff, Section A"},"comment":null,"createdAt":"2026-12-11T16:24:22.473463Z","fromStatus":"DRAFT","id":547,"toStatus":"SUBMITTED"}],"id":"01a265eb-7ead-7ee0-8820-df08c86e8e35","items":[{"amount":"350.00","category":"TRAVEL","description":"Taxi to client site","expenseDate":"2026-12-10","lineNo":1,"receiptFiles":[],"receiptRef":"RCPT-FINAL-001"},{"amount":"420.50","category":"MEALS","description":"Lunch with client","expenseDate":"2026-12-10","lineNo":2,"receiptFiles":[],"receiptRef":"RCPT-FINAL-002"}],"purpose":"Durability check across a database restart","requester":{"id":"01a265cd-9066-7667-b28b-6a4906289f78","name":"Anan K.","position":"Staff, Section A"},"returnCount":0,"status":"SUBMITTED","submittedAt":"2026-12-11T16:24:22.473463Z","title":"Final restart check c3468eb","total":"770.50","updatedAt":"2026-12-11T16:24:22.473463Z","version":1}}
+
+HTTP 200
+
+########## 2. Restart
+== 2026-12-11T16:24:43Z API process stopped (listener on :8080 killed)
+$ curl http://localhost:8080/api/v1/ready
+HTTP 000 (000 = no listener)
+$ docker stop cf-final-db
+cf-final-db
+state: Exited (0) 1 second ago
+$ docker start cf-final-db
+cf-final-db
+state: Up 2 seconds
+/var/run/postgresql:5432 - accepting connections
+== 2026-12-11T16:25:15Z API restarted (varlock run -- go run .)
+$ curl http://localhost:8080/api/v1/ready
+{"status":"ok"}
+  HTTP 200
+
+########## 3. After restart
+== GET http://localhost:8080/api/v1/claims/01a265eb-7ead-7ee0-8820-df08c86e8e35 with the session cookie from before the restart
+{"data":{"allowedActions":["withdraw"],"assignedReviewer":{"id":"01a265cd-650c-7238-a248-1678cd3aea86","name":"Malee S.","position":"Section Head A"},"claimNo":"CLM-2026-000017","createdAt":"2026-12-11T16:24:21.925878Z","decidedAt":null,"firstSubmittedAt":"2026-12-11T16:24:22.473463Z","history":[{"action":"SUBMIT","actor":{"id":"01a265cd-9066-7667-b28b-6a4906289f78","name":"Anan K.","position":"Staff, Section A"},"comment":null,"createdAt":"2026-12-11T16:24:22.473463Z","fromStatus":"DRAFT","id":547,"toStatus":"SUBMITTED"}],"id":"01a265eb-7ead-7ee0-8820-df08c86e8e35","items":[{"amount":"350.00","category":"TRAVEL","description":"Taxi to client site","expenseDate":"2026-12-10","lineNo":1,"receiptFiles":[],"receiptRef":"RCPT-FINAL-001"},{"amount":"420.50","category":"MEALS","description":"Lunch with client","expenseDate":"2026-12-10","lineNo":2,"receiptFiles":[],"receiptRef":"RCPT-FINAL-002"}],"purpose":"Durability check across a database restart","requester":{"id":"01a265cd-9066-7667-b28b-6a4906289f78","name":"Anan K.","position":"Staff, Section A"},"returnCount":0,"status":"SUBMITTED","submittedAt":"2026-12-11T16:24:22.473463Z","title":"Final restart check c3468eb","total":"770.50","updatedAt":"2026-12-11T16:24:22.473463Z","version":1}}
+
+HTTP 200
+== POST http://localhost:8080/api/v1/auth/login (req.anan, <local seed password>) with a new jar
+HTTP 200
+== GET http://localhost:8080/api/v1/claims/01a265eb-7ead-7ee0-8820-df08c86e8e35 (fresh session)
+HTTP 200
+Etag: "1"
+{"data":{"allowedActions":["withdraw"],"assignedReviewer":{"id":"01a265cd-650c-7238-a248-1678cd3aea86","name":"Malee S.","position":"Section Head A"},"claimNo":"CLM-2026-000017","createdAt":"2026-12-11T16:24:21.925878Z","decidedAt":null,"firstSubmittedAt":"2026-12-11T16:24:22.473463Z","history":[{"action":"SUBMIT","actor":{"id":"01a265cd-9066-7667-b28b-6a4906289f78","name":"Anan K.","position":"Staff, Section A"},"comment":null,"createdAt":"2026-12-11T16:24:22.473463Z","fromStatus":"DRAFT","id":547,"toStatus":"SUBMITTED"}],"id":"01a265eb-7ead-7ee0-8820-df08c86e8e35","items":[{"amount":"350.00","category":"TRAVEL","description":"Taxi to client site","expenseDate":"2026-12-10","lineNo":1,"receiptFiles":[],"receiptRef":"RCPT-FINAL-001"},{"amount":"420.50","category":"MEALS","description":"Lunch with client","expenseDate":"2026-12-10","lineNo":2,"receiptFiles":[],"receiptRef":"RCPT-FINAL-002"}],"purpose":"Durability check across a database restart","requester":{"id":"01a265cd-9066-7667-b28b-6a4906289f78","name":"Anan K.","position":"Staff, Section A"},"returnCount":0,"status":"SUBMITTED","submittedAt":"2026-12-11T16:24:22.473463Z","title":"Final restart check c3468eb","total":"770.50","updatedAt":"2026-12-11T16:24:22.473463Z","version":1}}
+
+
+########## 4. Verdict
+Claim CLM-2026-000017 (01a265eb-7ead-7ee0-8820-df08c86e8e35): body before restart === body after restart (old session): true; === body after restart (new session): true
+status SUBMITTED, total 770.50, version 1, items 2, history SUBMIT DRAFT->SUBMITTED
+The session created before the restart was still valid after it (sessions are stored in PostgreSQL).
+RESULT: PASS - the submitted claim, its line items and its history survived an API stop and a PostgreSQL container stop/start.

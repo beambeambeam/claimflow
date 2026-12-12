@@ -1,0 +1,9 @@
+$ cd apps/api
+$ git checkout 024932a   # test: receipt files on drafts, frozen claims, and the sweep
+$ go test -count=1 -run 'TestF11TEST(18|22)' .
+--- FAIL: TestF11TEST18DeletingADraftDeletesItsFiles (0.55s)
+    receipts_drafts_test.go:234: receipt file 01a268b5-8684-722b-801e-a9be087082dd rows = 1, want 0
+--- FAIL: TestF11TEST22SweepDeletesAbandonedFiles (0.50s)
+    receipts_drafts_test.go:394: sweep: sweep: not implemented
+FAIL
+FAIL	github.com/beambeambeam/claimflow/apps/api	10.738s

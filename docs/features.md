@@ -1,9 +1,10 @@
 # Feature Inventory
 
 - **Product:** ClaimFlow – Department Expense Reimbursement System
-- **Baseline:** `docs/srs.md` v0.4
-- **Version:** 1.1 (IDs frozen on merge; later changes go in the change log in `docs/traceability.md`)
-- **Last updated:** 2026-11-28
+- **Baseline:** `docs/srs.md` v1.0
+- **Version:** 1.2 (final, for release `v0.1.3.0`; IDs frozen on merge; later changes go in the change log in `docs/traceability.md`)
+- **Final release:** `v0.1.3.0` (`c3468eb`)
+- **Last updated:** 2026-12-11
 
 This document splits the SRS into **features**, which are user-visible slices delivered in one sprint, and **system responsibilities**, which are cross-cutting qualities that no single feature owns. Requirement IDs are the SRS IDs, unchanged. The requirement-by-requirement view is in `docs/traceability.md`. Section 4 links each feature and responsibility to its design in `docs/system-sds.md`.
 
@@ -57,9 +58,29 @@ Every dependency points to the same sprint or an earlier one, so each sprint can
 - **F-04 includes Finance Officers.** In Sprint 1 the Finance Officer is the Department Head's assigned reviewer (ADR-0001) and uses the same queue and decisions as a Reviewer. F-08 only adds the final-decision stage.
 - **F-05 and F-06 share the claim editor.** F-05 builds editing for `Draft`; F-06 reuses it for `Returned` claims. That is why F-06 depends on F-05. Every edit re-runs the line-item rules (BR-05, BR-06, BR-08, BR-12) and recalculates the total (FR-03), so both features carry them.
 - **The first submission can come from F-02 or F-05.** Submitting a draft is a first submission, so F-05 also records the assigned reviewer (BR-17), checks the expense date window (BR-07), and writes the first history entry (FR-07).
-- **F-07 depends on F-06** because withdrawing from `Returned` needs the `Returned` state to exist. Withdrawing from `Submitted` could ship without it, but F-07 is planned as one feature in Sprint 2.
-- **F-11 joined Sprint 3 on 2026-11-28.** It replaces the planned extra F-EXTRA-01 (#61). It depends on F-05 and F-06 because Receipt Files can be added and removed on a `Draft` or `Returned` claim through the shared claim editor. Its contract is `docs/sprints/sprint-3/F-11-receipt-files.md`, and its tickets merge into `sprint-3` like the other Sprint 3 features.
+- **F-07 depends on F-06** because withdrawing from `Returned` needs the `Returned` state to exist. Withdrawing from `Submitted` could ship without it, but F-07 was planned and shipped as one feature in Sprint 2 (`v0.1.1.0`).
+- **F-11 joined Sprint 3 on 2026-11-28.** It replaced the planned extra F-EXTRA-01 (#61). It depends on F-05 and F-06 because Receipt Files can be added and removed on a `Draft` or `Returned` claim through the shared claim editor. Its contract is `docs/sprints/sprint-3/F-11-receipt-files.md`, and its tickets merge into `sprint-3` like the other Sprint 3 features.
 - **Rules that span sprints** (FR-03, FR-07, BR-01 to BR-08, BR-10, BR-12, BR-17, NFR-08) are listed under every feature that adds a new path where the rule applies. Each of those features must test the rule on its own paths.
+
+### 1.3 Final status (v0.1.3.0)
+
+Every feature is released and runs in the final release `v0.1.3.0` (`c3468eb`). "First released" is the release that brought the feature to `main`. The per-requirement results are in the Final result column of `docs/traceability.md`; FV-xx are its final release checks.
+
+| ID | Feature | Status | First released | Final verification on `v0.1.3.0` | Approved changes and notes |
+| --- | --- | --- | --- | --- | --- |
+| F-01 | Authentication and session | Done | `v0.0.3.0` (Sprint 1) | CI (FV-01); E2E F01-TEST-24 (FV-02); 401 checks on the deployed release (FV-04) | – |
+| F-02 | Submit claim | Done | `v0.0.3.0` (Sprint 1) | CI (FV-01); E2E F02-TEST-21 (FV-02); CF-UAT-02 retest PASS (FV-07) | Lab 6 fixes #86, #87 (`bb5a0d1`); UAT fix #148 (`v0.1.2.1`); line items take optional Receipt Files from F-11 |
+| F-03 | My claims | Done | `v0.0.3.0` (Sprint 1) | CI (FV-01); E2E F03-TEST-12 (FV-02); durable read-back (FV-05) | – |
+| F-04 | Review decision | Done | `v0.0.3.0` (Sprint 1) | CI (FV-01); E2E F04-TEST-23, 24 (FV-02) | L7/01 (#99, `v0.1.0.0`): a reject reason is 10 to 500 characters, not 5 to 500. Since F-08, a reviewer's approval of a High-value Claim goes to `PendingFinance` |
+| F-05 | Drafts | Done | `v0.1.1.0` (Sprint 2) | CI (FV-01); E2E F05-TEST-25 (FV-02) | – |
+| F-06 | Return and resubmit | Done | `v0.1.1.0` (Sprint 2) | CI (FV-01); E2E F06-TEST-15 (FV-02) | The return reason follows the L7/01 minimum of 10 characters |
+| F-07 | Withdraw | Done | `v0.1.1.0` (Sprint 2) | CI (FV-01); E2E F07-TEST-12 (FV-02); CF-UAT-10 retest PASS (FV-07) | – |
+| F-08 | Two-stage high-value approval | Done | `v0.1.2.0` (Sprint 3) | CI (FV-01); E2E F08-TEST-18 (FV-02); reviewer final decisions 403 on the deployed release (FV-04) | Finance Officer as the Department Head's assigned reviewer, whose approval is final (ADR-0001). No D2 candidate was released, so F-08 reached `main` with the Sprint 3 release |
+| F-09 | Filter and search | Done | `v0.1.2.0` (Sprint 3) | CI (FV-01); E2E F09-TEST-13 (FV-02); CF-UAT-13 step 2 rechecked (FV-07) | – |
+| F-10 | Decision summaries | Done | `v0.1.2.0` (Sprint 3) | CI (FV-01); E2E F10-TEST-13 (FV-02); CF-UAT-14 retest PASS (FV-07); NFR-07 timed run p95 403.5 ms (FV-08) | UAT fix #151 (`v0.1.2.1`) |
+| F-11 | Receipt Files | Done | `v0.1.2.0` (Sprint 3) | CI (FV-01); E2E F11-TEST-15 (FV-02); deployed upload and download F11-TEST-25 on `c3468eb` (FV-10) | Added to Sprint 3 on 2026-11-28 in place of F-EXTRA-01 (#61); storage moved from S3 to Google Cloud Storage (ADR-0002, F-11 contract 0.4). The sweep is run by an operator, not scheduled (`docs/defects-and-debt.md`, DEBT-05) |
+
+Changes after the Sprint 3 release add no feature: `v0.1.2.1` fixes the two UAT defects (#152), and `v0.1.3.0` adds the public landing page at `/` and restyles the signed-in pages (#154, presentation only, no route, permission, or API change). Open defects: none (`docs/defects-and-debt.md`).
 
 ## 2. System responsibilities
 
@@ -75,6 +96,8 @@ These are cross-cutting requirements. Each lists the sprint that **establishes**
 | SR-06 | Automated tests and CI gate: every BR tested, 100% Go coverage, required checks on PRs | NFR-09 | All | Sprint 1 (existing CI) | Sprint 1, 2, 3 |
 | SR-07 | Containerized delivery: one-command local run with Docker | NFR-10 | All | Lab 5 | Lab 5 |
 
+Final status on `v0.1.3.0`: SR-01 to SR-07 are met (FV-01 to FV-12 in `docs/traceability.md`); SR-05 (NFR-07) has p95 403.5 ms against 1,000 ms.
+
 ## 3. Sprint summary
 
 | Sprint | Features | Responsibilities established |
@@ -88,7 +111,7 @@ Sprint goals and sequencing are detailed in the three-sprint plan (#5).
 
 ## 4. Design references
 
-Each feature and responsibility is designed in the system SDS (`docs/system-sds.md` v0.21). Each feature contract in `docs/sprints/` refines these sections. Section numbers below are SDS sections.
+Each feature and responsibility is designed in the system SDS (`docs/system-sds.md` v1.1). Each feature contract in `docs/sprints/` refines these sections. Section numbers below are SDS sections.
 
 | ID | SDS sections |
 | --- | --- |

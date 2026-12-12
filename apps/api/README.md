@@ -44,6 +44,16 @@ bun run --cwd apps/api migrate up
 
 Receipt Files live in a GCS bucket, never in the database (ADR-0002). The browser uploads and downloads them through 5-minute V4 signed URLs, so the API never carries file bytes. In production the runtime service account signs them through IAM, so there is no storage key. `internal/storage` is the only package that imports `cloud.google.com/go/storage`. Locally, `deps:up` runs fake-gcs-server and the one-shot `gcs-init`, which creates the bucket. fake-gcs-server checks no signature and no length range, and its CORS is set by its `-cors-headers` flag, not by the bucket.
 
+### Sweep
+
+`bun run sweep` runs `api sweep` (F-11, FR-17) against `DATABASE_URL` and `GCS_BUCKET`. An operator runs it by hand; nothing schedules it. It deletes, in order:
+
+1. Unattached Receipt Files older than 24 hours, row and object.
+2. Objects in the bucket with no row, older than 24 hours.
+3. Unattached rows whose object is missing, when they are `READY`, or `UPLOADING` and older than 24 hours.
+
+It prints the count of each kind and lists every attached file whose object is missing, which it never deletes. A second run deletes nothing.
+
 ## Code generation
 
 `bun run generate` (or the root `bun run generate`) regenerates every committed generated file:
@@ -62,12 +72,32 @@ Every 4xx and 5xx response is an [RFC 9457](https://www.rfc-editor.org/rfc/rfc94
 
 ## Endpoints
 
-The contract is `openapi.yaml`. Paths start at `/api/v1`.
+The contract is `openapi.yaml`, which has every request, response, and error. Paths start at `/api/v1`. Every route except health, readiness, and login needs a session cookie.
 
-| Method | Path | Response |
-| --- | --- | --- |
-| `GET` | `/api/v1/health` | 200 `{"status":"ok","version":"<APP_VERSION>"}`. Does not use the database |
-| `GET` | `/api/v1/ready` | 200 `{"status":"ok"}` when the database answers and the receipt bucket is reachable, else 503 `UNAVAILABLE` |
+| Group | Method | Path | Purpose |
+| --- | --- | --- | --- |
+| Health | `GET` | `/health` | Liveness: 200 `{"status":"ok","version":"<APP_VERSION>"}`. Does not use the database |
+| Health | `GET` | `/ready` | Readiness: 200 `{"status":"ok"}` when the database answers and the receipt bucket is reachable, else 503 `UNAVAILABLE` |
+| Auth | `POST` | `/auth/login` | Check the username and password, then start a session (F-01) |
+| Auth | `POST` | `/auth/logout` | End the current session and clear the cookie (F-01) |
+| Auth | `GET` | `/auth/me` | The user of the current session, with role and route permissions (F-01) |
+| Claims | `GET` | `/claims?scope=mine\|review\|finance\|all` | List claims in a scope; `scope=all` takes filters and search (F-03, F-04, F-08, F-09) |
+| Claims | `POST` | `/claims` | Create a claim and submit it, or save it as a draft (F-02, F-05) |
+| Claims | `GET` | `/claims/{id}` | A visible claim with its line items, history, and allowed actions (F-03) |
+| Claims | `PUT` | `/claims/{id}` | Edit a draft or returned claim (F-05) |
+| Claims | `DELETE` | `/claims/{id}` | Delete a draft (F-05) |
+| Claims | `POST` | `/claims/{id}/submit` | Submit a draft, or resubmit a returned claim (F-05, F-06) |
+| Claims | `POST` | `/claims/{id}/withdraw` | Withdraw a submitted or returned claim (F-07) |
+| Decisions | `POST` | `/claims/{id}/approve` | Approve a submitted claim; a high-value claim goes to Finance (F-04, F-08) |
+| Decisions | `POST` | `/claims/{id}/reject` | Reject a submitted claim with a reason (F-04) |
+| Decisions | `POST` | `/claims/{id}/return` | Return a submitted claim to its requester with a reason (F-06) |
+| Decisions | `POST` | `/claims/{id}/final-approve` | Final approval of a claim pending finance (F-08) |
+| Decisions | `POST` | `/claims/{id}/final-reject` | Final rejection of a claim pending finance (F-08) |
+| Reports | `GET` | `/reports/summary` | The decision summary of the session user's scope (F-10) |
+| Receipt files | `POST` | `/receipt-files` | Start an upload and get a signed upload URL (F-11) |
+| Receipt files | `POST` | `/receipt-files/{id}/complete` | Check an uploaded file and mark it `READY` (F-11) |
+| Receipt files | `DELETE` | `/receipt-files/{id}` | Delete an unattached Receipt File (F-11) |
+| Receipt files | `GET` | `/receipt-files/{id}/content` | Redirect (302) to a 5-minute signed download URL (F-11) |
 
 ## Tests
 
@@ -88,6 +118,7 @@ Run these in `apps/api`. Root scripts call them for you.
 | `bun run migrate:new <name> sql` | Add a migration file |
 | `bun run seed` | Create or update the seven demo users and add the sample claims under `varlock run`; needs `SEED_USER_PASSWORD` |
 | `bun run seed:load` | Add the 240 `CLM-LOAD-*` claims under `varlock run`; run `seed` first |
+| `bun run sweep` | Run `api sweep` under `varlock run`: delete abandoned Receipt Files (see below) |
 | `bun run test` | Run tests with the race detector |
 | `bun run test:coverage` | Run tests and require 100% coverage ([go-test-coverage](https://github.com/vladopajic/go-test-coverage)) |
 | `bun run lint` / `bun run lint:fix` | Lint with [golangci-lint](https://golangci-lint.run) |

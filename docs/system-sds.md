@@ -2,9 +2,9 @@
 
 - **Product:** ClaimFlow – Department Expense Reimbursement System (repository: `beambeambeam/claimflow`)
 - **Team:** 1005, 1045
-- **Version:** 0.22 (draft for Deliverable 1)
-- **Last updated:** 2026-12-02
-- **Baseline:** `docs/srs.md` v0.4 · Glossary: `GLOSSARY.md` · Decisions: `docs/adr/`
+- **Version:** 1.1 (final, describes release `v0.1.3.0` = `c3468eb`)
+- **Last updated:** 2026-12-12
+- **Baseline:** `docs/srs.md` v1.0 · Glossary: `GLOSSARY.md` · Decisions: `docs/adr/`
 
 This document defines the system-wide design: architecture, data model, the API contract and its conventions, roles and access, authentication, configuration, and deployment. Each feature contract in `docs/sprints/` refines it with exact operations in `apps/api/openapi.yaml`, screens, and schema changes.
 
@@ -42,30 +42,30 @@ flowchart LR
 
 ### 1.2 Technology stack
 
-| Layer | Choice | Status | Reason |
+| Layer | Choice | Status at `v0.1.3.0` | Reason |
 | --- | --- | --- | --- |
-| Monorepo/tooling | Bun workspaces, Vite+ (`vp`) for lint/format/test, semantic-release | in repo | Existing team setup |
-| UI | React 19 + TypeScript, TanStack Router (file routes) | in repo | Existing team setup; typed routes |
-| UI components | Astryx (`@astryxdesign/core`, precompiled CSS) with the Neutral theme | in repo | Accessible ready-made components and layout, themed through tokens, with no CSS build step |
-| UI server state | TanStack Query | to add | Caching, plus built-in loading/error states for every API call |
-| UI forms | TanStack Form with the Zod schemas generated from the contract; `#/lib/form` binds Astryx inputs to fields | in repo | Client checks use the same limits as the server |
-| API contract | OpenAPI 3.0.3, written by hand in `apps/api/openapi.yaml` | to add | One source for both apps; it is the feature contract for each sprint |
-| API code generation | `oapi-codegen` (Gin strict server + types), pinned in `tools.mod` | to add | Handlers implement a generated interface, so the code cannot drift from the contract |
-| Web code generation | `@hey-api/openapi-ts` (fetch client, TanStack Query options, Zod schemas) | to add | Typed calls and query keys with no hand-written fetch code |
-| API | Go + Gin | in repo | Existing team setup; single static binary |
-| Validation | Request shape: OpenAPI request validator middleware (`oapi-codegen/gin-middleware`). Business rules: the claim module. | to add | Shape errors and business-rule errors stay separate |
-| Database | PostgreSQL 17 | to add | Relational constraints and transactions; Cloud SQL on GCP |
-| DB driver / queries | `pgx/v5` + `sqlc` (SQL → type-safe Go) | to add | Plain SQL with compile-time types, no ORM |
-| Migrations | `goose` (SQL files), pinned in `tools.mod` | to add | Versioned migrations, runnable as a `go tool` |
-| IDs | UUIDv7, generated in Go (`google/uuid` `NewV7`) | to add | Time-ordered keys keep index inserts local; works on any PostgreSQL version |
-| Auth schema | `user`, `account`, and `session` tables, implemented in Go (Section 2.2) | to add | Keeps identity, credentials, and sessions apart, so a new sign-in method adds rows, not columns |
-| Password hashing | `golang.org/x/crypto/bcrypt`, cost 12 | to add | Meets NFR-01 |
-| CSRF | `net/http.CrossOriginProtection` (Go 1.25+) | to add | Standard library check that uses the browser's Fetch metadata; no tokens |
-| Logging | `log/slog` JSON with request ID | to add | One log line per request that can be found from an error response |
-| Configuration | varlock (`.env.schema`, generated `env/env.go`) + committed `.env.example` | in repo | Typed, validated environment with sensitive-value handling; `.env.example` documents it (NFR-04) |
-| Object storage (F-11) | `cloud.google.com/go/storage` with V4 signed URLs; a GCS bucket in `asia-southeast1` in production, fake-gcs-server in the compose stack | to add | One cloud with Cloud Run, and no storage key: on Cloud Run the runtime service account signs through IAM. Signed URLs keep file bytes off the API (ADR-0002). |
-| Tests | Go `testing` + `gotestsum`; `testcontainers-go` (PostgreSQL) for integration; fake-gcs-server's `fakestorage` (in-process GCS) for the storage adapter; Vitest via `vp test` + Testing Library + MSW (web); Playwright (E2E) | partly in repo | Covers all three test levels the course requires |
-| Packaging | Docker (API image already builds in CI); the image also contains the web build | in repo | Lab 5 |
+| Monorepo/tooling | Bun workspaces, Vite+ (`vp`) for lint/format/test, semantic-release | in use | Existing team setup |
+| UI | React 19 + TypeScript, TanStack Router (file routes) | in use | Existing team setup; typed routes |
+| UI components | Astryx (`@astryxdesign/core`, precompiled CSS) with the Neutral theme | in use | Accessible ready-made components and layout, themed through tokens, with no CSS build step |
+| UI server state | TanStack Query | in use | Caching, plus built-in loading/error states for every API call |
+| UI forms | TanStack Form with the Zod schemas generated from the contract; `#/lib/form` binds Astryx inputs to fields | in use | Client checks use the same limits as the server |
+| API contract | OpenAPI 3.0.3, written by hand in `apps/api/openapi.yaml` | in use | One source for both apps; it is the feature contract for each sprint |
+| API code generation | `oapi-codegen` (Gin strict server + types), pinned in `tools.mod` | in use | Handlers implement a generated interface, so the code cannot drift from the contract |
+| Web code generation | `@hey-api/openapi-ts` (fetch client, TanStack Query options, Zod schemas) | in use | Typed calls and query keys with no hand-written fetch code |
+| API | Go + Gin | in use | Existing team setup; single static binary |
+| Validation | Request shape: the request validation middleware in `apps/api/validate.go`, built on kin-openapi (`openapi3`) and checking each body against `openapi.yaml`. Business rules: the claim module. | in use | Shape errors and business-rule errors stay separate |
+| Database | PostgreSQL 17 | in use | Relational constraints and transactions; Cloud SQL on GCP |
+| DB driver / queries | `pgx/v5` + `sqlc` (SQL → type-safe Go) | in use | Plain SQL with compile-time types, no ORM |
+| Migrations | `goose` (SQL files), pinned in `tools.mod` | in use | Versioned migrations, runnable as a `go tool` |
+| IDs | UUIDv7, generated in Go (`google/uuid` `NewV7`) | in use | Time-ordered keys keep index inserts local; works on any PostgreSQL version |
+| Auth schema | `user`, `account`, and `session` tables, implemented in Go (Section 2.2) | in use | Keeps identity, credentials, and sessions apart, so a new sign-in method adds rows, not columns |
+| Password hashing | `golang.org/x/crypto/bcrypt`, cost 12 | in use | Meets NFR-01 |
+| CSRF | `net/http.CrossOriginProtection` (Go 1.25+) | in use | Standard library check that uses the browser's Fetch metadata; no tokens |
+| Logging | `log/slog` JSON with request ID | in use | One log line per request that can be found from an error response |
+| Configuration | varlock (`.env.schema`, generated `env/env.go`) + committed `.env.example` | in use | Typed, validated environment with sensitive-value handling; `.env.example` documents it (NFR-04) |
+| Object storage (F-11) | `cloud.google.com/go/storage` with V4 signed URLs; a GCS bucket in `asia-southeast1` in production, fake-gcs-server in the compose stack | in use | One cloud with Cloud Run, and no storage key: on Cloud Run the runtime service account signs through IAM. Signed URLs keep file bytes off the API (ADR-0002). |
+| Tests | Go `testing` + `gotestsum`; `testcontainers-go` (PostgreSQL) for integration; fake-gcs-server's `fakestorage` (in-process GCS) for the storage adapter; Vitest via `vp test` + Testing Library + MSW (web); Playwright (E2E) | in use | Covers all three test levels the course requires |
+| Packaging | Docker: one image with the API and the web build, built by the CI `image` job and deployed to Cloud Run | in use | Lab 5 |
 
 ### 1.3 Module responsibilities
 
@@ -682,16 +682,18 @@ TanStack Router file routes live in `apps/web/src/routes/`. Routes under `_auth`
 
 | Screen | Route file → path | Roles | Sprint |
 | --- | --- | --- | --- |
+| Landing (public: what ClaimFlow does, previews of each screen with demo data, links to **Log in** and **Start a claim**; the API version in the footer) | `index.tsx` → `/` | Anyone, with or without a session | 1 (API version only); 3 (landing, #154) |
 | Login | `login.tsx` → `/login` | Anonymous | 1 |
 | My Claims (list) | `_auth/claims/index.tsx` → `/claims` | Requester, Reviewer | 1 |
 | New Claim (form with line-item rows, each with a Receipt File picker from F-11) | `_auth/claims/new.tsx` → `/claims/new` | Requester, Reviewer | 1 |
 | Claim Detail (line items with their Receipt Files, total, status, history timeline, action buttons from `allowedActions`) | `_auth/claims/$claimId.tsx` → `/claims/:id` | Anyone the policy lets see the claim | 1 |
 | Review Queue | `_auth/reviews.tsx` → `/reviews` | Reviewer, Finance | 1 |
-| Edit Claim | `_auth/claims/$claimId.edit.tsx` | Owner (DRAFT/RETURNED) | 2 |
+| Edit Claim | `_auth/claims/$claimId_.edit.tsx` → `/claims/:id/edit` | Owner (DRAFT/RETURNED) | 2 |
 | Finance Queue (final decisions) | `_auth/finance.tsx` → `/finance` | Finance | 3 |
+| All Claims (filters and title search over `scope=all`) | `_auth/all-claims.tsx` → `/all-claims` | Requester, Reviewer, Finance | 3 |
 | Summary / Reports | `_auth/reports.tsx` → `/reports` | Reviewer, Finance | 3 |
 
-- **Header:** display name, role, the links that `permissions` allows, and **Log out**.
+- **Header:** the **ClaimFlow** name (a link to `/`), display name, role, the links that `permissions` allows, and **Log out**. The landing page and the login page link to each other; neither shows claim data.
 - **After login:** Requesters go to `/claims`; Reviewers and Finance go to `/reviews`.
 - **Finance users:** no "My Claims" or "New Claim" links, because their role has no `claim` permissions (BR-15).
 - **Buttons come from the server.** The web shows an action button only if it is in the claim's `allowedActions`. It never re-derives status or ownership rules.
@@ -863,3 +865,5 @@ Both apps require **100% coverage**: the API through `.testcoverage.yml`, the we
 | 0.13 | 2026-11-17 | Lab 5 (#53): the root `Dockerfile` and `WEB_DIR` (8, 9); the `migrate` compose service (9); `image` replaces `api_image` and is a required check in the `main`, `sprint`, and `lab` rulesets; the `lab` ruleset is documented (9, 9.1) | 1005 |
 | 0.21 | 2026-11-28 | F-11 Receipt Files (Sprint 3), SRS 0.4 (ADR-0002): storage path (1.1); `aws-sdk-go-v2`, RustFS, `gofakes3` (1.2, 10); `internal/storage` and `receipt.go` (1.3, 1.4.1); `receipt_files` (2.1, 2.2); `deps:up` replaces `db:up`, and `sweep` (2.5); Receipt File methods and rules (3.1, 3.4); 413, 415 (4.2); the `/receipt-files` operations and the bucket check in `/ready` (4.3); `receipt:create` (5.1); Receipt File visibility (5.2, 5.3); upload UI (7.1, 7.2); `S3_*` and `AWS_*` (8); RustFS in compose and the AWS bucket (9); SD-15 amended; SD-17, SD-18 | beambeambeam |
 | 0.22 | 2026-12-02 | F-11 storage moves from AWS S3 to GCS (ADR-0002 rewritten, F-11 contract 0.4): `cloud.google.com/go/storage` and fake-gcs-server (1.1, 1.2, 10); the GCS adapter (1.3, 1.4.1); `deps:up` starts `gcs` and `gcs-init` (2.5); signed `x-goog-content-length-range`, keyless signing, local signing (3.4); `/ready` lists one object (4.3); `GCS_BUCKET`, `STORAGE_EMULATOR_HOST`, `GCS_PUBLIC_HOST`, and no storage secret (8); the GCS bucket and IAM in `deploy/setup.sh` (9); SD-17 | beambeambeam |
+| 1.0 | 2026-12-11 | Final for release `v0.1.3.0` (`c3468eb`): status set to final; 7.1 lists the public landing page at `/` (#154, presentation only, no route permission or API change), the All Claims screen of F-09, and the real Edit Claim route file; the header links the ClaimFlow name to `/`. No design change. Released design: L7/01 reason minimum (0.18), F-08 two-stage approval and the Finance Queue, F-11 Receipt Files on GCS (0.22, ADR-0002) | 1005 |
+| 1.1 | 2026-12-12 | 1.2: every stack row is "in use" at `v0.1.3.0`, checked in the code (`package.json`, `go.mod`, `tools.mod`, `server.go`, `validate.go`, `internal/auth`, `docker-compose.yml`); the request-shape validator is the kin-openapi middleware in `validate.go`, not `oapi-codegen/gin-middleware` | 1005 |

@@ -1,0 +1,66 @@
+\subsubsection*{Contribution table}
+
+Whole project, from the GitHub records of \path{beambeambeam/claimflow} (read 2026-12-12 13:45 UTC+7 with \texttt{gh pr list} and \texttt{gh issue list}): 99 pull requests (87 merged, 12 closed unmerged, 0 open) and 56 issues (54 closed; open: \#122 this report, \#144 UAT tracking). Phases: S1 = Sprint 1 with setup and the first documents (to 2026-11-17); Labs = Labs 5 to 7 and Sprint 1 follow-ups; S2 and S3 = pull requests into \texttt{sprint-2} and \texttt{sprint-3} with their release and fix pull requests. Release pull requests are in brackets.
+
+\begin{center}\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\textbf{Merged pull requests, by author} & \textbf{S1} & \textbf{Labs} & \textbf{S2} & \textbf{S3} & \textbf{All} \\ \midrule
+\studentOneId{} (\texttt{Kiatisakk}) & 8 [1] & 8 [2] & 3 [1] & 8 [1] & 27 [5] \\
+\studentTwoId{} (\texttt{beambeambeam}) & 17 [0] & 15 [2] & 2 [0] & 14 [0] & 48 [2] \\
+Dependabot & 3 & 3 & 0 & 6 & 12 \\ \midrule
+\textbf{Reviews given, submissions (distinct PRs)} &&&&& \\
+\studentOneId{} & 13 (8) & 25 (17) & 4 (2) & 18 (13) & 60 (40) \\
+\studentTwoId{} & 11 (8) & 15 (9) & 6 (3) & 18 (12) & 50 (32) \\ \midrule
+\textbf{Commits in merged non-release PRs} &&&&& \\
+\studentOneId{} & 72 & 23 & 64 & 76 & 235 \\
+\studentTwoId{} & 164 & 55 & 22 & 81 & 322 \\ \midrule
+\textbf{Issues closed as completed, by assignee} & & & & & \\
+\studentOneId{} & \multicolumn{4}{l}{\footnotesize setup 4, S1 3, Labs 5, S2 4, S3 5} & 21 \\
+\studentTwoId{} & \multicolumn{4}{l}{\footnotesize setup 3, S1 8, Labs 4, S2 4, S3 11} & 30 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent Reviews count submissions that approve, request changes, are dismissed, or comment with a body. By state: \studentOneId{} approved 40, requested changes 18; \studentTwoId{} approved 30, requested changes 1 and usually gave findings as comments (17), as on \#60 and \#119 (B.2). Eight closed issues were done by \studentTwoId{}, but the assignee field was left empty when they were opened; it was filled in with \studentTwoId{} on 2026-12-12: the F-11 tickets \#124 to \#126 and \#132 and the UAT findings \#148 to \#151 (fixed in his \#152 and \#153); they are counted in his S3 figure. Line counts are not used: they include generated code and lock files. Commit counts depend on style and are shown next to the work below, not alone.
+
+\textbf{Work per student.} \textbf{\studentOneName{} (\studentOneId):} F-01/04 route permissions (\#59), F-02 submit claim and rules (\#60); the Lab 5 image, GCP setup and deploy pipeline (\#74, \#75, \#79); the L7/01 contract (\#101); F-06 return and resubmit and F-07 withdraw (\#108); F-10 decision summaries (\#119) and the load data with the NFR-07 run (\#120); the production GCS bucket (F-11/05, \#137); the release PRs \#69, \#76, \#80, \#109, \#140; the SRS (\#18), traceability (\#20) and SDS (\#21); the deployed checks \#138, \#142, \#143; the Sprint 1 and 2 reports and this report. \textbf{\studentTwoName{} (\studentTwoId):} the repository, CI and varlock setup (\#8 to \#19); the plan, specifications and Sprint 1 contracts (\#23) and the sprint workflow (\#35); the walking skeleton (\#36), login, logout and bans (\#56, \#58), F-03 My Claims (\#63) and F-04 review decision (\#65); the Lab 6 UAT handoff and fixes (\#85, \#91, \#92) and the L7/01 implementation (\#105); the Sprint 2 and 3 contracts (\#100, \#111, \#123, \#131); F-05 drafts (\#104), F-08 two-stage approval (\#113), F-09 filters (\#118), F-11 Receipt Files and the GCS switch (\#129, \#130, \#134); the final UAT handoff (\#145, \#153), the UAT fixes (\#152) and the landing page (\#154); the release PRs \#93 and \#106.
+
+\subsubsection*{AI-use declaration}
+
+\begin{sloppypar}
+\textbf{Student \studentOneId{} (\studentOneName).} \textit{Tools and models:} Claude Code (Anthropic) with Claude Opus 5.5 as the main agent and Claude Opus 5.5 and Claude Sonnet 5.5 for subagents (Sonnet 5.5 also graded drafts of this report against the rubric), using the repository's \path{AGENTS.md} and the agent skills pinned in \path{skills-lock.json}. \textit{Tasks:} the Sprint 3 tickets F-10/01, F-10/02 and F-11/05 under test-driven development (the failing test committed first, B.3); the release PR \#140 and the deployed checks (\#138, \#142, \#143); drafts of the reviews of the teammate's pull requests; the final re-baseline of the traceability matrix, the defect register and the final versions of the SRS, SDS and feature inventory; and this report: the generation scripts in \path{docs/reports/scripts}, the demonstrations on the deployed release, the evidence runs (Go tests, live access checks, durability, F-11 on the deployed release, NFR-07) and drafts of the text. \textit{Checks:} every commit passes the pre-commit hook and every pull request passes CI before merge; numbers, commit IDs and run IDs in this report were re-read from \texttt{git}, \texttt{gh} or the command output, and a subagent's report counts as a claim until it is checked. The student read the AI output before it was committed, pushed or posted; nothing was posted to GitHub or merged without the student's instruction. Secrets stay out of the AI's context: the seed password is loaded through \texttt{varlock} or a local file and never printed. \textit{Work done without AI:} the review verdicts and every merge, the acceptance of each piece of evidence, the recording of the video and the submission.
+\end{sloppypar}
+
+\begin{sloppypar}
+\textbf{Student \studentTwoId{} (\studentTwoName).} Declared by the student on issue \#110 (comment \texttt{issuecomment-7170915032}, 2026-11-25 18:26 UTC) and confirmed by the team on 2026-12-12 to apply unchanged to the rest of Sprint 3 and the final delivery; consistent with what the repository records: \path{AGENTS.md} at the root and in \path{apps/web}, and the agent skills from \texttt{mattpocock/skills} pinned in \path{skills-lock.json} (PR \#12, PR \#88). \textit{Tools and models:} Claude Code with Claude Opus 5.5 (medium effort) as the main agent and Claude Sonnet 5.5 (high effort) for subagents. \textit{Tasks:} the same workflow for the Sprint 3 contracts (PR \#111, \#123, \#131), F-08 two-stage approval (PR \#113), F-09 filters (PR \#118), F-11 Receipt Files and the GCS switch (PR \#129, \#130, \#134), the final UAT handoff (PR \#145, \#153), the UAT fixes (PR \#152) and the landing page (PR \#154), and his reviews of the teammate's pull requests: \texttt{grill-with-docs} questions the contract until its scope and edge cases are clear, \texttt{to-spec} turns the result into a spec, \texttt{to-tickets} splits the spec into tickets, and \texttt{implement} builds each ticket. \textit{Checks:} tests written first, following the \texttt{tdd} skill, and CI passing before merge. \textit{Work done without AI:} none declared; AI was part of every task above.
+\end{sloppypar}
+
+\subsubsection*{Known limitations, technical debt, failed and skipped tests}
+
+From \path{docs/defects-and-debt.md} (Appendix H.1), stated once here.
+\begin{center}\scriptsize\setlength{\tabcolsep}{2.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{1.35cm}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{5.2cm}@{}}
+\toprule \textbf{ID} & \textbf{Limitation or debt} & \textbf{Impact} & \textbf{Next action} \\ \midrule \endhead
+L-01 & 12 of the 16 final UAT cases ran on \texttt{2c72202}; only CF-UAT-02, 10, 13, 14 were re-tested on \finalsha{} (D.2) & Changes since \texttt{2c72202} are \#152 (re-tested) and \#154 (presentation only); a later journey change is covered only by our own tests & Ask the Queue team to re-run the other cases if a release changes a journey \\ \midrule
+L-02 & Test and UAT data stay in the demo database: 240 \texttt{CLM-LOAD-*} claims, UAT claims, the report's demo claims (A.2, A.3) & Lists and summaries on the demo include them & Reset the demo database before a real pilot; keep load data in a separate project \\ \midrule
+L-03 & \path{deploy/setup.sh} cannot push the image from Cloud Shell (\#141) & First-time setup needs a developer machine with Docker & Document Cloud Shell as unsupported, or use Cloud Build in the script \\ \midrule
+L-04 & Mobile layout is best-effort (AS-01) & Narrow screens are not tested & Add a mobile viewport to the E2E specs if needed \\ \midrule
+L-05 & Accounts, roles and the reporting line change only through seed data or migrations (EX-08) & A new staff member needs a developer & An administration screen, as a later feature \\ \midrule
+L-06 & No Lab 6 release tag for \texttt{bb5a0d1} & That fix release is identified by its commit only & None; later releases are tagged \\ \midrule
+DEBT-01 & Playwright E2E run by hand on a local stack before a release, not in CI (\#66, DoD item 4) & A journey regression shows only when someone runs the specs & Run the specs in CI against \texttt{docker compose} \\ \midrule
+DEBT-02 & The full web suite times out on a developer machine under load (F01-TEST-20, \path{draft-workflow.test.tsx}); CI is the reference run (250 of 250) & Slow local feedback & Profile and split the slowest files, or raise their limit on purpose \\ \midrule
+DEBT-03 & The New Claim form keeps a copy of the BR-06 limit (\#152) & A BR-06 change must touch the API and the web & Publish the limits in the OpenAPI contract \\ \midrule
+DEBT-04 & No server-side idempotency for \texttt{POST /claims}; UI only (DEF-02) & A retry from a second tab or a script can create a second claim & Accept an \texttt{Idempotency-Key} header \\ \midrule
+DEBT-05 & The Receipt File sweep (FR-17) is an operator command, not scheduled, not run against the production bucket & Abandoned uploads stay in the bucket until it is run & Run \texttt{sweep} from a Cloud Scheduler job \\ \midrule
+DEBT-06 & The pinned Go patch version: \texttt{govulncheck} fails CI when an advisory is published (DEF-10) & A branch can turn red with no code change & Dependabot for Go toolchain updates; scheduled \texttt{govulncheck} \\ \midrule
+DEBT-07 & Process: \#152 and \#154 went straight to \texttt{main} with no issue, contract or sprint staging (B.1) & No ticket or red and green evidence for \#154 & Next release: issue first, amend the contract, sprint branch, reviewed release PR \\
+\bottomrule
+\end{longtable}
+\end{center}
+
+\begin{sloppypar}\begin{itemize}\setlength\itemsep{2pt}
+\item \textbf{Checks not re-run on \finalsha{}} (the one list; the same in D.5 item 3 and in \path{docs/traceability.md}): F10-TEST-07 (last run \texttt{cef71e8}), F10-TEST-11 (\texttt{69bfa7c}) and F11-TEST-23 (\texttt{v0.1.2.0}, \texttt{8ad0bc4}); F11-TEST-01 only in part (compose, bucket and a browser upload were re-run; \texttt{bun run deps:up} and the explicit preflight last ran at \texttt{68e8b77}). F11-TEST-12 and F11-TEST-24 were re-run on \finalsha{} (FV-11). See Appendix F.2 and D.4.
+\item \textbf{Failed and skipped tests on \finalsha{}:} Go 0 failed, 0 skipped (719); web 0 failed, 0 skipped (250, CI); E2E 12 of 12 with the per-test timeout raised to 90 s; the first E2E run at the default 30 s had 2 timeouts (D.1). No test was disabled, skipped or weakened to obtain these results.
+\item \textbf{Documentation merge:} the final document versions and this report's sources (C.1) are merged to \texttt{main} in the documentation PR \docsPR{} (commit \docsCommit{}), for issue \#122; they change nothing under \path{apps/} or \path{deploy/}.
+\end{itemize}\end{sloppypar}

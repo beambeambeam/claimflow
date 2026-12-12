@@ -1,0 +1,208 @@
+F11-TEST-25 re-run on the deployed release, 2026-12-11 22:58:23 UTC+0700
+$ B=https://claimflow-5bcxewbqkq-as.a.run.app/api/v1
+Password shown as <seed password>; signed URL queries are elided; no Origin header is sent to the API.
+
+[2026-12-11 22:58:23 UTC+0700] anon: GET /health
+HTTP 200
+{"status": "ok", "version": "c3468eba46e0e4a8b356c67a00632936965ce8f3"}
+
+[2026-12-11 22:58:24 UTC+0700] anon: GET /ready
+HTTP 200
+{"status": "ok"}
+
+[2026-12-11 22:58:24 UTC+0700] req.anan: POST /auth/login
+HTTP 200
+{"request": {"username": "req.anan", "password": "<seed password>"}, "response": {"data": {"id": "01a1eedf-19bc-70aa-a601-8dd26584353a", "name": "Anan K.", "permissions": {"claim": ["create", "list"], "receipt": ["create"]}, "role": "requester", "username": "req.anan"}}}
+
+--- Clean-up of the first attempt ---
+The first run of this script stopped on a client-side bug (it read the Location header case-sensitively) after creating draft CLM-2026-000057 with its file; it is deleted here.
+
+[2026-12-11 22:58:25 UTC+0700] req.anan: DELETE /claims/01a265d3-0a36-7733-ac52-ca278d99f245   (CLM-2026-000057, DRAFT from the first attempt)
+HTTP 204
+
+[2026-12-11 22:58:25 UTC+0700] req.anan: DELETE /receipt-files/01a265d3-0729-7d66-9b61-4c6aeb314a15   (its file; 404 because deleting the draft already removed it)
+HTTP 404
+{"code": "NOT_FOUND", "instance": "/api/v1/receipt-files/01a265d3-0729-7d66-9b61-4c6aeb314a15", "requestId": "01a265d3-b9de-73db-a57e-ae36be1ff945", "status": 404, "title": "Receipt file not found.", "type": "about:blank"}
+
+--- Upload a synthetic PNG ---
+local file: receipt-f11-final.png, 463 bytes, image/png, SHA-256 bc9854f99dbe38c18f0ae3d55ad8fc7583c03b645fdc7be1ee68524a2888871e
+
+[2026-12-11 22:58:25 UTC+0700] req.anan: POST /receipt-files
+HTTP 201
+{"data": {"id": "01a265d3-ba57-76d6-971f-bff88a2e6657", "uploadUrl": "https://storage.googleapis.com/cpe334-claimflow-receipts/receipts/01a265d3-ba57-76d6-971f-bff88a2e6657?<signed query, 805 chars>", "uploadHeaders": {"Content-Type": "image/png", "x-goog-content-length-range": "0,463"}, "expiresAt": "2026-12-11T16:03:24.343441318Z"}}
+
+[2026-12-11 22:58:25 UTC+0700] browser preflight: OPTIONS https://storage.googleapis.com/cpe334-claimflow-receipts/receipts/01a265d3-ba57-76d6-971f-bff88a2e6657?<signed query, 805 chars>   (Origin https://claimflow-5bcxewbqkq-as.a.run.app)
+HTTP 200
+Access-Control-Allow-Origin: https://claimflow-5bcxewbqkq-as.a.run.app
+Access-Control-Allow-Methods: PUT,GET
+
+
+[2026-12-11 22:58:25 UTC+0700] req.anan: PUT https://storage.googleapis.com/cpe334-claimflow-receipts/receipts/01a265d3-ba57-76d6-971f-bff88a2e6657?<signed query, 805 chars>   (463-byte body with uploadHeaders)
+HTTP 200
+
+
+[2026-12-11 22:58:26 UTC+0700] req.anan: POST /receipt-files/01a265d3-ba57-76d6-971f-bff88a2e6657/complete
+HTTP 200
+{"data": {"contentType": "image/png", "filename": "receipt-f11-final.png", "id": "01a265d3-ba57-76d6-971f-bff88a2e6657", "size": 463}}
+
+--- Attach to a draft claim ---
+[2026-12-11 22:58:26 UTC+0700] req.anan: POST /claims?draft=true
+HTTP 201
+ETag: "0"
+Location: /api/v1/claims/01a265d3-bd35-7380-9225-b2aba656dca6
+{"data": {"allowedActions": ["edit", "delete", "submit"], "assignedReviewer": null, "claimNo": "CLM-2026-000058", "createdAt": "2026-12-11T15:58:25.068387Z", "decidedAt": null, "firstSubmittedAt": null, "history": [], "id": "01a265d3-bd35-7380-9225-b2aba656dca6", "items": [{"amount": "1.00", "category": "OTHER", "description": "F11-TEST-25 receipt", "expenseDate": "2026-12-10", "lineNo": 1, "receiptFiles": [{"contentType": "image/png", "filename": "receipt-f11-final.png", "id": "01a265d3-ba57-76d6-971f-bff88a2e6657", "size": 463}], "receiptRef": "F11-TEST-25"}], "purpose": "Deployed receipt-file check on v0.1.3.0; deleted afterwards.", "requester": {"id": "01a1eedf-19bc-70aa-a601-8dd26584353a", "name": "Anan K.", "position": "Staff, Section A"}, "returnCount": 0, "status": "DRAFT", "submittedAt": null, "title": "F11-TEST-25 final check", "total": "1.00", "updatedAt": "2026-12-11T15:58:25.068387Z", "version": 0}}
+
+[2026-12-11 22:58:26 UTC+0700] req.anan: GET /claims/01a265d3-bd35-7380-9225-b2aba656dca6   (read back)
+HTTP 200
+ETag: "0"
+{"claimNo": "CLM-2026-000058", "status": "DRAFT", "title": "F11-TEST-25 final check", "total": "1.00", "items[0].receiptFiles": [{"contentType": "image/png", "filename": "receipt-f11-final.png", "id": "01a265d3-ba57-76d6-971f-bff88a2e6657", "size": 463}]}
+
+--- Open the file ---
+[2026-12-11 22:58:26 UTC+0700] req.anan: GET /receipt-files/01a265d3-ba57-76d6-971f-bff88a2e6657/content
+HTTP 302
+Location: https://storage.googleapis.com/cpe334-claimflow-receipts/receipts/01a265d3-ba57-76d6-971f-bff88a2e6657?<signed query, 866 chars>
+
+signed GET: X-Goog-Expires=300 s, response-content-disposition=inline; filename=receipt-f11-final.png
+
+[2026-12-11 22:58:26 UTC+0700] anon (signed URL): GET https://storage.googleapis.com/cpe334-claimflow-receipts/receipts/01a265d3-ba57-76d6-971f-bff88a2e6657?<signed query, 866 chars>
+HTTP 200
+Content-Type: image/png
+463 bytes, SHA-256 bc9854f99dbe38c18f0ae3d55ad8fc7583c03b645fdc7be1ee68524a2888871e
+
+hash match: YES (original bc9854f99dbe38c18f0ae3d55ad8fc7583c03b645fdc7be1ee68524a2888871e)
+
+--- Access checks ---
+[2026-12-11 22:58:26 UTC+0700] anon: GET /receipt-files/01a265d3-ba57-76d6-971f-bff88a2e6657/content   (no session)
+HTTP 401
+{"code": "UNAUTHENTICATED", "instance": "/api/v1/receipt-files/01a265d3-ba57-76d6-971f-bff88a2e6657/content", "requestId": "01a265d3-bfea-782e-b230-55771844f5a3", "status": 401, "title": "Authentication required.", "type": "about:blank"}
+
+[2026-12-11 22:58:27 UTC+0700] req.ploy: POST /auth/login
+HTTP 200
+{"request": {"username": "req.ploy", "password": "<seed password>"}, "response": {"data": {"id": "01a1eedf-1af8-77ad-a5b8-28dcd2388d05", "name": "Ploy", "permissions": {"claim": ["create", "list"], "receipt": ["create"]}, "role": "requester", "username": "req.ploy"}}}
+
+[2026-12-11 22:58:27 UTC+0700] req.ploy: GET /receipt-files/01a265d3-ba57-76d6-971f-bff88a2e6657/content   (another requester)
+HTTP 403
+{"code": "FORBIDDEN", "instance": "/api/v1/receipt-files/01a265d3-ba57-76d6-971f-bff88a2e6657/content", "requestId": "01a265d3-c295-715d-bc91-fbe240ad16b9", "status": 403, "title": "Forbidden.", "type": "about:blank"}
+
+[2026-12-11 22:58:27 UTC+0700] req.ploy: DELETE /receipt-files/01a265d3-ba57-76d6-971f-bff88a2e6657   (another requester)
+HTTP 403
+{"code": "FORBIDDEN", "instance": "/api/v1/receipt-files/01a265d3-ba57-76d6-971f-bff88a2e6657", "requestId": "01a265d3-c317-7277-b67f-37c4b2e1448a", "status": 403, "title": "Forbidden.", "type": "about:blank"}
+
+[2026-12-11 22:58:28 UTC+0700] rev.malee: POST /auth/login
+HTTP 200
+{"request": {"username": "rev.malee", "password": "<seed password>"}, "response": {"data": {"id": "01a1eedf-173a-7664-b16c-9826bab07bcc", "name": "Malee S.", "permissions": {"claim": ["create", "list"], "receipt": ["create"], "report": ["read"], "review": ["list"]}, "role": "reviewer", "username": "rev.malee"}}}
+
+[2026-12-11 22:58:28 UTC+0700] rev.malee: GET /receipt-files/01a265d3-ba57-76d6-971f-bff88a2e6657/content   (assigned reviewer; the claim is a DRAFT, so not visible)
+HTTP 403
+{"code": "FORBIDDEN", "instance": "/api/v1/receipt-files/01a265d3-ba57-76d6-971f-bff88a2e6657/content", "requestId": "01a265d3-c61b-7930-9af4-9313c5f68601", "status": 403, "title": "Forbidden.", "type": "about:blank"}
+
+--- Rejected uploads (BR-18) ---
+[2026-12-11 22:58:28 UTC+0700] req.anan: POST /receipt-files   (text/plain)
+HTTP 415
+{"code": "UNSUPPORTED_MEDIA_TYPE", "errors": [{"field": "contentType", "message": "File must be a JPEG, PNG, WebP, or PDF.", "rule": "BR-18"}], "instance": "/api/v1/receipt-files", "requestId": "01a265d3-c68a-726a-bff9-5c4f15262643", "status": 415, "title": "The file type is not supported.", "type": "about:blank"}
+
+[2026-12-11 22:58:28 UTC+0700] req.anan: POST /receipt-files   (10,485,761 bytes)
+HTTP 413
+{"code": "FILE_TOO_LARGE", "errors": [{"field": "size", "message": "File must be 10 MB or smaller.", "rule": "BR-18"}], "instance": "/api/v1/receipt-files", "requestId": "01a265d3-c701-7a0f-86fb-cdbba940f559", "status": 413, "title": "The file is too large.", "type": "about:blank"}
+
+[2026-12-11 22:58:28 UTC+0700] req.anan: POST /receipt-files   (0 bytes)
+HTTP 422
+{"code": "VALIDATION_FAILED", "errors": [{"field": "size", "message": "File is empty.", "rule": "BR-18"}], "instance": "/api/v1/receipt-files", "requestId": "01a265d3-c76e-77bd-add5-1286d40ee5bc", "status": 422, "title": "Some fields are invalid.", "type": "about:blank"}
+
+[2026-12-11 22:58:28 UTC+0700] req.anan: POST /receipt-files   (declared 100 bytes)
+HTTP 201
+{"data": {"id": "01a265d3-c7f8-7dca-ac64-92d0856f944c", "uploadHeaders": {"Content-Type": "image/png", "x-goog-content-length-range": "0,100"}}}
+
+[2026-12-11 22:58:29 UTC+0700] req.anan: PUT https://storage.googleapis.com/cpe334-claimflow-receipts/receipts/01a265d3-c7f8-7dca-ac64-92d0856f944c?<signed query, 805 chars>   (101-byte body against x-goog-content-length-range 0,100)
+HTTP 400
+bucket error code: EntityTooLarge
+
+--- Clean-up ---
+[2026-12-11 22:58:29 UTC+0700] req.anan: DELETE /claims/01a265d3-bd35-7380-9225-b2aba656dca6   (If-Match "0")
+HTTP 204
+
+[2026-12-11 22:58:29 UTC+0700] req.anan: GET /claims/01a265d3-bd35-7380-9225-b2aba656dca6   (after delete)
+HTTP 404
+{"code": "NOT_FOUND", "instance": "/api/v1/claims/01a265d3-bd35-7380-9225-b2aba656dca6", "requestId": "01a265d3-c9f0-73e1-9c01-2c17d529ccf6", "status": 404, "title": "Claim not found.", "type": "about:blank"}
+
+[2026-12-11 22:58:29 UTC+0700] req.anan: DELETE /receipt-files/01a265d3-ba57-76d6-971f-bff88a2e6657   (the test file; 404 because deleting the draft already removed it)
+HTTP 404
+{"code": "NOT_FOUND", "instance": "/api/v1/receipt-files/01a265d3-ba57-76d6-971f-bff88a2e6657", "requestId": "01a265d3-ca5c-72f1-85bd-7be85b2a6d2b", "status": 404, "title": "Receipt file not found.", "type": "about:blank"}
+
+[2026-12-11 22:58:29 UTC+0700] req.anan: DELETE /receipt-files/01a265d3-c7f8-7dca-ac64-92d0856f944c   (the oversize upload, never completed)
+HTTP 204
+
+Finished 2026-12-11 22:58:29 UTC+0700
+
+======================================================================
+--- F11-TEST-25, reviewer step on a submitted claim (run 2026-12-12) ---
+[2026-12-12 03:04:57 UTC+0700] anon: GET /health
+HTTP 200
+{"status": "ok", "version": "c3468eba46e0e4a8b356c67a00632936965ce8f3"}
+
+[2026-12-12 03:04:57 UTC+0700] req.anan: POST /auth/login
+HTTP 200
+{"request": {"username": "req.anan", "password": "<seed password>"}, "response": {"data": {"id": "01a1eedf-19bc-70aa-a601-8dd26584353a", "name": "Anan K.", "permissions": {"claim": ["create", "list"], "receipt": ["create"]}, "role": "requester", "username": "req.anan"}}}
+
+local file: receipt-f11-submitted.png, 463 bytes, image/png, SHA-256 bc9854f99dbe38c18f0ae3d55ad8fc7583c03b645fdc7be1ee68524a2888871e
+
+[2026-12-12 03:04:57 UTC+0700] req.anan: POST /receipt-files
+HTTP 201
+{"data": {"id": "01a266b5-725e-7328-bd36-f3ebb6631bb9", "uploadUrl": "https://storage.googleapis.com/cpe334-claimflow-receipts/receipts/01a266b5-725e-7328-bd36-f3ebb6631bb9?<signed query, 805 chars>", "expiresAt": "2026-12-11T20:09:57.054195837Z"}}
+
+[2026-12-12 03:04:57 UTC+0700] req.anan: PUT https://storage.googleapis.com/cpe334-claimflow-receipts/receipts/01a266b5-725e-7328-bd36-f3ebb6631bb9?<signed query, 805 chars>
+HTTP 200
+
+
+[2026-12-12 03:04:58 UTC+0700] req.anan: POST /receipt-files/01a266b5-725e-7328-bd36-f3ebb6631bb9/complete
+HTTP 200
+{"data": {"contentType": "image/png", "filename": "receipt-f11-submitted.png", "id": "01a266b5-725e-7328-bd36-f3ebb6631bb9", "size": 463}}
+
+[2026-12-12 03:04:58 UTC+0700] req.anan: POST /claims   (create and submit)
+HTTP 201
+ETag: "0"
+{"claimNo": "CLM-2026-000061", "status": "SUBMITTED", "total": "1.00", "reviewerId": null}
+
+[2026-12-12 03:04:58 UTC+0700] rev.malee: POST /auth/login
+HTTP 200
+{"request": {"username": "rev.malee", "password": "<seed password>"}, "response": {"data": {"id": "01a1eedf-173a-7664-b16c-9826bab07bcc", "name": "Malee S.", "permissions": {"claim": ["create", "list"], "receipt": ["create"], "report": ["read"], "review": ["list"]}, "role": "reviewer", "username": "rev.malee"}}}
+
+[2026-12-12 03:04:58 UTC+0700] rev.malee: GET /claims?scope=review
+HTTP 200
+claim CLM-2026-000061 in queue: True
+
+[2026-12-12 03:04:59 UTC+0700] rev.malee: GET /receipt-files/01a266b5-725e-7328-bd36-f3ebb6631bb9/content   (assigned reviewer, SUBMITTED claim)
+HTTP 302
+Location: https://storage.googleapis.com/cpe334-claimflow-receipts/receipts/01a266b5-725e-7328-bd36-f3ebb6631bb9?<signed query, 870 chars>
+
+signed GET: X-Goog-Expires=300 s
+
+[2026-12-12 03:04:59 UTC+0700] rev.malee (signed URL): GET https://storage.googleapis.com/cpe334-claimflow-receipts/receipts/01a266b5-725e-7328-bd36-f3ebb6631bb9?<signed query, 870 chars>
+HTTP 200
+Content-Type: image/png
+463 bytes, SHA-256 bc9854f99dbe38c18f0ae3d55ad8fc7583c03b645fdc7be1ee68524a2888871e
+
+hash match: YES (original bc9854f99dbe38c18f0ae3d55ad8fc7583c03b645fdc7be1ee68524a2888871e)
+
+[2026-12-12 03:04:59 UTC+0700] rev.somchai: POST /auth/login
+HTTP 200
+{"request": {"username": "rev.somchai", "password": "<seed password>"}, "response": {"data": {"id": "01a1eedf-187d-73f4-9b2f-4ef246a9fbcb", "name": "Somchai", "permissions": {"claim": ["create", "list"], "receipt": ["create"], "report": ["read"], "review": ["list"]}, "role": "reviewer", "username": "rev.somchai"}}}
+
+[2026-12-12 03:04:59 UTC+0700] rev.somchai: GET /receipt-files/01a266b5-725e-7328-bd36-f3ebb6631bb9/content   (reviewer not assigned)
+HTTP 403
+{"code": "FORBIDDEN", "instance": "/api/v1/receipt-files/01a266b5-725e-7328-bd36-f3ebb6631bb9/content", "requestId": "01a266b5-7b76-72ed-8f56-2b026d30cdc3", "status": 403, "title": "Forbidden.", "type": "about:blank"}
+
+[2026-12-12 03:05:00 UTC+0700] anon: GET /receipt-files/01a266b5-725e-7328-bd36-f3ebb6631bb9/content   (no session)
+HTTP 401
+{"code": "UNAUTHENTICATED", "instance": "/api/v1/receipt-files/01a266b5-725e-7328-bd36-f3ebb6631bb9/content", "requestId": "01a266b5-7c06-70f5-a9c8-a4d5432f92e7", "status": 401, "title": "Authentication required.", "type": "about:blank"}
+
+--- Clean-up: withdraw ---
+[2026-12-12 03:05:00 UTC+0700] req.anan: POST /claims/01a266b5-74d1-77a1-af50-6ea5b8911734/withdraw   (If-Match "0")
+HTTP 200
+{"status": "WITHDRAWN"}
+
+[2026-12-12 03:05:00 UTC+0700] rev.malee: GET /claims?scope=review
+HTTP 200
+claim CLM-2026-000061 in queue: False
+
+Finished 2026-12-12 03:05:00 UTC+0700

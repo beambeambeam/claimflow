@@ -1,0 +1,659 @@
+$ B=https://claimflow-5bcxewbqkq-as.a.run.app/api/v1   (no Origin header; password shown as <seed password>)
+GET /health -> HTTP 200 {"status": "ok", "version": "c3468eba46e0e4a8b356c67a00632936965ce8f3"}
+
+req.anan: POST /auth/login {"username":"req.anan","password":"<seed password>"} -> HTTP 200
+req.ploy: POST /auth/login {"username":"req.ploy","password":"<seed password>"} -> HTTP 200
+rev.malee: POST /auth/login {"username":"rev.malee","password":"<seed password>"} -> HTTP 200
+rev.somchai: POST /auth/login {"username":"rev.somchai","password":"<seed password>"} -> HTTP 200
+fin.wanida: POST /auth/login {"username":"fin.wanida","password":"<seed password>"} -> HTTP 200
+
+=== 1. Invalid transitions on the deployed release (lifecycle rules, not version conflicts) ===
+
+[2026-12-12 04:10:47 UTC+7] req.anan: POST /claims/01a266c2-6ccf-7163-aba2-a5580f841b23/withdraw {"comment": "live check: must be refused"}   (CLM-2026-000062 is APPROVED; BR-16 allows withdraw only from SUBMITTED or RETURNED)
+HTTP 409   expected 409: PASS
+{"code": "INVALID_TRANSITION", "title": "The claim cannot move to that status.", "status": 409, "errors": [{"field": "status", "message": "Only a submitted or returned claim can be withdrawn.", "rule": "BR-16"}]}
+
+[2026-12-12 04:10:47 UTC+7] rev.malee: POST /claims/01a266c2-6ccf-7163-aba2-a5580f841b23/approve   (CLM-2026-000062 already APPROVED; BR-03 has no transition out of a final state)
+HTTP 409   expected 409: PASS
+{"code": "INVALID_TRANSITION", "title": "The claim cannot move to that status.", "status": 409, "errors": [{"field": "status", "message": "Only a submitted claim can be approved or rejected.", "rule": "BR-03"}]}
+
+[2026-12-12 04:10:47 UTC+7] req.anan: GET /claims/01a266c2-6ccf-7163-aba2-a5580f841b23   (read back: unchanged)
+HTTP 200
+{
+  "claimNo": "CLM-2026-000062",
+  "title": "Final demo two-stage 2026-12-11 20:18",
+  "status": "APPROVED",
+  "version": 2,
+  "ETag": "\"2\"",
+  "total": "15000.00",
+  "returnCount": 0,
+  "items": [
+    {
+      "category": "TRAVEL",
+      "amount": "9000.00",
+      "receiptFiles": []
+    },
+    {
+      "category": "ACCOMMODATION",
+      "amount": "6000.00",
+      "receiptFiles": []
+    }
+  ],
+  "history": [
+    "2026-12-11T20:19:07.58475Z SUBMIT - -> SUBMITTED",
+    "2026-12-11T20:19:10.302502Z APPROVE SUBMITTED -> PENDING_FINANCE",
+    "2026-12-11T20:19:14.99092Z FINAL_APPROVE PENDING_FINANCE -> APPROVED"
+  ]
+}
+
+[2026-12-12 04:10:48 UTC+7] req.anan: POST /claims/01a24c2a-c9f0-751e-aec1-e21a93c3295b/withdraw {"comment": "live check: must be refused"}   (CLM-LOAD-0140 is PENDING_FINANCE (BR-16))
+HTTP 409   expected 409: PASS
+{"code": "INVALID_TRANSITION", "title": "The claim cannot move to that status.", "status": 409, "errors": [{"field": "status", "message": "Only a submitted or returned claim can be withdrawn.", "rule": "BR-16"}]}
+
+[2026-12-12 04:10:48 UTC+7] req.anan: GET /claims/01a24c2a-c9f0-751e-aec1-e21a93c3295b   (read back: still PENDING_FINANCE)
+HTTP 200
+{
+  "claimNo": "CLM-LOAD-0140",
+  "title": "Office supplies (load 0140)",
+  "status": "PENDING_FINANCE",
+  "version": 2,
+  "ETag": "\"2\"",
+  "total": "17800.00",
+  "returnCount": 0,
+  "items": [
+    {
+      "category": "ACCOMMODATION",
+      "amount": "16000.00",
+      "receiptFiles": []
+    },
+    {
+      "category": "SUPPLIES",
+      "amount": "900.00",
+      "receiptFiles": []
+    },
+    {
+      "category": "OTHER",
+      "amount": "600.00",
+      "receiptFiles": []
+    },
+    {
+      "category": "ACCOMMODATION",
+      "amount": "300.00",
+      "receiptFiles": []
+    }
+  ],
+  "history": [
+    "2026-11-15T05:03:00Z SUBMIT DRAFT -> SUBMITTED",
+    "2026-11-15T08:03:00Z APPROVE SUBMITTED -> PENDING_FINANCE \"Approved.\""
+  ]
+}
+
+[2026-12-12 04:10:48 UTC+7] req.anan: POST /claims/01a266c2-b3c3-727f-b260-dd8e2c0045cb/submit   (CLM-2026-000064 is WITHDRAWN; WITHDRAWN is final (BR-16))
+HTTP 409   expected 409: PASS
+{"code": "INVALID_TRANSITION", "title": "The claim cannot move to that status.", "status": 409, "errors": [{"field": "status", "message": "Only a draft or a returned claim can be submitted.", "rule": "BR-03"}]}
+
+=== 2. Access checks on endpoints added after Sprint 1 ===
+
+[2026-12-12 04:10:48 UTC+7] anon: POST /receipt-files {"filename": "r.png", "contentType": "image/png", "size": 10}   (no session (F-11))
+HTTP 401   expected 401: PASS
+{"code": "UNAUTHENTICATED", "title": "Authentication required.", "status": 401}
+
+[2026-12-12 04:10:48 UTC+7] anon: PUT /claims/01a266c2-6ccf-7163-aba2-a5580f841b23   (no session (F-05 edit))
+HTTP 401   expected 401: PASS
+{"code": "UNAUTHENTICATED", "title": "Authentication required.", "status": 401}
+
+[2026-12-12 04:10:48 UTC+7] anon: POST /claims/01a266c2-6ccf-7163-aba2-a5580f841b23/return {"comment": "no session check"}   (no session (F-06))
+HTTP 401   expected 401: PASS
+{"code": "UNAUTHENTICATED", "title": "Authentication required.", "status": 401}
+
+[2026-12-12 04:10:49 UTC+7] anon: POST /claims/01a266c2-6ccf-7163-aba2-a5580f841b23/submit   (no session (F-05/F-06 submit))
+HTTP 401   expected 401: PASS
+{"code": "UNAUTHENTICATED", "title": "Authentication required.", "status": 401}
+
+[2026-12-12 04:10:49 UTC+7] req.ploy: GET /receipt-files/01a266c2-c42a-7a75-89c2-c0ee585ad858/content   (file on CLM-2026-000066 of req.anan (F-11, cross-user))
+HTTP 403   expected 403: PASS
+{"code": "FORBIDDEN", "title": "Forbidden.", "status": 403}
+
+[2026-12-12 04:10:49 UTC+7] rev.somchai: GET /receipt-files/01a266c2-c42a-7a75-89c2-c0ee585ad858/content   (reviewer not assigned (F-11))
+HTTP 403   expected 403: PASS
+{"code": "FORBIDDEN", "title": "Forbidden.", "status": 403}
+
+[2026-12-12 04:10:49 UTC+7] anon: GET /receipt-files/01a266c2-c42a-7a75-89c2-c0ee585ad858/content   (no session (F-11))
+HTTP 401   expected 401: PASS
+{"code": "UNAUTHENTICATED", "title": "Authentication required.", "status": 401}
+
+[2026-12-12 04:10:49 UTC+7] req.ploy: PUT /claims/01a212b8-2d17-7076-b25e-e6493258881f <the claim's own title, purpose, items>   (edit req.anan's RETURNED CLM-2026-900008 (F-06, cross-user))
+HTTP 403   expected 403: PASS
+{"code": "FORBIDDEN", "title": "Forbidden.", "status": 403}
+
+[2026-12-12 04:10:49 UTC+7] req.ploy: POST /claims/01a212b8-2d17-7076-b25e-e6493258881f/submit   (resubmit it (F-06, cross-user))
+HTTP 403   expected 403: PASS
+{"code": "FORBIDDEN", "title": "Forbidden.", "status": 403}
+
+[2026-12-12 04:10:50 UTC+7] req.anan: GET /claims/01a212b8-2d17-7076-b25e-e6493258881f   (read back: unchanged)
+HTTP 200
+{
+  "claimNo": "CLM-2026-900008",
+  "title": "Client site taxi",
+  "status": "RETURNED",
+  "version": 1,
+  "ETag": "\"1\"",
+  "total": "1250.00",
+  "returnCount": 1,
+  "items": [
+    {
+      "category": "TRAVEL",
+      "amount": "1250.00",
+      "receiptFiles": []
+    }
+  ],
+  "history": [
+    "2026-11-24T06:39:49.716757Z SUBMIT - -> SUBMITTED",
+    "2026-11-24T08:39:49.716757Z RETURN SUBMITTED -> RETURNED \"Please attach the taxi receipt.\""
+  ]
+}
+
+[2026-12-12 04:10:50 UTC+7] rev.somchai: POST /claims/01a266c2-cd0b-70aa-bcbf-c1dcbc295a17/return {"comment": "live check: must be refused"}   (CLM-2026-000066 is assigned to another reviewer (F-06))
+HTTP 403   expected 403: PASS
+{"code": "FORBIDDEN", "title": "Forbidden.", "status": 403}
+
+[2026-12-12 04:10:50 UTC+7] req.anan: POST /claims/01a266c2-cd0b-70aa-bcbf-c1dcbc295a17/approve   (requester approves own claim (BR-01/BR-02))
+HTTP 403   expected 403: PASS
+{"code": "FORBIDDEN", "title": "Forbidden.", "status": 403}
+
+[2026-12-12 04:10:50 UTC+7] req.anan: GET /claims/01a266c2-cd0b-70aa-bcbf-c1dcbc295a17   (read back: unchanged)
+HTTP 200
+{
+  "claimNo": "CLM-2026-000066",
+  "title": "Final demo receipt 2026-12-11 20:18",
+  "status": "SUBMITTED",
+  "version": 0,
+  "ETag": "\"0\"",
+  "total": "320.00",
+  "returnCount": 0,
+  "items": [
+    {
+      "category": "TRAVEL",
+      "amount": "320.00",
+      "receiptFiles": [
+        "train-ticket.png"
+      ]
+    }
+  ],
+  "history": [
+    "2026-12-11T20:19:32.220759Z SUBMIT - -> SUBMITTED"
+  ]
+}
+
+=== 3. Backend read-back of the demo claims ===
+
+[2026-12-12 04:10:50 UTC+7] req.anan: GET /claims/01a266c2-98f7-797b-8f36-ff7ff29f5fb2   (CLM-2026-000063)
+HTTP 200
+{
+  "claimNo": "CLM-2026-000063",
+  "title": "Final demo return 2026-12-11 20:18",
+  "status": "SUBMITTED",
+  "version": 2,
+  "ETag": "\"2\"",
+  "total": "250.00",
+  "returnCount": 1,
+  "items": [
+    {
+      "category": "TRAVEL",
+      "amount": "250.00",
+      "receiptFiles": []
+    }
+  ],
+  "history": [
+    "2026-12-11T20:19:18.886047Z SUBMIT - -> SUBMITTED",
+    "2026-12-11T20:19:21.239654Z RETURN SUBMITTED -> RETURNED \"Please attach the train ticket receipt\"",
+    "2026-12-11T20:19:24.396677Z RESUBMIT RETURNED -> SUBMITTED"
+  ]
+}
+
+[2026-12-12 04:10:50 UTC+7] req.anan: GET /claims/01a266c2-b3c3-727f-b260-dd8e2c0045cb   (CLM-2026-000064)
+HTTP 200
+{
+  "claimNo": "CLM-2026-000064",
+  "title": "Final demo withdraw 2026-12-11 20:18",
+  "status": "WITHDRAWN",
+  "version": 1,
+  "ETag": "\"1\"",
+  "total": "250.00",
+  "returnCount": 0,
+  "items": [
+    {
+      "category": "TRAVEL",
+      "amount": "250.00",
+      "receiptFiles": []
+    }
+  ],
+  "history": [
+    "2026-12-11T20:19:25.754713Z SUBMIT - -> SUBMITTED",
+    "2026-12-11T20:19:27.008108Z WITHDRAW SUBMITTED -> WITHDRAWN \"Trip cancelled\""
+  ]
+}
+
+[2026-12-12 04:10:50 UTC+7] req.anan: GET /claims/01a266c2-cd0b-70aa-bcbf-c1dcbc295a17   (CLM-2026-000066)
+HTTP 200
+{
+  "claimNo": "CLM-2026-000066",
+  "title": "Final demo receipt 2026-12-11 20:18",
+  "status": "SUBMITTED",
+  "version": 0,
+  "ETag": "\"0\"",
+  "total": "320.00",
+  "returnCount": 0,
+  "items": [
+    {
+      "category": "TRAVEL",
+      "amount": "320.00",
+      "receiptFiles": [
+        "train-ticket.png"
+      ]
+    }
+  ],
+  "history": [
+    "2026-12-11T20:19:32.220759Z SUBMIT - -> SUBMITTED"
+  ]
+}
+
+[2026-12-12 04:10:51 UTC+7] req.anan: GET /claims/01a266c2-6ccf-7163-aba2-a5580f841b23   (CLM-2026-000062)
+HTTP 200
+{
+  "claimNo": "CLM-2026-000062",
+  "title": "Final demo two-stage 2026-12-11 20:18",
+  "status": "APPROVED",
+  "version": 2,
+  "ETag": "\"2\"",
+  "total": "15000.00",
+  "returnCount": 0,
+  "items": [
+    {
+      "category": "TRAVEL",
+      "amount": "9000.00",
+      "receiptFiles": []
+    },
+    {
+      "category": "ACCOMMODATION",
+      "amount": "6000.00",
+      "receiptFiles": []
+    }
+  ],
+  "history": [
+    "2026-12-11T20:19:07.58475Z SUBMIT - -> SUBMITTED",
+    "2026-12-11T20:19:10.302502Z APPROVE SUBMITTED -> PENDING_FINANCE",
+    "2026-12-11T20:19:14.99092Z FINAL_APPROVE PENDING_FINANCE -> APPROVED"
+  ]
+}
+
+=== 4. Decision summary used by Demo 7 ===
+
+[2026-12-12 04:10:51 UTC+7] fin.wanida: GET /reports/summary
+HTTP 200
+{
+  "approvedTotals": [
+    {
+      "category": "TRAVEL",
+      "month": "2026-07",
+      "total": "38800.00"
+    },
+    {
+      "category": "ACCOMMODATION",
+      "month": "2026-07",
+      "total": "14800.00"
+    },
+    {
+      "category": "MEALS",
+      "month": "2026-07",
+      "total": "11500.00"
+    },
+    {
+      "category": "SUPPLIES",
+      "month": "2026-07",
+      "total": "40000.00"
+    },
+    {
+      "category": "TRAINING",
+      "month": "2026-07",
+      "total": "21900.00"
+    },
+    {
+      "category": "OTHER",
+      "month": "2026-07",
+      "total": "32500.00"
+    },
+    {
+      "category": "TRAVEL",
+      "month": "2026-08",
+      "total": "49800.00"
+    },
+    {
+      "category": "ACCOMMODATION",
+      "month": "2026-08",
+      "total": "7600.00"
+    },
+    {
+      "category": "MEALS",
+      "month": "2026-08",
+      "total": "3000.00"
+    },
+    {
+      "category": "SUPPLIES",
+      "month": "2026-08",
+      "total": "5100.00"
+    },
+    {
+      "category": "TRAINING",
+      "month": "2026-08",
+      "total": "4600.00"
+    },
+    {
+      "category": "OTHER",
+      "month": "2026-08",
+      "total": "22800.00"
+    },
+    {
+      "category": "TRAVEL",
+      "month": "2026-09",
+      "total": "29500.00"
+    },
+    {
+      "category": "ACCOMMODATION",
+      "month": "2026-09",
+      "total": "9400.00"
+    },
+    {
+      "category": "MEALS",
+      "month": "2026-09",
+      "total": "8500.00"
+    },
+    {
+      "category": "SUPPLIES",
+      "month": "2026-09",
+      "total": "29900.00"
+    },
+    {
+      "category": "TRAINING",
+      "month": "2026-09",
+      "total": "20700.00"
+    },
+    {
+      "category": "OTHER",
+      "month": "2026-09",
+      "total": "21600.00"
+    },
+    {
+      "category": "TRAVEL",
+      "month": "2026-10",
+      "total": "23200.00"
+    },
+    {
+      "category": "ACCOMMODATION",
+      "month": "2026-10",
+      "total": "23600.00"
+    },
+    {
+      "category": "MEALS",
+      "month": "2026-10",
+      "total": "7500.00"
+    },
+    {
+      "category": "SUPPLIES",
+      "month": "2026-10",
+      "total": "7700.00"
+    },
+    {
+      "category": "TRAINING",
+      "month": "2026-10",
+      "total": "18900.00"
+    },
+    {
+      "category": "OTHER",
+      "month": "2026-10",
+      "total": "27500.00"
+    },
+    {
+      "category": "TRAVEL",
+      "month": "2026-11",
+      "total": "18150.50"
+    },
+    {
+      "category": "ACCOMMODATION",
+      "month": "2026-11",
+      "total": "34050.00"
+    },
+    {
+      "category": "MEALS",
+      "month": "2026-11",
+      "total": "13980.24"
+    },
+    {
+      "category": "SUPPLIES",
+      "month": "2026-11",
+      "total": "44800.00"
+    },
+    {
+      "category": "TRAINING",
+      "month": "2026-11",
+      "total": "28000.00"
+    },
+    {
+      "category": "OTHER",
+      "month": "2026-11",
+      "total": "14500.00"
+    },
+    {
+      "category": "TRAVEL",
+      "month": "2026-12",
+      "total": "51150.50"
+    },
+    {
+      "category": "ACCOMMODATION",
+      "month": "2026-12",
+      "total": "67560.00"
+    },
+    {
+      "category": "MEALS",
+      "month": "2026-12",
+      "total": "21030.24"
+    },
+    {
+      "category": "SUPPLIES",
+      "month": "2026-12",
+      "total": "67038.01"
+    },
+    {
+      "category": "TRAINING",
+      "month": "2026-12",
+      "total": "28234.56"
+    },
+    {
+      "category": "OTHER",
+      "month": "2026-12",
+      "total": "38300.00"
+    }
+  ],
+  "averageDecisionHours": 368.4,
+  "countsByStatus": {
+    "APPROVED": 120,
+    "PENDING_FINANCE": 17,
+    "REJECTED": 40,
+    "RETURNED": 17,
+    "SUBMITTED": 91,
+    "WITHDRAWN": 23
+  }
+}
+
+[2026-12-12 04:10:51 UTC+7] rev.malee: GET /reports/summary
+HTTP 200
+{
+  "approvedTotals": [
+    {
+      "category": "TRAVEL",
+      "month": "2026-07",
+      "total": "6700.00"
+    },
+    {
+      "category": "ACCOMMODATION",
+      "month": "2026-07",
+      "total": "6300.00"
+    },
+    {
+      "category": "MEALS",
+      "month": "2026-07",
+      "total": "5700.00"
+    },
+    {
+      "category": "SUPPLIES",
+      "month": "2026-07",
+      "total": "17600.00"
+    },
+    {
+      "category": "TRAINING",
+      "month": "2026-07",
+      "total": "6700.00"
+    },
+    {
+      "category": "OTHER",
+      "month": "2026-07",
+      "total": "13100.00"
+    },
+    {
+      "category": "TRAVEL",
+      "month": "2026-08",
+      "total": "27000.00"
+    },
+    {
+      "category": "ACCOMMODATION",
+      "month": "2026-08",
+      "total": "2800.00"
+    },
+    {
+      "category": "SUPPLIES",
+      "month": "2026-08",
+      "total": "1500.00"
+    },
+    {
+      "category": "TRAINING",
+      "month": "2026-08",
+      "total": "1300.00"
+    },
+    {
+      "category": "ACCOMMODATION",
+      "month": "2026-09",
+      "total": "3600.00"
+    },
+    {
+      "category": "SUPPLIES",
+      "month": "2026-09",
+      "total": "3200.00"
+    },
+    {
+      "category": "OTHER",
+      "month": "2026-09",
+      "total": "14300.00"
+    },
+    {
+      "category": "TRAVEL",
+      "month": "2026-10",
+      "total": "4800.00"
+    },
+    {
+      "category": "MEALS",
+      "month": "2026-10",
+      "total": "4500.00"
+    },
+    {
+      "category": "TRAINING",
+      "month": "2026-10",
+      "total": "5700.00"
+    },
+    {
+      "category": "TRAVEL",
+      "month": "2026-11",
+      "total": "4250.50"
+    },
+    {
+      "category": "ACCOMMODATION",
+      "month": "2026-11",
+      "total": "11450.00"
+    },
+    {
+      "category": "MEALS",
+      "month": "2026-11",
+      "total": "2480.24"
+    },
+    {
+      "category": "SUPPLIES",
+      "month": "2026-11",
+      "total": "7100.00"
+    },
+    {
+      "category": "OTHER",
+      "month": "2026-11",
+      "total": "4400.00"
+    },
+    {
+      "category": "TRAVEL",
+      "month": "2026-12",
+      "total": "51150.50"
+    },
+    {
+      "category": "ACCOMMODATION",
+      "month": "2026-12",
+      "total": "67560.00"
+    },
+    {
+      "category": "MEALS",
+      "month": "2026-12",
+      "total": "21030.24"
+    },
+    {
+      "category": "SUPPLIES",
+      "month": "2026-12",
+      "total": "53038.01"
+    },
+    {
+      "category": "TRAINING",
+      "month": "2026-12",
+      "total": "27000.00"
+    },
+    {
+      "category": "OTHER",
+      "month": "2026-12",
+      "total": "26300.00"
+    }
+  ],
+  "averageDecisionHours": 678.8,
+  "countsByStatus": {
+    "APPROVED": 69,
+    "PENDING_FINANCE": 8,
+    "REJECTED": 16,
+    "RETURNED": 7,
+    "SUBMITTED": 64,
+    "WITHDRAWN": 12
+  }
+}
+
+[2026-12-12 04:10:51 UTC+7] fin.wanida: GET /claims?scope=all&pageSize=1   (total visible claims)
+HTTP 200
+total: 308
+
+=== Summary of expected codes ===
+PASS  req.anan     POST  /claims/01a266c2-6ccf-7163-aba2-a5580f841b23/withdraw                  expected 409 got 409
+PASS  rev.malee    POST  /claims/01a266c2-6ccf-7163-aba2-a5580f841b23/approve                   expected 409 got 409
+PASS  req.anan     POST  /claims/01a24c2a-c9f0-751e-aec1-e21a93c3295b/withdraw                  expected 409 got 409
+PASS  req.anan     POST  /claims/01a266c2-b3c3-727f-b260-dd8e2c0045cb/submit                    expected 409 got 409
+PASS  anon         POST  /receipt-files                                                         expected 401 got 401
+PASS  anon         PUT   /claims/01a266c2-6ccf-7163-aba2-a5580f841b23                           expected 401 got 401
+PASS  anon         POST  /claims/01a266c2-6ccf-7163-aba2-a5580f841b23/return                    expected 401 got 401
+PASS  anon         POST  /claims/01a266c2-6ccf-7163-aba2-a5580f841b23/submit                    expected 401 got 401
+PASS  req.ploy     GET   /receipt-files/01a266c2-c42a-7a75-89c2-c0ee585ad858/content            expected 403 got 403
+PASS  rev.somchai  GET   /receipt-files/01a266c2-c42a-7a75-89c2-c0ee585ad858/content            expected 403 got 403
+PASS  anon         GET   /receipt-files/01a266c2-c42a-7a75-89c2-c0ee585ad858/content            expected 401 got 401
+PASS  req.ploy     PUT   /claims/01a212b8-2d17-7076-b25e-e6493258881f                           expected 403 got 403
+PASS  req.ploy     POST  /claims/01a212b8-2d17-7076-b25e-e6493258881f/submit                    expected 403 got 403
+PASS  rev.somchai  POST  /claims/01a266c2-cd0b-70aa-bcbf-c1dcbc295a17/return                    expected 403 got 403
+PASS  req.anan     POST  /claims/01a266c2-cd0b-70aa-bcbf-c1dcbc295a17/approve                   expected 403 got 403
+15 of 15 as expected

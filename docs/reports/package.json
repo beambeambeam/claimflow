@@ -11,12 +11,15 @@
     "capture-diagrams": "bun scripts/capture-diagrams.ts",
     "gen-part-lists": "bun scripts/gen-part-lists.ts",
     "render-reviews": "bun scripts/render-reviews.ts",
+    "capture-github": "bun scripts/capture-github.ts",
     "capture-board": "bun scripts/capture-board.ts",
     "collect-team": "bun scripts/collect-team.ts",
     "gen-team-table": "bun scripts/gen-team-table.ts",
     "go-test": "bun scripts/go-test.ts",
     "gen-ac-table": "bun scripts/gen-ac-table.ts",
-    "capture-demo": "varlock run -- bun scripts/capture-demo.ts"
+    "capture-demo": "varlock run -- bun scripts/capture-demo.ts",
+    "md-to-tex": "bun scripts/md-to-tex.ts",
+    "gen-final-matrix": "bun scripts/gen-final-matrix.ts"
   },
   "devDependencies": {
     "@playwright/test": "catalog:",

@@ -1,6 +1,6 @@
 # CPE 334 Project Deliverable 1
 
-> Source: `project_deliverable_1_v1.pdf`. Full text converted to Markdown. See [conversion and privacy notes](README.md).
+> Source: `project_deliverable_1_v1.pdf`. Full text converted to Markdown from the course PDF.
 
 Engineering baseline and working Sprint 1
 

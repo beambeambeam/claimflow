@@ -1,0 +1,1601 @@
+# ClaimFlow final regression, Go API (apps/api), commit c3468eb (v0.1.3.0), Windows 11, go1.27.5, -race, no test cache
+# Summary: 8 packages ok, 0 FAIL; top-level tests 250 PASS / 0 FAIL / 0 SKIP; subtests 469 PASS / 0 FAIL / 0 SKIP
+# Coverage gate (.testcoverage.yml, generated env/ internal/api/ internal/db/ excluded): 100% (1610/1610) PASS
+# Raw go tool cover total incl. generated code: 64.5%
+$ go test -count=1 -race -v -coverpkg=./... -coverprofile=coverage.out ./...
+Fri, Dec 11, 2026  3:53:00 PM
+2026/12/11 23:07:09 github.com/testcontainers/testcontainers-go - Connected to docker: 
+  Server Version: 29.6.1
+  API Version: 1.55
+  Operating System: Docker Desktop
+  Total Memory: 8909 MB
+  Labels:
+    com.docker.desktop.address=npipe://\\.\pipe\docker_cli
+  Testcontainers for Go Version: v0.45.0
+  Resolved Docker Host: npipe:////./pipe/docker_engine
+  Resolved Docker Socket Path: //var/run/docker.sock
+  Test SessionID: 606790b692a063cbbe7b6e276232b6cd0102d84fc93dd5f1a52d3b0f0c6ad225
+  Test ProcessID: ec9aeb15-fde5-403b-bb05-4e08eb47b5ad
+2026/12/11 23:07:12 🐳 Creating container for image postgres:17-alpine
+2026/12/11 23:07:14 🐳 Creating container for image testcontainers/ryuk:0.14.0
+2026/12/11 23:07:15 🐳 Creating container for image testcontainers/ryuk:0.14.0
+2026/12/11 23:07:18 ⏳ Waiting for Reaper "96c7d165" to be ready
+2026/12/11 23:07:20 🔥 Reaper obtained from Docker for this test session 96c7d165
+2026/12/11 23:07:20 ✅ Container created: 76b03ec31bf2
+2026/12/11 23:07:20 🐳 Starting container: 76b03ec31bf2
+2026/12/11 23:07:21 ✅ Container started: 76b03ec31bf2
+2026/12/11 23:07:21 ⏳ Waiting for container id 76b03ec31bf2 image: postgres:17-alpine. Waiting for: all of: [log message "database system is ready to accept connections" (occurrence: 2), port 5432/tcp to be listening]
+2026/12/11 23:07:53 🔔 Container is ready: 76b03ec31bf2
+=== RUN   TestF01TEST05BannedUsersCannotLogIn
+--- PASS: TestF01TEST05BannedUsersCannotLogIn (7.87s)
+=== RUN   TestF01TEST06BanDeletesSessions
+--- PASS: TestF01TEST06BanDeletesSessions (8.03s)
+=== RUN   TestF01TEST14CrossOriginRequestsAreForbidden
+--- PASS: TestF01TEST14CrossOriginRequestsAreForbidden (1.85s)
+=== RUN   TestF01TEST14CrossOriginLogoutIsForbidden
+--- PASS: TestF01TEST14CrossOriginLogoutIsForbidden (2.00s)
+=== RUN   TestF01TEST09SessionExpiresAfterEightHours
+--- PASS: TestF01TEST09SessionExpiresAfterEightHours (3.57s)
+=== RUN   TestF01TEST01LoginSetsHostSessionCookie
+--- PASS: TestF01TEST01LoginSetsHostSessionCookie (2.86s)
+=== RUN   TestF01TEST02LoginSetsPlainSessionCookieWhenNotSecure
+--- PASS: TestF01TEST02LoginSetsPlainSessionCookieWhenNotSecure (2.42s)
+=== RUN   TestF01TEST03LoginMatchesUsernameIgnoringCase
+--- PASS: TestF01TEST03LoginMatchesUsernameIgnoringCase (1.34s)
+=== RUN   TestF01TEST04WrongPasswordAndUnknownUserLookTheSame
+--- PASS: TestF01TEST04WrongPasswordAndUnknownUserLookTheSame (1.21s)
+=== RUN   TestF01TEST11SessionStoresHashOfCookieValue
+--- PASS: TestF01TEST11SessionStoresHashOfCookieValue (1.20s)
+=== RUN   TestLoginStoresClientAuditFields
+--- PASS: TestLoginStoresClientAuditFields (1.18s)
+=== RUN   TestLoginRejectsMalformedOrOutOfRangeRequests
+=== RUN   TestLoginRejectsMalformedOrOutOfRangeRequests/malformed_JSON
+=== RUN   TestLoginRejectsMalformedOrOutOfRangeRequests/empty_username
+=== RUN   TestLoginRejectsMalformedOrOutOfRangeRequests/username_over_50_characters
+=== RUN   TestLoginRejectsMalformedOrOutOfRangeRequests/empty_password
+=== RUN   TestLoginRejectsMalformedOrOutOfRangeRequests/password_over_72_bytes
+=== RUN   TestLoginRejectsMalformedOrOutOfRangeRequests/empty_username_and_password
+--- PASS: TestLoginRejectsMalformedOrOutOfRangeRequests (1.51s)
+    --- PASS: TestLoginRejectsMalformedOrOutOfRangeRequests/malformed_JSON (0.00s)
+    --- PASS: TestLoginRejectsMalformedOrOutOfRangeRequests/empty_username (0.00s)
+    --- PASS: TestLoginRejectsMalformedOrOutOfRangeRequests/username_over_50_characters (0.01s)
+    --- PASS: TestLoginRejectsMalformedOrOutOfRangeRequests/empty_password (0.00s)
+    --- PASS: TestLoginRejectsMalformedOrOutOfRangeRequests/password_over_72_bytes (0.00s)
+    --- PASS: TestLoginRejectsMalformedOrOutOfRangeRequests/empty_username_and_password (0.00s)
+=== RUN   TestF01TEST08LogoutEndsSession
+--- PASS: TestF01TEST08LogoutEndsSession (1.76s)
+=== RUN   TestLogoutNeedsSession
+--- PASS: TestLogoutNeedsSession (1.24s)
+=== RUN   TestLogoutClearsHostCookieWhenSecure
+--- PASS: TestLogoutClearsHostCookieWhenSecure (1.24s)
+=== RUN   TestGetMeRequiresSessionAndReturnsCurrentUser
+--- PASS: TestGetMeRequiresSessionAndReturnsCurrentUser (1.30s)
+=== RUN   TestGetMeRejectsUnknownSession
+--- PASS: TestGetMeRejectsUnknownSession (0.95s)
+=== RUN   TestF01TEST07GetMeReturnsThePermissionsOfEachRole
+=== RUN   TestF01TEST07GetMeReturnsThePermissionsOfEachRole/req.anan
+=== RUN   TestF01TEST07GetMeReturnsThePermissionsOfEachRole/rev.malee
+=== RUN   TestF01TEST07GetMeReturnsThePermissionsOfEachRole/fin.wanida
+--- PASS: TestF01TEST07GetMeReturnsThePermissionsOfEachRole (2.43s)
+    --- PASS: TestF01TEST07GetMeReturnsThePermissionsOfEachRole/req.anan (0.10s)
+    --- PASS: TestF01TEST07GetMeReturnsThePermissionsOfEachRole/rev.malee (0.16s)
+    --- PASS: TestF01TEST07GetMeReturnsThePermissionsOfEachRole/fin.wanida (0.36s)
+=== RUN   TestF01TEST12EveryOperationNeedsASession
+=== RUN   TestF01TEST12EveryOperationNeedsASession/POST_/claims/{id}/return_with_no_cookie
+=== RUN   TestF01TEST12EveryOperationNeedsASession/POST_/claims/{id}/return_with_random_token
+=== RUN   TestF01TEST12EveryOperationNeedsASession/POST_/claims/{id}/submit_with_no_cookie
+=== RUN   TestF01TEST12EveryOperationNeedsASession/POST_/claims/{id}/submit_with_random_token
+=== RUN   TestF01TEST12EveryOperationNeedsASession/DELETE_/receipt-files/{id}_with_random_token
+=== RUN   TestF01TEST12EveryOperationNeedsASession/DELETE_/receipt-files/{id}_with_no_cookie
+=== RUN   TestF01TEST12EveryOperationNeedsASession/POST_/claims/{id}/approve_with_no_cookie
+=== RUN   TestF01TEST12EveryOperationNeedsASession/POST_/claims/{id}/approve_with_random_token
+=== RUN   TestF01TEST12EveryOperationNeedsASession/POST_/auth/logout_with_no_cookie
+=== RUN   TestF01TEST12EveryOperationNeedsASession/POST_/auth/logout_with_random_token
+=== RUN   TestF01TEST12EveryOperationNeedsASession/POST_/claims/{id}/final-approve_with_no_cookie
+=== RUN   TestF01TEST12EveryOperationNeedsASession/POST_/claims/{id}/final-approve_with_random_token
+=== RUN   TestF01TEST12EveryOperationNeedsASession/GET_/auth/me_with_no_cookie
+=== RUN   TestF01TEST12EveryOperationNeedsASession/GET_/auth/me_with_random_token
+=== RUN   TestF01TEST12EveryOperationNeedsASession/POST_/claims_with_no_cookie
+=== RUN   TestF01TEST12EveryOperationNeedsASession/POST_/claims_with_random_token
+=== RUN   TestF01TEST12EveryOperationNeedsASession/GET_/claims_with_no_cookie
+=== RUN   TestF01TEST12EveryOperationNeedsASession/GET_/claims_with_random_token
+=== RUN   TestF01TEST12EveryOperationNeedsASession/POST_/claims/{id}/withdraw_with_no_cookie
+=== RUN   TestF01TEST12EveryOperationNeedsASession/POST_/claims/{id}/withdraw_with_random_token
+=== RUN   TestF01TEST12EveryOperationNeedsASession/POST_/receipt-files/{id}/complete_with_no_cookie
+=== RUN   TestF01TEST12EveryOperationNeedsASession/POST_/receipt-files/{id}/complete_with_random_token
+=== RUN   TestF01TEST12EveryOperationNeedsASession/GET_/reports/summary_with_random_token
+=== RUN   TestF01TEST12EveryOperationNeedsASession/GET_/reports/summary_with_no_cookie
+=== RUN   TestF01TEST12EveryOperationNeedsASession/GET_/receipt-files/{id}/content_with_no_cookie
+=== RUN   TestF01TEST12EveryOperationNeedsASession/GET_/receipt-files/{id}/content_with_random_token
+=== RUN   TestF01TEST12EveryOperationNeedsASession/POST_/receipt-files_with_no_cookie
+=== RUN   TestF01TEST12EveryOperationNeedsASession/POST_/receipt-files_with_random_token
+=== RUN   TestF01TEST12EveryOperationNeedsASession/GET_/claims/{id}_with_random_token
+=== RUN   TestF01TEST12EveryOperationNeedsASession/GET_/claims/{id}_with_no_cookie
+=== RUN   TestF01TEST12EveryOperationNeedsASession/DELETE_/claims/{id}_with_no_cookie
+=== RUN   TestF01TEST12EveryOperationNeedsASession/DELETE_/claims/{id}_with_random_token
+=== RUN   TestF01TEST12EveryOperationNeedsASession/PUT_/claims/{id}_with_no_cookie
+=== RUN   TestF01TEST12EveryOperationNeedsASession/PUT_/claims/{id}_with_random_token
+=== RUN   TestF01TEST12EveryOperationNeedsASession/POST_/claims/{id}/final-reject_with_no_cookie
+=== RUN   TestF01TEST12EveryOperationNeedsASession/POST_/claims/{id}/final-reject_with_random_token
+=== RUN   TestF01TEST12EveryOperationNeedsASession/POST_/claims/{id}/reject_with_no_cookie
+=== RUN   TestF01TEST12EveryOperationNeedsASession/POST_/claims/{id}/reject_with_random_token
+--- PASS: TestF01TEST12EveryOperationNeedsASession (3.82s)
+    --- PASS: TestF01TEST12EveryOperationNeedsASession/POST_/claims/{id}/return_with_no_cookie (0.00s)
+    --- PASS: TestF01TEST12EveryOperationNeedsASession/POST_/claims/{id}/return_with_random_token (0.48s)
+    --- PASS: TestF01TEST12EveryOperationNeedsASession/POST_/claims/{id}/submit_with_no_cookie (0.00s)
+    --- PASS: TestF01TEST12EveryOperationNeedsASession/POST_/claims/{id}/submit_with_random_token (0.02s)
+    --- PASS: TestF01TEST12EveryOperationNeedsASession/DELETE_/receipt-files/{id}_with_random_token (0.01s)
+    --- PASS: TestF01TEST12EveryOperationNeedsASession/DELETE_/receipt-files/{id}_with_no_cookie (0.00s)
+    --- PASS: TestF01TEST12EveryOperationNeedsASession/POST_/claims/{id}/approve_with_no_cookie (0.00s)
+    --- PASS: TestF01TEST12EveryOperationNeedsASession/POST_/claims/{id}/approve_with_random_token (0.01s)
+    --- PASS: TestF01TEST12EveryOperationNeedsASession/POST_/auth/logout_with_no_cookie (0.00s)
+    --- PASS: TestF01TEST12EveryOperationNeedsASession/POST_/auth/logout_with_random_token (0.01s)
+    --- PASS: TestF01TEST12EveryOperationNeedsASession/POST_/claims/{id}/final-approve_with_no_cookie (0.00s)
+    --- PASS: TestF01TEST12EveryOperationNeedsASession/POST_/claims/{id}/final-approve_with_random_token (0.01s)
+    --- PASS: TestF01TEST12EveryOperationNeedsASession/GET_/auth/me_with_no_cookie (0.00s)
+    --- PASS: TestF01TEST12EveryOperationNeedsASession/GET_/auth/me_with_random_token (0.00s)
+    --- PASS: TestF01TEST12EveryOperationNeedsASession/POST_/claims_with_no_cookie (0.00s)
+    --- PASS: TestF01TEST12EveryOperationNeedsASession/POST_/claims_with_random_token (0.00s)
+    --- PASS: TestF01TEST12EveryOperationNeedsASession/GET_/claims_with_no_cookie (0.00s)
+    --- PASS: TestF01TEST12EveryOperationNeedsASession/GET_/claims_with_random_token (0.00s)
+    --- PASS: TestF01TEST12EveryOperationNeedsASession/POST_/claims/{id}/withdraw_with_no_cookie (0.00s)
+    --- PASS: TestF01TEST12EveryOperationNeedsASession/POST_/claims/{id}/withdraw_with_random_token (0.00s)
+    --- PASS: TestF01TEST12EveryOperationNeedsASession/POST_/receipt-files/{id}/complete_with_no_cookie (0.00s)
+    --- PASS: TestF01TEST12EveryOperationNeedsASession/POST_/receipt-files/{id}/complete_with_random_token (0.00s)
+    --- PASS: TestF01TEST12EveryOperationNeedsASession/GET_/reports/summary_with_random_token (0.01s)
+    --- PASS: TestF01TEST12EveryOperationNeedsASession/GET_/reports/summary_with_no_cookie (0.00s)
+    --- PASS: TestF01TEST12EveryOperationNeedsASession/GET_/receipt-files/{id}/content_with_no_cookie (0.00s)
+    --- PASS: TestF01TEST12EveryOperationNeedsASession/GET_/receipt-files/{id}/content_with_random_token (0.00s)
+    --- PASS: TestF01TEST12EveryOperationNeedsASession/POST_/receipt-files_with_no_cookie (0.00s)
+    --- PASS: TestF01TEST12EveryOperationNeedsASession/POST_/receipt-files_with_random_token (0.01s)
+    --- PASS: TestF01TEST12EveryOperationNeedsASession/GET_/claims/{id}_with_random_token (0.01s)
+    --- PASS: TestF01TEST12EveryOperationNeedsASession/GET_/claims/{id}_with_no_cookie (0.00s)
+    --- PASS: TestF01TEST12EveryOperationNeedsASession/DELETE_/claims/{id}_with_no_cookie (0.00s)
+    --- PASS: TestF01TEST12EveryOperationNeedsASession/DELETE_/claims/{id}_with_random_token (0.00s)
+    --- PASS: TestF01TEST12EveryOperationNeedsASession/PUT_/claims/{id}_with_no_cookie (0.00s)
+    --- PASS: TestF01TEST12EveryOperationNeedsASession/PUT_/claims/{id}_with_random_token (0.00s)
+    --- PASS: TestF01TEST12EveryOperationNeedsASession/POST_/claims/{id}/final-reject_with_no_cookie (0.00s)
+    --- PASS: TestF01TEST12EveryOperationNeedsASession/POST_/claims/{id}/final-reject_with_random_token (0.01s)
+    --- PASS: TestF01TEST12EveryOperationNeedsASession/POST_/claims/{id}/reject_with_no_cookie (0.00s)
+    --- PASS: TestF01TEST12EveryOperationNeedsASession/POST_/claims/{id}/reject_with_random_token (0.00s)
+=== RUN   TestOperationPermissionsNameContractOperations
+--- PASS: TestOperationPermissionsNameContractOperations (0.50s)
+=== RUN   TestF09TEST01ListAllShowsTheVisibleSet
+--- PASS: TestF09TEST01ListAllShowsTheVisibleSet (4.39s)
+=== RUN   TestF09TEST06InvalidFiltersAre400
+--- PASS: TestF09TEST06InvalidFiltersAre400 (3.41s)
+=== RUN   TestF09TEST09FilterIndexesAndParameterisedSearch
+--- PASS: TestF09TEST09FilterIndexesAndParameterisedSearch (3.18s)
+=== RUN   TestF02TEST01SubmitValidClaim
+--- PASS: TestF02TEST01SubmitValidClaim (3.15s)
+=== RUN   TestF02TEST13ClientTotalIsIgnored
+--- PASS: TestF02TEST13ClientTotalIsIgnored (4.93s)
+=== RUN   TestF02TEST14FinanceOfficerCannotCreateClaim
+--- PASS: TestF02TEST14FinanceOfficerCannotCreateClaim (2.41s)
+=== RUN   TestCreateClaimWithoutAssignedReviewerIsForbidden
+--- PASS: TestCreateClaimWithoutAssignedReviewerIsForbidden (2.22s)
+=== RUN   TestCreateClaimFailureIsInternalProblem
+--- PASS: TestCreateClaimFailureIsInternalProblem (4.34s)
+=== RUN   TestF02TEST12FutureExpenseDateIs422
+--- PASS: TestF02TEST12FutureExpenseDateIs422 (3.05s)
+=== RUN   TestF02TEST17EveryViolationInOneResponse
+--- PASS: TestF02TEST17EveryViolationInOneResponse (1.88s)
+=== RUN   TestF02TEST07ThreeDecimalAmountIs400
+--- PASS: TestF02TEST07ThreeDecimalAmountIs400 (1.34s)
+=== RUN   TestF02TEST10UnknownCategoryIs400
+--- PASS: TestF02TEST10UnknownCategoryIs400 (1.73s)
+=== RUN   TestF02TEST18ShapeViolationsAre400
+=== RUN   TestF02TEST18ShapeViolationsAre400/missing_title
+=== RUN   TestF02TEST18ShapeViolationsAre400/title_over_120
+=== RUN   TestF02TEST18ShapeViolationsAre400/purpose_over_1000
+=== RUN   TestF02TEST18ShapeViolationsAre400/description_over_200
+=== RUN   TestF02TEST18ShapeViolationsAre400/receiptRef_over_50
+=== RUN   TestF02TEST18ShapeViolationsAre400/title_of_spaces
+=== RUN   TestF02TEST18ShapeViolationsAre400/purpose_of_spaces
+=== RUN   TestF02TEST18ShapeViolationsAre400/description_of_spaces
+=== RUN   TestF02TEST18ShapeViolationsAre400/receiptRef_of_spaces
+=== RUN   TestF02TEST18ShapeViolationsAre400/title_of_no-break_spaces
+=== RUN   TestF02TEST18ShapeViolationsAre400/purpose_of_an_ideographic_space
+=== RUN   TestF02TEST18ShapeViolationsAre400/description_of_a_byte_order_mark
+=== RUN   TestF02TEST18ShapeViolationsAre400/receiptRef_of_a_line_separator
+=== RUN   TestF02TEST18ShapeViolationsAre400/impossible_date
+=== RUN   TestF02TEST18ShapeViolationsAre400/bad_date_format
+--- PASS: TestF02TEST18ShapeViolationsAre400 (29.76s)
+    --- PASS: TestF02TEST18ShapeViolationsAre400/missing_title (2.86s)
+    --- PASS: TestF02TEST18ShapeViolationsAre400/title_over_120 (2.47s)
+    --- PASS: TestF02TEST18ShapeViolationsAre400/purpose_over_1000 (2.12s)
+    --- PASS: TestF02TEST18ShapeViolationsAre400/description_over_200 (1.50s)
+    --- PASS: TestF02TEST18ShapeViolationsAre400/receiptRef_over_50 (1.77s)
+    --- PASS: TestF02TEST18ShapeViolationsAre400/title_of_spaces (4.29s)
+    --- PASS: TestF02TEST18ShapeViolationsAre400/purpose_of_spaces (2.90s)
+    --- PASS: TestF02TEST18ShapeViolationsAre400/description_of_spaces (2.09s)
+    --- PASS: TestF02TEST18ShapeViolationsAre400/receiptRef_of_spaces (2.19s)
+    --- PASS: TestF02TEST18ShapeViolationsAre400/title_of_no-break_spaces (2.55s)
+    --- PASS: TestF02TEST18ShapeViolationsAre400/purpose_of_an_ideographic_space (1.75s)
+    --- PASS: TestF02TEST18ShapeViolationsAre400/description_of_a_byte_order_mark (0.88s)
+    --- PASS: TestF02TEST18ShapeViolationsAre400/receiptRef_of_a_line_separator (0.78s)
+    --- PASS: TestF02TEST18ShapeViolationsAre400/impossible_date (0.80s)
+    --- PASS: TestF02TEST18ShapeViolationsAre400/bad_date_format (0.80s)
+=== RUN   TestF05TEST01SaveDraftWithoutSubmission
+--- PASS: TestF05TEST01SaveDraftWithoutSubmission (1.03s)
+=== RUN   TestF05TEST03FinanceOfficerCannotSaveDraft
+--- PASS: TestF05TEST03FinanceOfficerCannotSaveDraft (0.98s)
+=== RUN   TestF05TEST09EditRequiresOwnerAndEditableStatus
+--- PASS: TestF05TEST09EditRequiresOwnerAndEditableStatus (1.08s)
+=== RUN   TestF05TEST19DeleteRequiresOwnerAndDraftStatus
+--- PASS: TestF05TEST19DeleteRequiresOwnerAndDraftStatus (0.94s)
+=== RUN   TestF05TEST05OnlyOwnerCanOpenDraft
+--- PASS: TestF05TEST05OnlyOwnerCanOpenDraft (1.19s)
+=== RUN   TestF05TEST07EditReplacesItemsAndRecalculatesTotal
+--- PASS: TestF05TEST07EditReplacesItemsAndRecalculatesTotal (0.81s)
+=== RUN   TestF05TEST10DraftMutationsRequireCurrentIfMatch
+=== RUN   TestF05TEST10DraftMutationsRequireCurrentIfMatch/PUT
+=== RUN   TestF05TEST10DraftMutationsRequireCurrentIfMatch/DELETE
+=== RUN   TestF05TEST10DraftMutationsRequireCurrentIfMatch/POST
+=== RUN   TestF05TEST10DraftMutationsRequireCurrentIfMatch/checks_If-Match_before_edit_input
+--- PASS: TestF05TEST10DraftMutationsRequireCurrentIfMatch (0.84s)
+    --- PASS: TestF05TEST10DraftMutationsRequireCurrentIfMatch/PUT (0.03s)
+    --- PASS: TestF05TEST10DraftMutationsRequireCurrentIfMatch/DELETE (0.02s)
+    --- PASS: TestF05TEST10DraftMutationsRequireCurrentIfMatch/POST (0.03s)
+    --- PASS: TestF05TEST10DraftMutationsRequireCurrentIfMatch/checks_If-Match_before_edit_input (0.01s)
+=== RUN   TestF05TEST11SubmitDraftRecordsFirstSubmissionAndQueuesClaim
+--- PASS: TestF05TEST11SubmitDraftRecordsFirstSubmissionAndQueuesClaim (0.82s)
+=== RUN   TestF05TEST13SubmitDraftReportsExpenseDateField
+--- PASS: TestF05TEST13SubmitDraftReportsExpenseDateField (0.77s)
+=== RUN   TestF05TEST16OnlyDraftOrReturnedCanBeSubmitted
+=== RUN   TestF05TEST16OnlyDraftOrReturnedCanBeSubmitted/SUBMITTED
+=== RUN   TestF05TEST16OnlyDraftOrReturnedCanBeSubmitted/APPROVED
+=== RUN   TestF05TEST16OnlyDraftOrReturnedCanBeSubmitted/REJECTED
+--- PASS: TestF05TEST16OnlyDraftOrReturnedCanBeSubmitted (0.94s)
+    --- PASS: TestF05TEST16OnlyDraftOrReturnedCanBeSubmitted/SUBMITTED (0.04s)
+    --- PASS: TestF05TEST16OnlyDraftOrReturnedCanBeSubmitted/APPROVED (0.03s)
+    --- PASS: TestF05TEST16OnlyDraftOrReturnedCanBeSubmitted/REJECTED (0.04s)
+=== RUN   TestF05TEST20HistoryPreventsDirectClaimDeletion
+--- PASS: TestF05TEST20HistoryPreventsDirectClaimDeletion (0.78s)
+=== RUN   TestF08TEST06FinalApproveAndFinalReject
+=== RUN   TestF08TEST06FinalApproveAndFinalReject/final-approve
+=== RUN   TestF08TEST06FinalApproveAndFinalReject/final-reject
+--- PASS: TestF08TEST06FinalApproveAndFinalReject (1.18s)
+    --- PASS: TestF08TEST06FinalApproveAndFinalReject/final-approve (0.21s)
+    --- PASS: TestF08TEST06FinalApproveAndFinalReject/final-reject (0.15s)
+=== RUN   TestF08TEST07FinalDecisionCommentRule
+=== RUN   TestF08TEST07FinalDecisionCommentRule/final_reject,_blank
+=== RUN   TestF08TEST07FinalDecisionCommentRule/final_reject,_9_characters
+=== RUN   TestF08TEST07FinalDecisionCommentRule/final_reject,_10_characters
+=== RUN   TestF08TEST07FinalDecisionCommentRule/final_reject,_500_characters
+=== RUN   TestF08TEST07FinalDecisionCommentRule/final_reject,_501_characters
+=== RUN   TestF08TEST07FinalDecisionCommentRule/final_approve,_500_characters
+=== RUN   TestF08TEST07FinalDecisionCommentRule/final_approve,_501_characters
+--- PASS: TestF08TEST07FinalDecisionCommentRule (1.71s)
+    --- PASS: TestF08TEST07FinalDecisionCommentRule/final_reject,_blank (0.15s)
+    --- PASS: TestF08TEST07FinalDecisionCommentRule/final_reject,_9_characters (0.12s)
+    --- PASS: TestF08TEST07FinalDecisionCommentRule/final_reject,_10_characters (0.11s)
+    --- PASS: TestF08TEST07FinalDecisionCommentRule/final_reject,_500_characters (0.12s)
+    --- PASS: TestF08TEST07FinalDecisionCommentRule/final_reject,_501_characters (0.11s)
+    --- PASS: TestF08TEST07FinalDecisionCommentRule/final_approve,_500_characters (0.13s)
+    --- PASS: TestF08TEST07FinalDecisionCommentRule/final_approve,_501_characters (0.12s)
+=== RUN   TestF08TEST08OnlyFinanceMakesTheFinalDecision
+--- PASS: TestF08TEST08OnlyFinanceMakesTheFinalDecision (1.02s)
+=== RUN   TestF08TEST10FinalDecisionNeedsPendingFinanceAndTheCurrentVersion
+--- PASS: TestF08TEST10FinalDecisionNeedsPendingFinanceAndTheCurrentVersion (0.96s)
+=== RUN   TestF08TEST13FinanceQueueListsPendingFinanceOldestFirst
+--- PASS: TestF08TEST13FinanceQueueListsPendingFinanceOldestFirst (0.81s)
+=== RUN   TestF08TEST14FinanceSeesNonDraftClaimsWithoutActions
+--- PASS: TestF08TEST14FinanceSeesNonDraftClaimsWithoutActions (1.06s)
+=== RUN   TestF03TEST05RequesterOpensOwnClaim
+--- PASS: TestF03TEST05RequesterOpensOwnClaim (0.83s)
+=== RUN   TestF03TEST06UnrelatedMembersAreForbiddenWithNoClaimData
+--- PASS: TestF03TEST06UnrelatedMembersAreForbiddenWithNoClaimData (0.89s)
+=== RUN   TestF03TEST07AssignedReviewerOpensSubmittedClaim
+--- PASS: TestF03TEST07AssignedReviewerOpensSubmittedClaim (0.77s)
+=== RUN   TestF03TEST08UnknownAndMalformedIDs
+--- PASS: TestF03TEST08UnknownAndMalformedIDs (0.82s)
+=== RUN   TestF03TEST01ListMineNewestFirst
+--- PASS: TestF03TEST01ListMineNewestFirst (0.91s)
+=== RUN   TestListMineBreaksCreatedAtTiesByIDDescending
+--- PASS: TestListMineBreaksCreatedAtTiesByIDDescending (1.02s)
+=== RUN   TestF03TEST02ListMineNeverShowsOthersClaims
+--- PASS: TestF03TEST02ListMineNeverShowsOthersClaims (0.92s)
+=== RUN   TestF03TEST03ListPaginationAndBounds
+--- PASS: TestF03TEST03ListPaginationAndBounds (1.10s)
+=== RUN   TestF03TEST04FinanceOfficerCannotListMine
+--- PASS: TestF03TEST04FinanceOfficerCannotListMine (0.81s)
+=== RUN   TestF08TEST01HighValueApprovalGoesToPendingFinance
+--- PASS: TestF08TEST01HighValueApprovalGoesToPendingFinance (3.42s)
+=== RUN   TestF08TEST03ThresholdIsMoreThanTenThousand
+--- PASS: TestF08TEST03ThresholdIsMoreThanTenThousand (0.97s)
+=== RUN   TestF08TEST04FinanceReviewerApprovalIsFinal
+--- PASS: TestF08TEST04FinanceReviewerApprovalIsFinal (1.03s)
+=== RUN   TestF08TEST05PendingFinanceAllowsNoOwnerOrReviewerAction
+=== RUN   TestF08TEST05PendingFinanceAllowsNoOwnerOrReviewerAction/withdraw
+=== RUN   TestF08TEST05PendingFinanceAllowsNoOwnerOrReviewerAction/submit
+=== RUN   TestF08TEST05PendingFinanceAllowsNoOwnerOrReviewerAction/edit
+=== RUN   TestF08TEST05PendingFinanceAllowsNoOwnerOrReviewerAction/delete
+=== RUN   TestF08TEST05PendingFinanceAllowsNoOwnerOrReviewerAction/approve
+=== RUN   TestF08TEST05PendingFinanceAllowsNoOwnerOrReviewerAction/reject
+=== RUN   TestF08TEST05PendingFinanceAllowsNoOwnerOrReviewerAction/return
+--- PASS: TestF08TEST05PendingFinanceAllowsNoOwnerOrReviewerAction (1.15s)
+    --- PASS: TestF08TEST05PendingFinanceAllowsNoOwnerOrReviewerAction/withdraw (0.01s)
+    --- PASS: TestF08TEST05PendingFinanceAllowsNoOwnerOrReviewerAction/submit (0.01s)
+    --- PASS: TestF08TEST05PendingFinanceAllowsNoOwnerOrReviewerAction/edit (0.01s)
+    --- PASS: TestF08TEST05PendingFinanceAllowsNoOwnerOrReviewerAction/delete (0.01s)
+    --- PASS: TestF08TEST05PendingFinanceAllowsNoOwnerOrReviewerAction/approve (0.01s)
+    --- PASS: TestF08TEST05PendingFinanceAllowsNoOwnerOrReviewerAction/reject (0.01s)
+    --- PASS: TestF08TEST05PendingFinanceAllowsNoOwnerOrReviewerAction/return (0.01s)
+=== RUN   TestF06TEST09OwnerResubmitsToTheSameReviewer
+--- PASS: TestF06TEST09OwnerResubmitsToTheSameReviewer (0.96s)
+=== RUN   TestF06TEST11OnlyTheOwnerEditsAndResubmitsAReturnedClaim
+--- PASS: TestF06TEST11OnlyTheOwnerEditsAndResubmitsAReturnedClaim (1.14s)
+=== RUN   TestF06TEST01ReviewerReturnsASubmittedClaim
+--- PASS: TestF06TEST01ReviewerReturnsASubmittedClaim (1.02s)
+=== RUN   TestF06TEST05OnlyASubmittedClaimCanBeReturned
+=== RUN   TestF06TEST05OnlyASubmittedClaimCanBeReturned/APPROVED
+=== RUN   TestF06TEST05OnlyASubmittedClaimCanBeReturned/REJECTED
+=== RUN   TestF06TEST05OnlyASubmittedClaimCanBeReturned/RETURNED
+=== RUN   TestF06TEST05OnlyASubmittedClaimCanBeReturned/a_stale_version_is_a_conflict
+=== RUN   TestF06TEST05OnlyASubmittedClaimCanBeReturned/a_draft_is_forbidden
+--- PASS: TestF06TEST05OnlyASubmittedClaimCanBeReturned (0.81s)
+    --- PASS: TestF06TEST05OnlyASubmittedClaimCanBeReturned/APPROVED (0.04s)
+    --- PASS: TestF06TEST05OnlyASubmittedClaimCanBeReturned/REJECTED (0.02s)
+    --- PASS: TestF06TEST05OnlyASubmittedClaimCanBeReturned/RETURNED (0.02s)
+    --- PASS: TestF06TEST05OnlyASubmittedClaimCanBeReturned/a_stale_version_is_a_conflict (0.01s)
+    --- PASS: TestF06TEST05OnlyASubmittedClaimCanBeReturned/a_draft_is_forbidden (0.01s)
+=== RUN   TestF06TEST07ReturnLimitIs409AndApproveStillWorks
+--- PASS: TestF06TEST07ReturnLimitIs409AndApproveStillWorks (0.80s)
+=== RUN   TestF06TEST03ReturnWithoutAReasonIs422
+--- PASS: TestF06TEST03ReturnWithoutAReasonIs422 (0.79s)
+=== RUN   TestF06TEST04OnlyTheAssignedReviewerCanReturn
+=== RUN   TestF06TEST04OnlyTheAssignedReviewerCanReturn/the_owner_of_the_claim
+=== RUN   TestF06TEST04OnlyTheAssignedReviewerCanReturn/a_reviewer_who_is_not_assigned
+=== RUN   TestF06TEST04OnlyTheAssignedReviewerCanReturn/a_reviewer_on_their_own_claim
+--- PASS: TestF06TEST04OnlyTheAssignedReviewerCanReturn (1.21s)
+    --- PASS: TestF06TEST04OnlyTheAssignedReviewerCanReturn/the_owner_of_the_claim (0.05s)
+    --- PASS: TestF06TEST04OnlyTheAssignedReviewerCanReturn/a_reviewer_who_is_not_assigned (0.05s)
+    --- PASS: TestF06TEST04OnlyTheAssignedReviewerCanReturn/a_reviewer_on_their_own_claim (0.12s)
+=== RUN   TestF06TEST08ReturnedClaimLeavesTheQueueUntilResubmitted
+--- PASS: TestF06TEST08ReturnedClaimLeavesTheQueueUntilResubmitted (0.98s)
+=== RUN   TestF04TEST01ReviewQueueHoldsAssignedSubmittedClaimsOldestFirst
+--- PASS: TestF04TEST01ReviewQueueHoldsAssignedSubmittedClaimsOldestFirst (0.73s)
+=== RUN   TestReviewQueueBreaksSubmittedAtTiesByIDAscending
+--- PASS: TestReviewQueueBreaksSubmittedAtTiesByIDAscending (1.50s)
+=== RUN   TestReviewQueuePaginationAndBounds
+--- PASS: TestReviewQueuePaginationAndBounds (0.94s)
+=== RUN   TestF04TEST02ReviewScopeIsForReviewersAndFinance
+--- PASS: TestF04TEST02ReviewScopeIsForReviewersAndFinance (0.82s)
+=== RUN   TestF04TEST03AssignedReviewerGetsTheReviewActions
+--- PASS: TestF04TEST03AssignedReviewerGetsTheReviewActions (0.87s)
+=== RUN   TestF04TEST04ApproveSetsStatusVersionHistoryAndLeavesTheQueue
+--- PASS: TestF04TEST04ApproveSetsStatusVersionHistoryAndLeavesTheQueue (0.84s)
+=== RUN   TestApproveWithoutCommentStoresNoComment
+--- PASS: TestApproveWithoutCommentStoresNoComment (0.85s)
+=== RUN   TestF04TEST08ReviewerCannotDecideOwnClaim
+--- PASS: TestF04TEST08ReviewerCannotDecideOwnClaim (0.83s)
+=== RUN   TestF04TEST11UnassignedReviewerCannotDecide
+--- PASS: TestF04TEST11UnassignedReviewerCannotDecide (0.87s)
+=== RUN   TestF04TEST12RequestersCannotApprove
+--- PASS: TestF04TEST12RequestersCannotApprove (0.80s)
+=== RUN   TestF04TEST13FinanceOfficerApprovesDepartmentHeadClaim
+--- PASS: TestF04TEST13FinanceOfficerApprovesDepartmentHeadClaim (0.78s)
+=== RUN   TestF04TEST16IfMatchIsRequiredAndMustBeCurrent
+--- PASS: TestF04TEST16IfMatchIsRequiredAndMustBeCurrent (1.04s)
+=== RUN   TestDecisionOnUnknownAndMalformedIDs
+--- PASS: TestDecisionOnUnknownAndMalformedIDs (1.23s)
+=== RUN   TestDecisionWithMalformedBodyIs400
+--- PASS: TestDecisionWithMalformedBodyIs400 (1.37s)
+=== RUN   TestF04TEST05RejectStoresTheReasonAndTheRequesterSeesIt
+--- PASS: TestF04TEST05RejectStoresTheReasonAndTheRequesterSeesIt (1.39s)
+=== RUN   TestF04TEST07CommentRuleIs422WithTheFieldError
+=== RUN   TestF04TEST07CommentRuleIs422WithTheFieldError/reject_without_a_body
+=== RUN   TestF04TEST07CommentRuleIs422WithTheFieldError/reject_without_a_comment
+=== RUN   TestF04TEST07CommentRuleIs422WithTheFieldError/reject_with_an_empty_comment
+=== RUN   TestF04TEST07CommentRuleIs422WithTheFieldError/reject_with_blanks
+=== RUN   TestF04TEST07CommentRuleIs422WithTheFieldError/reject_with_501_characters
+=== RUN   TestF04TEST07CommentRuleIs422WithTheFieldError/approve_with_501_characters
+=== RUN   TestF04TEST07CommentRuleIs422WithTheFieldError/reject_with_9_characters
+=== RUN   TestF04TEST07CommentRuleIs422WithTheFieldError/reject_with_10_characters
+=== RUN   TestF04TEST07CommentRuleIs422WithTheFieldError/reject_with_500_characters
+--- PASS: TestF04TEST07CommentRuleIs422WithTheFieldError (2.39s)
+    --- PASS: TestF04TEST07CommentRuleIs422WithTheFieldError/reject_without_a_body (0.01s)
+    --- PASS: TestF04TEST07CommentRuleIs422WithTheFieldError/reject_without_a_comment (0.02s)
+    --- PASS: TestF04TEST07CommentRuleIs422WithTheFieldError/reject_with_an_empty_comment (0.02s)
+    --- PASS: TestF04TEST07CommentRuleIs422WithTheFieldError/reject_with_blanks (0.01s)
+    --- PASS: TestF04TEST07CommentRuleIs422WithTheFieldError/reject_with_501_characters (0.01s)
+    --- PASS: TestF04TEST07CommentRuleIs422WithTheFieldError/approve_with_501_characters (0.01s)
+    --- PASS: TestF04TEST07CommentRuleIs422WithTheFieldError/reject_with_9_characters (0.01s)
+    --- PASS: TestF04TEST07CommentRuleIs422WithTheFieldError/reject_with_10_characters (0.12s)
+    --- PASS: TestF04TEST07CommentRuleIs422WithTheFieldError/reject_with_500_characters (0.11s)
+=== RUN   TestF04TEST14DecidedClaimCannotBeDecidedAgain
+--- PASS: TestF04TEST14DecidedClaimCannotBeDecidedAgain (2.40s)
+=== RUN   TestDecisionWithStaleVersionOnDecidedClaimIsConflict
+--- PASS: TestDecisionWithStaleVersionOnDecidedClaimIsConflict (1.69s)
+=== RUN   TestDecidedClaimWithBlankReasonIsInvalidTransition
+--- PASS: TestDecidedClaimWithBlankReasonIsInvalidTransition (1.96s)
+=== RUN   TestDecisionHistoryFailureIs500AndChangesNothing
+--- PASS: TestDecisionHistoryFailureIs500AndChangesNothing (1.17s)
+=== RUN   TestF07TEST03OnlyASubmittedOrReturnedClaimCanBeWithdrawnBR16
+=== RUN   TestF07TEST03OnlyASubmittedOrReturnedClaimCanBeWithdrawnBR16/DRAFT
+=== RUN   TestF07TEST03OnlyASubmittedOrReturnedClaimCanBeWithdrawnBR16/APPROVED
+=== RUN   TestF07TEST03OnlyASubmittedOrReturnedClaimCanBeWithdrawnBR16/REJECTED
+=== RUN   TestF07TEST03OnlyASubmittedOrReturnedClaimCanBeWithdrawnBR16/WITHDRAWN
+--- PASS: TestF07TEST03OnlyASubmittedOrReturnedClaimCanBeWithdrawnBR16 (1.01s)
+    --- PASS: TestF07TEST03OnlyASubmittedOrReturnedClaimCanBeWithdrawnBR16/DRAFT (0.05s)
+    --- PASS: TestF07TEST03OnlyASubmittedOrReturnedClaimCanBeWithdrawnBR16/APPROVED (0.02s)
+    --- PASS: TestF07TEST03OnlyASubmittedOrReturnedClaimCanBeWithdrawnBR16/REJECTED (0.02s)
+    --- PASS: TestF07TEST03OnlyASubmittedOrReturnedClaimCanBeWithdrawnBR16/WITHDRAWN (0.02s)
+=== RUN   TestF07TEST01OwnerWithdrawsASubmittedOrReturnedClaim
+=== RUN   TestF07TEST01OwnerWithdrawsASubmittedOrReturnedClaim/a_submitted_claim,_with_no_body
+=== RUN   TestF07TEST01OwnerWithdrawsASubmittedOrReturnedClaim/a_returned_claim,_with_a_comment
+--- PASS: TestF07TEST01OwnerWithdrawsASubmittedOrReturnedClaim (2.10s)
+    --- PASS: TestF07TEST01OwnerWithdrawsASubmittedOrReturnedClaim/a_submitted_claim,_with_no_body (0.96s)
+    --- PASS: TestF07TEST01OwnerWithdrawsASubmittedOrReturnedClaim/a_returned_claim,_with_a_comment (1.14s)
+=== RUN   TestF07TEST02WithdrawCommentIsOptionalWithAtMost500Characters
+=== RUN   TestF07TEST02WithdrawCommentIsOptionalWithAtMost500Characters/an_empty_object
+=== RUN   TestF07TEST02WithdrawCommentIsOptionalWithAtMost500Characters/500_characters
+=== RUN   TestF07TEST02WithdrawCommentIsOptionalWithAtMost500Characters/501_characters
+--- PASS: TestF07TEST02WithdrawCommentIsOptionalWithAtMost500Characters (2.70s)
+    --- PASS: TestF07TEST02WithdrawCommentIsOptionalWithAtMost500Characters/an_empty_object (1.03s)
+    --- PASS: TestF07TEST02WithdrawCommentIsOptionalWithAtMost500Characters/500_characters (0.95s)
+    --- PASS: TestF07TEST02WithdrawCommentIsOptionalWithAtMost500Characters/501_characters (0.72s)
+=== RUN   TestF07TEST04OnlyTheOwnerCanWithdraw
+--- PASS: TestF07TEST04OnlyTheOwnerCanWithdraw (0.83s)
+=== RUN   TestF07TEST06WithdrawNeedsTheCurrentIfMatch
+--- PASS: TestF07TEST06WithdrawNeedsTheCurrentIfMatch (3.94s)
+=== RUN   TestF07TEST07AWithdrawnClaimCannotBeActedOnAgain
+--- PASS: TestF07TEST07AWithdrawnClaimCannotBeActedOnAgain (1.08s)
+=== RUN   TestF07TEST10AWithdrawnClaimLeavesTheReviewQueueButStaysReadable
+--- PASS: TestF07TEST10AWithdrawnClaimLeavesTheReviewQueueButStaysReadable (1.01s)
+=== RUN   TestLoadConfig
+--- PASS: TestLoadConfig (0.00s)
+=== RUN   TestLoadConfigNamesTheInvalidVariable
+=== RUN   TestLoadConfigNamesTheInvalidVariable/missing_DATABASE_URL
+=== RUN   TestLoadConfigNamesTheInvalidVariable/BCRYPT_COST_below_10
+--- PASS: TestLoadConfigNamesTheInvalidVariable (0.00s)
+    --- PASS: TestLoadConfigNamesTheInvalidVariable/missing_DATABASE_URL (0.00s)
+    --- PASS: TestLoadConfigNamesTheInvalidVariable/BCRYPT_COST_below_10 (0.00s)
+=== RUN   TestLoadConfigWithoutVarlock
+--- PASS: TestLoadConfigWithoutVarlock (0.00s)
+=== RUN   TestListenAddr
+--- PASS: TestListenAddr (0.00s)
+=== RUN   TestMigrateDownStatusUp
+--- PASS: TestMigrateDownStatusUp (1.80s)
+=== RUN   TestMigrateUsage
+--- PASS: TestMigrateUsage (0.00s)
+=== RUN   TestMigrateUnreachableDatabase
+--- PASS: TestMigrateUnreachableDatabase (0.01s)
+=== RUN   TestF11TEST16DraftAndReturnedEditsAttachFiles
+=== RUN   TestF11TEST16DraftAndReturnedEditsAttachFiles/uploading
+=== RUN   TestF11TEST16DraftAndReturnedEditsAttachFiles/on_another_claim
+=== RUN   TestF11TEST16DraftAndReturnedEditsAttachFiles/twice
+=== RUN   TestF11TEST16DraftAndReturnedEditsAttachFiles/six
+=== RUN   TestF11TEST16DraftAndReturnedEditsAttachFiles/unknown
+=== RUN   TestF11TEST16DraftAndReturnedEditsAttachFiles/another_member's
+--- PASS: TestF11TEST16DraftAndReturnedEditsAttachFiles (1.82s)
+    --- PASS: TestF11TEST16DraftAndReturnedEditsAttachFiles/uploading (0.03s)
+    --- PASS: TestF11TEST16DraftAndReturnedEditsAttachFiles/on_another_claim (0.02s)
+    --- PASS: TestF11TEST16DraftAndReturnedEditsAttachFiles/twice (0.02s)
+    --- PASS: TestF11TEST16DraftAndReturnedEditsAttachFiles/six (0.02s)
+    --- PASS: TestF11TEST16DraftAndReturnedEditsAttachFiles/unknown (0.02s)
+    --- PASS: TestF11TEST16DraftAndReturnedEditsAttachFiles/another_member's (0.03s)
+=== RUN   TestF11TEST17FrozenClaimsKeepTheirFiles
+=== RUN   TestF11TEST17FrozenClaimsKeepTheirFiles/SUBMITTED
+=== RUN   TestF11TEST17FrozenClaimsKeepTheirFiles/PENDING_FINANCE
+=== RUN   TestF11TEST17FrozenClaimsKeepTheirFiles/APPROVED
+=== RUN   TestF11TEST17FrozenClaimsKeepTheirFiles/REJECTED
+=== RUN   TestF11TEST17FrozenClaimsKeepTheirFiles/WITHDRAWN
+=== RUN   TestF11TEST17FrozenClaimsKeepTheirFiles/DRAFT
+--- PASS: TestF11TEST17FrozenClaimsKeepTheirFiles (3.86s)
+    --- PASS: TestF11TEST17FrozenClaimsKeepTheirFiles/SUBMITTED (0.08s)
+    --- PASS: TestF11TEST17FrozenClaimsKeepTheirFiles/PENDING_FINANCE (0.08s)
+    --- PASS: TestF11TEST17FrozenClaimsKeepTheirFiles/APPROVED (0.07s)
+    --- PASS: TestF11TEST17FrozenClaimsKeepTheirFiles/REJECTED (0.06s)
+    --- PASS: TestF11TEST17FrozenClaimsKeepTheirFiles/WITHDRAWN (0.07s)
+    --- PASS: TestF11TEST17FrozenClaimsKeepTheirFiles/DRAFT (0.04s)
+=== RUN   TestF11TEST18DeletingADraftDeletesItsFiles
+=== RUN   TestF11TEST18DeletingADraftDeletesItsFiles/object_delete_fails
+--- PASS: TestF11TEST18DeletingADraftDeletesItsFiles (2.18s)
+    --- PASS: TestF11TEST18DeletingADraftDeletesItsFiles/object_delete_fails (0.56s)
+=== RUN   TestF11TEST19DraftFilesOpenOnlyForTheRequester
+--- PASS: TestF11TEST19DraftFilesOpenOnlyForTheRequester (1.91s)
+=== RUN   TestF11TEST20FilesWriteNoHistoryAndSurviveDecisions
+--- PASS: TestF11TEST20FilesWriteNoHistoryAndSurviveDecisions (2.78s)
+=== RUN   TestF11TEST22SweepDeletesAbandonedFiles
+--- PASS: TestF11TEST22SweepDeletesAbandonedFiles (2.62s)
+=== RUN   TestSweepFailsWhenADependencyIsDown
+--- PASS: TestSweepFailsWhenADependencyIsDown (1.48s)
+=== RUN   TestF11TEST02ReadyFollowsTheBucket
+--- PASS: TestF11TEST02ReadyFollowsTheBucket (0.59s)
+=== RUN   TestF11TEST03CreateChecksSizeAndType
+--- PASS: TestF11TEST03CreateChecksSizeAndType (1.30s)
+=== RUN   TestF11TEST04CompleteChecksTheObject
+=== RUN   TestF11TEST04CompleteChecksTheObject/wrong_size
+=== RUN   TestF11TEST04CompleteChecksTheObject/wrong_type
+=== RUN   TestF11TEST04CompleteChecksTheObject/ZIP_bytes
+=== RUN   TestF11TEST04CompleteChecksTheObject/PDF_without_%%
+--- PASS: TestF11TEST04CompleteChecksTheObject (1.04s)
+    --- PASS: TestF11TEST04CompleteChecksTheObject/wrong_size (0.03s)
+    --- PASS: TestF11TEST04CompleteChecksTheObject/wrong_type (0.02s)
+    --- PASS: TestF11TEST04CompleteChecksTheObject/ZIP_bytes (0.03s)
+    --- PASS: TestF11TEST04CompleteChecksTheObject/PDF_without_%% (0.02s)
+=== RUN   TestF11TEST05CreateClaimAttachesReceiptFiles
+=== RUN   TestF11TEST05CreateClaimAttachesReceiptFiles/malformed
+=== RUN   TestF11TEST05CreateClaimAttachesReceiptFiles/another_member's
+=== RUN   TestF11TEST05CreateClaimAttachesReceiptFiles/uploading
+=== RUN   TestF11TEST05CreateClaimAttachesReceiptFiles/attached
+=== RUN   TestF11TEST05CreateClaimAttachesReceiptFiles/twice
+=== RUN   TestF11TEST05CreateClaimAttachesReceiptFiles/six
+=== RUN   TestF11TEST05CreateClaimAttachesReceiptFiles/unknown
+=== RUN   TestF11TEST05CreateClaimAttachesReceiptFiles/one_item_in_another_line_item
+--- PASS: TestF11TEST05CreateClaimAttachesReceiptFiles (1.54s)
+    --- PASS: TestF11TEST05CreateClaimAttachesReceiptFiles/malformed (0.07s)
+    --- PASS: TestF11TEST05CreateClaimAttachesReceiptFiles/another_member's (0.03s)
+    --- PASS: TestF11TEST05CreateClaimAttachesReceiptFiles/uploading (0.03s)
+    --- PASS: TestF11TEST05CreateClaimAttachesReceiptFiles/attached (0.03s)
+    --- PASS: TestF11TEST05CreateClaimAttachesReceiptFiles/twice (0.03s)
+    --- PASS: TestF11TEST05CreateClaimAttachesReceiptFiles/six (0.03s)
+    --- PASS: TestF11TEST05CreateClaimAttachesReceiptFiles/unknown (0.03s)
+    --- PASS: TestF11TEST05CreateClaimAttachesReceiptFiles/one_item_in_another_line_item (0.02s)
+=== RUN   TestF11TEST06ClaimDetailListsReceiptFiles
+--- PASS: TestF11TEST06ClaimDetailListsReceiptFiles (0.86s)
+=== RUN   TestF11TEST07UploaderDeletesUnattachedFile
+--- PASS: TestF11TEST07UploaderDeletesUnattachedFile (1.36s)
+=== RUN   TestF11TEST08DownloadRedirectsToSignedGet
+--- PASS: TestF11TEST08DownloadRedirectsToSignedGet (1.18s)
+=== RUN   TestF11TEST09DownloadFollowsClaimVisibility
+=== RUN   TestF11TEST09DownloadFollowsClaimVisibility/req.anan_01a265df-c818-785b-94df-ab071abed424
+=== RUN   TestF11TEST09DownloadFollowsClaimVisibility/rev.malee_01a265df-c818-785b-94df-ab071abed424
+=== RUN   TestF11TEST09DownloadFollowsClaimVisibility/rev.somchai_01a265df-c818-785b-94df-ab071abed424
+=== RUN   TestF11TEST09DownloadFollowsClaimVisibility/fin.wanida_01a265df-c818-785b-94df-ab071abed424
+=== RUN   TestF11TEST09DownloadFollowsClaimVisibility/req.ploy_01a265df-c818-785b-94df-ab071abed424
+=== RUN   TestF11TEST09DownloadFollowsClaimVisibility/req.anan_01a265df-c89d-767e-ab23-84fd1181b3db
+=== RUN   TestF11TEST09DownloadFollowsClaimVisibility/req.ploy_01a265df-c89d-767e-ab23-84fd1181b3db
+=== RUN   TestF11TEST09DownloadFollowsClaimVisibility/req.anan_019a5e2c-7b3d-7c41-9f2e-4b8d1a6c3e70
+=== RUN   TestF11TEST09DownloadFollowsClaimVisibility/req.anan_not-a-uuid
+--- PASS: TestF11TEST09DownloadFollowsClaimVisibility (2.17s)
+    --- PASS: TestF11TEST09DownloadFollowsClaimVisibility/req.anan_01a265df-c818-785b-94df-ab071abed424 (0.05s)
+    --- PASS: TestF11TEST09DownloadFollowsClaimVisibility/rev.malee_01a265df-c818-785b-94df-ab071abed424 (0.05s)
+    --- PASS: TestF11TEST09DownloadFollowsClaimVisibility/rev.somchai_01a265df-c818-785b-94df-ab071abed424 (0.04s)
+    --- PASS: TestF11TEST09DownloadFollowsClaimVisibility/fin.wanida_01a265df-c818-785b-94df-ab071abed424 (0.05s)
+    --- PASS: TestF11TEST09DownloadFollowsClaimVisibility/req.ploy_01a265df-c818-785b-94df-ab071abed424 (0.04s)
+    --- PASS: TestF11TEST09DownloadFollowsClaimVisibility/req.anan_01a265df-c89d-767e-ab23-84fd1181b3db (0.04s)
+    --- PASS: TestF11TEST09DownloadFollowsClaimVisibility/req.ploy_01a265df-c89d-767e-ab23-84fd1181b3db (0.04s)
+    --- PASS: TestF11TEST09DownloadFollowsClaimVisibility/req.anan_019a5e2c-7b3d-7c41-9f2e-4b8d1a6c3e70 (0.04s)
+    --- PASS: TestF11TEST09DownloadFollowsClaimVisibility/req.anan_not-a-uuid (0.03s)
+=== RUN   TestF11TEST14ReceiptOperationsAreInTheInventory
+--- PASS: TestF11TEST14ReceiptOperationsAreInTheInventory (0.10s)
+=== RUN   TestEditChecksTheAttachRules
+--- PASS: TestEditChecksTheAttachRules (0.89s)
+=== RUN   TestF10TEST06SummaryOfReviewerAndFinance
+=== RUN   TestF10TEST06SummaryOfReviewerAndFinance/rev.malee
+=== RUN   TestF10TEST06SummaryOfReviewerAndFinance/fin.wanida
+--- PASS: TestF10TEST06SummaryOfReviewerAndFinance (1.21s)
+    --- PASS: TestF10TEST06SummaryOfReviewerAndFinance/rev.malee (0.05s)
+    --- PASS: TestF10TEST06SummaryOfReviewerAndFinance/fin.wanida (0.03s)
+=== RUN   TestF10TEST06SummaryRefusals
+=== RUN   TestF10TEST06SummaryRefusals/requester
+=== RUN   TestF10TEST06SummaryRefusals/no_session
+=== RUN   TestF10TEST06SummaryRefusals/?from=2026-11-10&to=2026-11-01
+=== RUN   TestF10TEST06SummaryRefusals/?from=Oct
+=== RUN   TestF10TEST06SummaryRefusals/?to=2026-02-30
+=== RUN   TestF10TEST06SummaryRefusals/?from=&to=1%20Nov
+--- PASS: TestF10TEST06SummaryRefusals (0.88s)
+    --- PASS: TestF10TEST06SummaryRefusals/requester (0.08s)
+    --- PASS: TestF10TEST06SummaryRefusals/no_session (0.00s)
+    --- PASS: TestF10TEST06SummaryRefusals/?from=2026-11-10&to=2026-11-01 (0.00s)
+    --- PASS: TestF10TEST06SummaryRefusals/?from=Oct (0.01s)
+    --- PASS: TestF10TEST06SummaryRefusals/?to=2026-02-30 (0.01s)
+    --- PASS: TestF10TEST06SummaryRefusals/?from=&to=1%20Nov (0.01s)
+=== RUN   TestF10TEST10SeedLoadAddsValidSpreadOnce
+=== RUN   TestF10TEST10SeedLoadAddsValidSpreadOnce/spread
+=== RUN   TestF10TEST10SeedLoadAddsValidSpreadOnce/histories_replay_through_the_lifecycle
+=== RUN   TestF10TEST10SeedLoadAddsValidSpreadOnce/line_items_pass_the_BR_rules
+--- PASS: TestF10TEST10SeedLoadAddsValidSpreadOnce (7.29s)
+    --- PASS: TestF10TEST10SeedLoadAddsValidSpreadOnce/spread (0.14s)
+    --- PASS: TestF10TEST10SeedLoadAddsValidSpreadOnce/histories_replay_through_the_lifecycle (0.06s)
+    --- PASS: TestF10TEST10SeedLoadAddsValidSpreadOnce/line_items_pass_the_BR_rules (0.04s)
+=== RUN   TestF10TEST10LoadDatasetIsDeterministic
+--- PASS: TestF10TEST10LoadDatasetIsDeterministic (0.10s)
+=== RUN   TestSeedLoadNeedsBaseSeedUsers
+--- PASS: TestSeedLoadNeedsBaseSeedUsers (0.46s)
+=== RUN   TestF01TEST10SeedStoresBcryptHashesOnly
+--- PASS: TestF01TEST10SeedStoresBcryptHashesOnly (26.04s)
+=== RUN   TestSeedIsIdempotent
+--- PASS: TestSeedIsIdempotent (1.11s)
+=== RUN   TestF04TEST22SeedAddsSampleClaimsOnce
+=== RUN   TestF04TEST22SeedAddsSampleClaimsOnce/F05-TEST-26/draft_is_seeded_once_with_two_items_and_no_history
+=== RUN   TestF04TEST22SeedAddsSampleClaimsOnce/F06-TEST-16/returned_claim_is_seeded_once_with_return_count_1_and_two_history_entries
+=== RUN   TestF04TEST22SeedAddsSampleClaimsOnce/F07-TEST-13/withdrawn_claim_is_seeded_once_with_two_history_entries
+=== RUN   TestF04TEST22SeedAddsSampleClaimsOnce/F08-TEST-19/pending_finance_claim_is_seeded_once_with_two_history_entries
+--- PASS: TestF04TEST22SeedAddsSampleClaimsOnce (1.00s)
+    --- PASS: TestF04TEST22SeedAddsSampleClaimsOnce/F05-TEST-26/draft_is_seeded_once_with_two_items_and_no_history (0.01s)
+    --- PASS: TestF04TEST22SeedAddsSampleClaimsOnce/F06-TEST-16/returned_claim_is_seeded_once_with_return_count_1_and_two_history_entries (0.01s)
+    --- PASS: TestF04TEST22SeedAddsSampleClaimsOnce/F07-TEST-13/withdrawn_claim_is_seeded_once_with_two_history_entries (0.01s)
+    --- PASS: TestF04TEST22SeedAddsSampleClaimsOnce/F08-TEST-19/pending_finance_claim_is_seeded_once_with_two_history_entries (0.01s)
+=== RUN   TestSeedCommandRefusesEmptyPassword
+--- PASS: TestSeedCommandRefusesEmptyPassword (0.27s)
+=== RUN   TestSeedCommandSeedsWithPassword
+--- PASS: TestSeedCommandSeedsWithPassword (0.97s)
+=== RUN   TestProblemResponses
+--- PASS: TestProblemResponses (0.65s)
+=== RUN   TestEveryResponseHasRequestID
+--- PASS: TestEveryResponseHasRequestID (0.66s)
+=== RUN   TestHealthAndReadyFollowTheDatabase
+2026/12/11 23:12:16 🐳 Creating container for image postgres:17-alpine
+2026/12/11 23:12:17 ✅ Container created: c845cbabb959
+2026/12/11 23:12:17 🐳 Starting container: c845cbabb959
+2026/12/11 23:12:17 ✅ Container started: c845cbabb959
+2026/12/11 23:12:17 ⏳ Waiting for container id c845cbabb959 image: postgres:17-alpine. Waiting for: all of: [log message "database system is ready to accept connections" (occurrence: 2), port 5432/tcp to be listening]
+2026/12/11 23:12:24 🔔 Container is ready: c845cbabb959
+2026/12/11 23:12:25 🐳 Stopping container: c845cbabb959
+2026/12/11 23:12:25 ✅ Container stopped: c845cbabb959
+2026/12/11 23:12:25 🐳 Terminating container: c845cbabb959
+2026/12/11 23:12:25 🚫 Container terminated: c845cbabb959
+--- PASS: TestHealthAndReadyFollowTheDatabase (9.41s)
+=== RUN   TestLoggerUsesCloudLoggingFields
+--- PASS: TestLoggerUsesCloudLoggingFields (0.00s)
+=== RUN   TestRunServesAndShutsDown
+--- PASS: TestRunServesAndShutsDown (0.35s)
+=== RUN   TestRunInvalidDatabaseURL
+--- PASS: TestRunInvalidDatabaseURL (0.00s)
+=== RUN   TestRunListenError
+--- PASS: TestRunListenError (0.00s)
+=== RUN   TestServeError
+--- PASS: TestServeError (0.00s)
+=== RUN   TestStoreConfigUsesThePublicHost
+--- PASS: TestStoreConfigUsesThePublicHost (0.00s)
+=== RUN   TestRequestValidationWithoutAField
+--- PASS: TestRequestValidationWithoutAField (2.45s)
+=== RUN   TestRequestValidationNamesEveryField
+--- PASS: TestRequestValidationNamesEveryField (0.69s)
+=== RUN   TestRequestValidationUnreadableBody
+--- PASS: TestRequestValidationUnreadableBody (0.58s)
+=== RUN   TestShapeErrorsDefaults
+--- PASS: TestShapeErrorsDefaults (0.00s)
+=== RUN   TestContractCommentLimitMatchesModule
+--- PASS: TestContractCommentLimitMatchesModule (0.08s)
+=== RUN   TestWebBuildIsServedOutsideAPI
+=== RUN   TestWebBuildIsServedOutsideAPI/root
+=== RUN   TestWebBuildIsServedOutsideAPI/client_route
+=== RUN   TestWebBuildIsServedOutsideAPI/client_route_with_a_query
+=== RUN   TestWebBuildIsServedOutsideAPI/hashed_asset
+=== RUN   TestWebBuildIsServedOutsideAPI/file_at_the_root
+=== RUN   TestWebBuildIsServedOutsideAPI/path_outside_the_build
+--- PASS: TestWebBuildIsServedOutsideAPI (0.37s)
+    --- PASS: TestWebBuildIsServedOutsideAPI/root (0.18s)
+    --- PASS: TestWebBuildIsServedOutsideAPI/client_route (0.00s)
+    --- PASS: TestWebBuildIsServedOutsideAPI/client_route_with_a_query (0.00s)
+    --- PASS: TestWebBuildIsServedOutsideAPI/hashed_asset (0.00s)
+    --- PASS: TestWebBuildIsServedOutsideAPI/file_at_the_root (0.00s)
+    --- PASS: TestWebBuildIsServedOutsideAPI/path_outside_the_build (0.00s)
+=== RUN   TestWebBuildLeavesNotFoundAsProblems
+--- PASS: TestWebBuildLeavesNotFoundAsProblems (0.23s)
+=== RUN   TestWebBuildWithoutIndexIsAServerError
+--- PASS: TestWebBuildWithoutIndexIsAServerError (0.18s)
+=== RUN   TestNoWebBuildWithoutWebDir
+--- PASS: TestNoWebBuildWithoutWebDir (0.24s)
+PASS
+coverage: 63.3% of statements in ./...
+2026/12/11 23:12:31 🐳 Stopping container: 76b03ec31bf2
+2026/12/11 23:12:31 ✅ Container stopped: 76b03ec31bf2
+2026/12/11 23:12:31 🐳 Terminating container: 76b03ec31bf2
+2026/12/11 23:12:31 🚫 Container terminated: 76b03ec31bf2
+ok  	github.com/beambeambeam/claimflow/apps/api	325.013s	coverage: 63.3% of statements in ./...
+	github.com/beambeambeam/claimflow/apps/api/env		coverage: 0.0% of statements
+	github.com/beambeambeam/claimflow/apps/api/internal/api		coverage: 0.0% of statements
+=== RUN   TestF01TEST13RequirePermissionForbidsRolesWithoutIt
+--- PASS: TestF01TEST13RequirePermissionForbidsRolesWithoutIt (0.01s)
+=== RUN   TestRequirePermissionNeedsAUser
+--- PASS: TestRequirePermissionNeedsAUser (0.00s)
+=== RUN   TestRequirePermissionPanicsOnUnknownPermission
+--- PASS: TestRequirePermissionPanicsOnUnknownPermission (0.00s)
+=== RUN   TestRolesGrantSubsetsOfTheStatement
+--- PASS: TestRolesGrantSubsetsOfTheStatement (0.00s)
+=== RUN   TestF11TEST14ReceiptCreateForRequesterAndReviewer
+--- PASS: TestF11TEST14ReceiptCreateForRequesterAndReviewer (0.00s)
+=== RUN   TestOperationPermissionsChecksTheMappedPermission
+--- PASS: TestOperationPermissionsChecksTheMappedPermission (0.00s)
+=== RUN   TestOperationPermissionsPanicsOnUnknownPermission
+--- PASS: TestOperationPermissionsPanicsOnUnknownPermission (0.00s)
+=== RUN   TestClientOfPlainContextIsEmpty
+--- PASS: TestClientOfPlainContextIsEmpty (0.00s)
+=== RUN   TestRequireSessionFailsClosedOutsidePublicRoutes
+--- PASS: TestRequireSessionFailsClosedOutsidePublicRoutes (0.00s)
+=== RUN   TestRequireSessionLeavesUnmatchedRequestsToNoRoute
+--- PASS: TestRequireSessionLeavesUnmatchedRequestsToNoRoute (0.00s)
+=== RUN   TestGetMeWithoutUserIsUnauthenticated
+--- PASS: TestGetMeWithoutUserIsUnauthenticated (0.00s)
+=== RUN   TestLogoutWithoutSessionIsUnauthenticated
+--- PASS: TestLogoutWithoutSessionIsUnauthenticated (0.00s)
+PASS
+coverage: 1.9% of statements in ./...
+ok  	github.com/beambeambeam/claimflow/apps/api/internal/auth	6.376s	coverage: 1.9% of statements in ./...
+2026/12/11 23:07:09 github.com/testcontainers/testcontainers-go - Connected to docker: 
+  Server Version: 29.6.1
+  API Version: 1.55
+  Operating System: Docker Desktop
+  Total Memory: 8909 MB
+  Labels:
+    com.docker.desktop.address=npipe://\\.\pipe\docker_cli
+  Testcontainers for Go Version: v0.45.0
+  Resolved Docker Host: npipe:////./pipe/docker_engine
+  Resolved Docker Socket Path: //var/run/docker.sock
+  Test SessionID: 606790b692a063cbbe7b6e276232b6cd0102d84fc93dd5f1a52d3b0f0c6ad225
+  Test ProcessID: 2a6913cf-d7d1-4a43-8f4c-a917f0f644b8
+2026/12/11 23:07:11 🐳 Creating container for image postgres:17-alpine
+2026/12/11 23:07:14 🐳 Creating container for image testcontainers/ryuk:0.14.0
+2026/12/11 23:07:15 ✅ Container created: 96c7d1655114
+2026/12/11 23:07:15 🐳 Starting container: 96c7d1655114
+2026/12/11 23:07:18 ✅ Container started: 96c7d1655114
+2026/12/11 23:07:18 ⏳ Waiting for container id 96c7d1655114 image: testcontainers/ryuk:0.14.0. Waiting for: all of: [log message "Started", port 8080/tcp to be listening]
+2026/12/11 23:07:20 Shell not found in container
+2026/12/11 23:07:20 🔔 Container is ready: 96c7d1655114
+2026/12/11 23:07:20 ✅ Container created: ef6f9ca87501
+2026/12/11 23:07:20 🐳 Starting container: ef6f9ca87501
+2026/12/11 23:07:22 ✅ Container started: ef6f9ca87501
+2026/12/11 23:07:22 ⏳ Waiting for container id ef6f9ca87501 image: postgres:17-alpine. Waiting for: all of: [log message "database system is ready to accept connections" (occurrence: 2), port 5432/tcp to be listening]
+2026/12/11 23:07:50 🔔 Container is ready: ef6f9ca87501
+=== RUN   TestF04TEST06CommentRuleBR04
+=== RUN   TestF04TEST06CommentRuleBR04/reject_without_a_reason
+=== RUN   TestF04TEST06CommentRuleBR04/reject_with_blanks
+=== RUN   TestF04TEST06CommentRuleBR04/reject_with_9_characters
+=== RUN   TestF04TEST06CommentRuleBR04/reject_with_9_characters_and_blanks_around
+=== RUN   TestF04TEST06CommentRuleBR04/reject_with_9_Thai_characters_(27_bytes)
+=== RUN   TestF04TEST06CommentRuleBR04/reject_with_10_characters
+=== RUN   TestF04TEST06CommentRuleBR04/reject_with_10_characters_and_blanks_around
+=== RUN   TestF04TEST06CommentRuleBR04/reject_with_10_Thai_characters_(30_bytes)
+=== RUN   TestF04TEST06CommentRuleBR04/reject_with_500_characters
+=== RUN   TestF04TEST06CommentRuleBR04/reject_with_500_Thai_characters_(1,500_bytes)
+=== RUN   TestF04TEST06CommentRuleBR04/reject_with_501_characters
+=== RUN   TestF04TEST06CommentRuleBR04/reject_with_501_Thai_characters
+=== RUN   TestF04TEST06CommentRuleBR04/approve_without_a_comment
+=== RUN   TestF04TEST06CommentRuleBR04/approve_with_blanks
+=== RUN   TestF04TEST06CommentRuleBR04/approve_with_500_characters
+=== RUN   TestF04TEST06CommentRuleBR04/approve_with_501_characters
+--- PASS: TestF04TEST06CommentRuleBR04 (34.46s)
+    --- PASS: TestF04TEST06CommentRuleBR04/reject_without_a_reason (5.11s)
+    --- PASS: TestF04TEST06CommentRuleBR04/reject_with_blanks (3.34s)
+    --- PASS: TestF04TEST06CommentRuleBR04/reject_with_9_characters (3.49s)
+    --- PASS: TestF04TEST06CommentRuleBR04/reject_with_9_characters_and_blanks_around (5.28s)
+    --- PASS: TestF04TEST06CommentRuleBR04/reject_with_9_Thai_characters_(27_bytes) (1.78s)
+    --- PASS: TestF04TEST06CommentRuleBR04/reject_with_10_characters (1.29s)
+    --- PASS: TestF04TEST06CommentRuleBR04/reject_with_10_characters_and_blanks_around (1.36s)
+    --- PASS: TestF04TEST06CommentRuleBR04/reject_with_10_Thai_characters_(30_bytes) (2.93s)
+    --- PASS: TestF04TEST06CommentRuleBR04/reject_with_500_characters (1.65s)
+    --- PASS: TestF04TEST06CommentRuleBR04/reject_with_500_Thai_characters_(1,500_bytes) (1.42s)
+    --- PASS: TestF04TEST06CommentRuleBR04/reject_with_501_characters (1.52s)
+    --- PASS: TestF04TEST06CommentRuleBR04/reject_with_501_Thai_characters (1.45s)
+    --- PASS: TestF04TEST06CommentRuleBR04/approve_without_a_comment (1.15s)
+    --- PASS: TestF04TEST06CommentRuleBR04/approve_with_blanks (0.72s)
+    --- PASS: TestF04TEST06CommentRuleBR04/approve_with_500_characters (1.03s)
+    --- PASS: TestF04TEST06CommentRuleBR04/approve_with_501_characters (0.93s)
+=== RUN   TestActChecksTheStatusBeforeTheComment
+--- PASS: TestActChecksTheStatusBeforeTheComment (0.87s)
+=== RUN   TestF04TEST15ConcurrentDecisionsOneWins
+--- PASS: TestF04TEST15ConcurrentDecisionsOneWins (0.80s)
+=== RUN   TestActWithStaleVersionOnDecidedClaimIsConflict
+--- PASS: TestActWithStaleVersionOnDecidedClaimIsConflict (0.78s)
+=== RUN   TestF04TEST17HistoryFailureRollsBackTheDecision
+--- PASS: TestF04TEST17HistoryFailureRollsBackTheDecision (1.40s)
+=== RUN   TestF08TEST02ApproveTargetUsesTheHighValueThreshold
+--- PASS: TestF08TEST02ApproveTargetUsesTheHighValueThreshold (0.00s)
+=== RUN   TestF05TEST12SubmissionChecksExpenseDateWindow
+=== RUN   TestF05TEST12SubmissionChecksExpenseDateWindow/2026-11-26
+=== RUN   TestF05TEST12SubmissionChecksExpenseDateWindow/2026-08-27
+=== RUN   TestF05TEST12SubmissionChecksExpenseDateWindow/2026-08-26
+--- PASS: TestF05TEST12SubmissionChecksExpenseDateWindow (1.57s)
+    --- PASS: TestF05TEST12SubmissionChecksExpenseDateWindow/2026-11-26 (0.30s)
+    --- PASS: TestF05TEST12SubmissionChecksExpenseDateWindow/2026-08-27 (0.24s)
+    --- PASS: TestF05TEST12SubmissionChecksExpenseDateWindow/2026-08-26 (0.11s)
+=== RUN   TestF05TEST02DraftsCheckItemAndTotalLimitsButSkipDates
+=== RUN   TestF05TEST02DraftsCheckItemAndTotalLimitsButSkipDates/empty
+=== RUN   TestF05TEST02DraftsCheckItemAndTotalLimitsButSkipDates/21_items
+=== RUN   TestF05TEST02DraftsCheckItemAndTotalLimitsButSkipDates/amount
+=== RUN   TestF05TEST02DraftsCheckItemAndTotalLimitsButSkipDates/total
+=== RUN   TestF05TEST02DraftsCheckItemAndTotalLimitsButSkipDates/meal
+--- PASS: TestF05TEST02DraftsCheckItemAndTotalLimitsButSkipDates (1.04s)
+    --- PASS: TestF05TEST02DraftsCheckItemAndTotalLimitsButSkipDates/empty (0.03s)
+    --- PASS: TestF05TEST02DraftsCheckItemAndTotalLimitsButSkipDates/21_items (0.03s)
+    --- PASS: TestF05TEST02DraftsCheckItemAndTotalLimitsButSkipDates/amount (0.01s)
+    --- PASS: TestF05TEST02DraftsCheckItemAndTotalLimitsButSkipDates/total (0.01s)
+    --- PASS: TestF05TEST02DraftsCheckItemAndTotalLimitsButSkipDates/meal (0.01s)
+=== RUN   TestF05TEST04CreateDraftRequiresCurrentReviewer
+--- PASS: TestF05TEST04CreateDraftRequiresCurrentReviewer (0.64s)
+=== RUN   TestF05TEST08InvalidEditLeavesDraftUnchanged
+=== RUN   TestF05TEST08InvalidEditLeavesDraftUnchanged/21_items
+=== RUN   TestF05TEST08InvalidEditLeavesDraftUnchanged/meal
+=== RUN   TestF05TEST08InvalidEditLeavesDraftUnchanged/total
+--- PASS: TestF05TEST08InvalidEditLeavesDraftUnchanged (0.88s)
+    --- PASS: TestF05TEST08InvalidEditLeavesDraftUnchanged/21_items (0.05s)
+    --- PASS: TestF05TEST08InvalidEditLeavesDraftUnchanged/meal (0.11s)
+    --- PASS: TestF05TEST08InvalidEditLeavesDraftUnchanged/total (0.03s)
+=== RUN   TestF05TEST14DraftSubmissionUsesOwnersCurrentReviewer
+--- PASS: TestF05TEST14DraftSubmissionUsesOwnersCurrentReviewer (0.90s)
+=== RUN   TestF05TEST15DraftSubmissionRequiresOwnersCurrentReviewer
+--- PASS: TestF05TEST15DraftSubmissionRequiresOwnersCurrentReviewer (0.87s)
+=== RUN   TestF05TEST17ConcurrentDraftSubmissionsOneWins
+--- PASS: TestF05TEST17ConcurrentDraftSubmissionsOneWins (1.00s)
+=== RUN   TestF05TEST18HistoryFailureRollsBackDraftSubmission
+--- PASS: TestF05TEST18HistoryFailureRollsBackDraftSubmission (1.67s)
+=== RUN   TestReturnedClaimCanBeEditedAndUsesItsOriginalReviewAssignment
+--- PASS: TestReturnedClaimCanBeEditedAndUsesItsOriginalReviewAssignment (2.59s)
+=== RUN   TestActCannotReplaceOrDeleteDraftContent
+--- PASS: TestActCannotReplaceOrDeleteDraftContent (1.53s)
+=== RUN   TestDraftMutationsReportConflictWhenConditionalWriteChangesNoRows
+--- PASS: TestDraftMutationsReportConflictWhenConditionalWriteChangesNoRows (1.83s)
+=== RUN   TestF08TEST11ConcurrentFinalDecisionsOneWins
+--- PASS: TestF08TEST11ConcurrentFinalDecisionsOneWins (1.92s)
+=== RUN   TestF08TEST12HistoryFailureRollsBackEachStage
+=== RUN   TestF08TEST12HistoryFailureRollsBackEachStage/approve_to_pending_finance
+=== RUN   TestF08TEST12HistoryFailureRollsBackEachStage/final_approve
+=== RUN   TestF08TEST12HistoryFailureRollsBackEachStage/final_reject
+--- PASS: TestF08TEST12HistoryFailureRollsBackEachStage (5.24s)
+    --- PASS: TestF08TEST12HistoryFailureRollsBackEachStage/approve_to_pending_finance (1.54s)
+    --- PASS: TestF08TEST12HistoryFailureRollsBackEachStage/final_approve (2.02s)
+    --- PASS: TestF08TEST12HistoryFailureRollsBackEachStage/final_reject (1.69s)
+=== RUN   TestCreateClaimWithoutSessionUserIsUnauthenticated
+--- PASS: TestCreateClaimWithoutSessionUserIsUnauthenticated (0.74s)
+=== RUN   TestClaimBodyMapsOptionalFields
+--- PASS: TestClaimBodyMapsOptionalFields (0.00s)
+=== RUN   TestGetClaimWithoutSessionUserIsUnauthenticated
+--- PASS: TestGetClaimWithoutSessionUserIsUnauthenticated (0.74s)
+=== RUN   TestDecisionsWithoutSessionUserAreUnauthenticated
+--- PASS: TestDecisionsWithoutSessionUserAreUnauthenticated (1.01s)
+=== RUN   TestReceiptFilesWithoutSessionUserAreUnauthenticated
+--- PASS: TestReceiptFilesWithoutSessionUserAreUnauthenticated (0.00s)
+=== RUN   TestNextStatus
+=== RUN   TestNextStatus/submit_a_draft
+=== RUN   TestNextStatus/resubmit_a_returned_claim
+=== RUN   TestNextStatus/approve_up_to_10,000.00
+=== RUN   TestNextStatus/approve_over_10,000.00
+=== RUN   TestNextStatus/finance_approves_over_10,000.00
+=== RUN   TestNextStatus/final_approve
+=== RUN   TestNextStatus/approve_a_draft
+=== RUN   TestNextStatus/final_approve_a_submitted_claim
+--- PASS: TestNextStatus (0.00s)
+    --- PASS: TestNextStatus/submit_a_draft (0.00s)
+    --- PASS: TestNextStatus/resubmit_a_returned_claim (0.00s)
+    --- PASS: TestNextStatus/approve_up_to_10,000.00 (0.00s)
+    --- PASS: TestNextStatus/approve_over_10,000.00 (0.00s)
+    --- PASS: TestNextStatus/finance_approves_over_10,000.00 (0.00s)
+    --- PASS: TestNextStatus/final_approve (0.00s)
+    --- PASS: TestNextStatus/approve_a_draft (0.00s)
+    --- PASS: TestNextStatus/final_approve_a_submitted_claim (0.00s)
+=== RUN   TestCheckLineItems
+--- PASS: TestCheckLineItems (0.00s)
+=== RUN   TestF09TEST03DateRangeUsesBangkokDates
+=== RUN   TestF09TEST03DateRangeUsesBangkokDates/from_=_to_=_5_Nov
+=== RUN   TestF09TEST03DateRangeUsesBangkokDates/from_6_Nov
+=== RUN   TestF09TEST03DateRangeUsesBangkokDates/to_5_Nov
+--- PASS: TestF09TEST03DateRangeUsesBangkokDates (1.39s)
+    --- PASS: TestF09TEST03DateRangeUsesBangkokDates/from_=_to_=_5_Nov (0.06s)
+    --- PASS: TestF09TEST03DateRangeUsesBangkokDates/from_6_Nov (0.01s)
+    --- PASS: TestF09TEST03DateRangeUsesBangkokDates/to_5_Nov (0.01s)
+=== RUN   TestF09TEST08ListAgreesWithPolicyVisibility
+--- PASS: TestF09TEST08ListAgreesWithPolicyVisibility (9.81s)
+=== RUN   TestF09TEST02StatusAndCategoryFilters
+=== RUN   TestF09TEST02StatusAndCategoryFilters/status_APPROVED
+=== RUN   TestF09TEST02StatusAndCategoryFilters/category_MEALS
+=== RUN   TestF09TEST02StatusAndCategoryFilters/category_TRAVEL
+--- PASS: TestF09TEST02StatusAndCategoryFilters (1.17s)
+    --- PASS: TestF09TEST02StatusAndCategoryFilters/status_APPROVED (0.07s)
+    --- PASS: TestF09TEST02StatusAndCategoryFilters/category_MEALS (0.01s)
+    --- PASS: TestF09TEST02StatusAndCategoryFilters/category_TRAVEL (0.03s)
+=== RUN   TestF09TEST04TitleSearchIsLiteral
+--- PASS: TestF09TEST04TitleSearchIsLiteral (1.27s)
+=== RUN   TestF09TEST05FiltersCombineAndTotalIsFiltered
+--- PASS: TestF09TEST05FiltersCombineAndTotalIsFiltered (1.42s)
+=== RUN   TestF09TEST07FilterCheck
+=== RUN   TestF09TEST07FilterCheck/unknown_status
+=== RUN   TestF09TEST07FilterCheck/unknown_category
+=== RUN   TestF09TEST07FilterCheck/from_not_a_date
+=== RUN   TestF09TEST07FilterCheck/to_not_a_date
+=== RUN   TestF09TEST07FilterCheck/from_later_than_to
+=== RUN   TestF09TEST07FilterCheck/q_of_121_characters
+=== RUN   TestF09TEST07FilterCheck/status_and_category
+=== RUN   TestF09TEST07FilterCheck/a_filter_with_scope=mine
+=== RUN   TestF09TEST07FilterCheck/every_filter_with_scope=review
+=== RUN   TestF09TEST07FilterCheck/no_filters
+=== RUN   TestF09TEST07FilterCheck/no_filters_with_scope=mine
+=== RUN   TestF09TEST07FilterCheck/every_filter
+--- PASS: TestF09TEST07FilterCheck (0.02s)
+    --- PASS: TestF09TEST07FilterCheck/unknown_status (0.00s)
+    --- PASS: TestF09TEST07FilterCheck/unknown_category (0.00s)
+    --- PASS: TestF09TEST07FilterCheck/from_not_a_date (0.00s)
+    --- PASS: TestF09TEST07FilterCheck/to_not_a_date (0.00s)
+    --- PASS: TestF09TEST07FilterCheck/from_later_than_to (0.00s)
+    --- PASS: TestF09TEST07FilterCheck/q_of_121_characters (0.00s)
+    --- PASS: TestF09TEST07FilterCheck/status_and_category (0.00s)
+    --- PASS: TestF09TEST07FilterCheck/a_filter_with_scope=mine (0.00s)
+    --- PASS: TestF09TEST07FilterCheck/every_filter_with_scope=review (0.00s)
+    --- PASS: TestF09TEST07FilterCheck/no_filters (0.00s)
+    --- PASS: TestF09TEST07FilterCheck/no_filters_with_scope=mine (0.00s)
+    --- PASS: TestF09TEST07FilterCheck/every_filter (0.00s)
+=== RUN   TestListClaimsWithoutSessionUserIsUnauthenticated
+--- PASS: TestListClaimsWithoutSessionUserIsUnauthenticated (1.06s)
+=== RUN   TestF03TEST09PolicyMatrix
+=== RUN   TestF03TEST09PolicyMatrix/requester/unassigned/DRAFT
+=== RUN   TestF03TEST09PolicyMatrix/requester/unassigned/SUBMITTED
+=== RUN   TestF03TEST09PolicyMatrix/requester/unassigned/APPROVED
+=== RUN   TestF03TEST09PolicyMatrix/requester/unassigned/REJECTED
+=== RUN   TestF03TEST09PolicyMatrix/requester/own_and_assigned/DRAFT
+=== RUN   TestF03TEST09PolicyMatrix/requester/own_and_assigned/SUBMITTED
+=== RUN   TestF03TEST09PolicyMatrix/requester/own_and_assigned/APPROVED
+=== RUN   TestF03TEST09PolicyMatrix/requester/own_and_assigned/REJECTED
+=== RUN   TestF03TEST09PolicyMatrix/requester/own/DRAFT
+=== RUN   TestF03TEST09PolicyMatrix/requester/own/SUBMITTED
+=== RUN   TestF03TEST09PolicyMatrix/requester/own/APPROVED
+=== RUN   TestF03TEST09PolicyMatrix/requester/own/REJECTED
+=== RUN   TestF03TEST09PolicyMatrix/requester/assigned/DRAFT
+=== RUN   TestF03TEST09PolicyMatrix/requester/assigned/SUBMITTED
+=== RUN   TestF03TEST09PolicyMatrix/requester/assigned/APPROVED
+=== RUN   TestF03TEST09PolicyMatrix/requester/assigned/REJECTED
+=== RUN   TestF03TEST09PolicyMatrix/requester/unrelated/DRAFT
+=== RUN   TestF03TEST09PolicyMatrix/requester/unrelated/SUBMITTED
+=== RUN   TestF03TEST09PolicyMatrix/requester/unrelated/APPROVED
+=== RUN   TestF03TEST09PolicyMatrix/requester/unrelated/REJECTED
+=== RUN   TestF03TEST09PolicyMatrix/reviewer/own/DRAFT
+=== RUN   TestF03TEST09PolicyMatrix/reviewer/own/SUBMITTED
+=== RUN   TestF03TEST09PolicyMatrix/reviewer/own/APPROVED
+=== RUN   TestF03TEST09PolicyMatrix/reviewer/own/REJECTED
+=== RUN   TestF03TEST09PolicyMatrix/reviewer/assigned/DRAFT
+=== RUN   TestF03TEST09PolicyMatrix/reviewer/assigned/SUBMITTED
+=== RUN   TestF03TEST09PolicyMatrix/reviewer/assigned/APPROVED
+=== RUN   TestF03TEST09PolicyMatrix/reviewer/assigned/REJECTED
+=== RUN   TestF03TEST09PolicyMatrix/reviewer/unrelated/DRAFT
+=== RUN   TestF03TEST09PolicyMatrix/reviewer/unrelated/SUBMITTED
+=== RUN   TestF03TEST09PolicyMatrix/reviewer/unrelated/APPROVED
+=== RUN   TestF03TEST09PolicyMatrix/reviewer/unrelated/REJECTED
+=== RUN   TestF03TEST09PolicyMatrix/reviewer/unassigned/DRAFT
+=== RUN   TestF03TEST09PolicyMatrix/reviewer/unassigned/SUBMITTED
+=== RUN   TestF03TEST09PolicyMatrix/reviewer/unassigned/APPROVED
+=== RUN   TestF03TEST09PolicyMatrix/reviewer/unassigned/REJECTED
+=== RUN   TestF03TEST09PolicyMatrix/reviewer/own_and_assigned/DRAFT
+=== RUN   TestF03TEST09PolicyMatrix/reviewer/own_and_assigned/SUBMITTED
+=== RUN   TestF03TEST09PolicyMatrix/reviewer/own_and_assigned/APPROVED
+=== RUN   TestF03TEST09PolicyMatrix/reviewer/own_and_assigned/REJECTED
+=== RUN   TestF03TEST09PolicyMatrix/finance/own_and_assigned/DRAFT
+=== RUN   TestF03TEST09PolicyMatrix/finance/own_and_assigned/SUBMITTED
+=== RUN   TestF03TEST09PolicyMatrix/finance/own_and_assigned/APPROVED
+=== RUN   TestF03TEST09PolicyMatrix/finance/own_and_assigned/REJECTED
+=== RUN   TestF03TEST09PolicyMatrix/finance/own/DRAFT
+=== RUN   TestF03TEST09PolicyMatrix/finance/own/SUBMITTED
+=== RUN   TestF03TEST09PolicyMatrix/finance/own/APPROVED
+=== RUN   TestF03TEST09PolicyMatrix/finance/own/REJECTED
+=== RUN   TestF03TEST09PolicyMatrix/finance/assigned/DRAFT
+=== RUN   TestF03TEST09PolicyMatrix/finance/assigned/SUBMITTED
+=== RUN   TestF03TEST09PolicyMatrix/finance/assigned/APPROVED
+=== RUN   TestF03TEST09PolicyMatrix/finance/assigned/REJECTED
+=== RUN   TestF03TEST09PolicyMatrix/finance/unrelated/DRAFT
+=== RUN   TestF03TEST09PolicyMatrix/finance/unrelated/SUBMITTED
+=== RUN   TestF03TEST09PolicyMatrix/finance/unrelated/APPROVED
+=== RUN   TestF03TEST09PolicyMatrix/finance/unrelated/REJECTED
+=== RUN   TestF03TEST09PolicyMatrix/finance/unassigned/DRAFT
+=== RUN   TestF03TEST09PolicyMatrix/finance/unassigned/SUBMITTED
+=== RUN   TestF03TEST09PolicyMatrix/finance/unassigned/APPROVED
+=== RUN   TestF03TEST09PolicyMatrix/finance/unassigned/REJECTED
+--- PASS: TestF03TEST09PolicyMatrix (0.05s)
+    --- PASS: TestF03TEST09PolicyMatrix/requester/unassigned/DRAFT (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/requester/unassigned/SUBMITTED (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/requester/unassigned/APPROVED (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/requester/unassigned/REJECTED (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/requester/own_and_assigned/DRAFT (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/requester/own_and_assigned/SUBMITTED (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/requester/own_and_assigned/APPROVED (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/requester/own_and_assigned/REJECTED (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/requester/own/DRAFT (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/requester/own/SUBMITTED (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/requester/own/APPROVED (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/requester/own/REJECTED (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/requester/assigned/DRAFT (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/requester/assigned/SUBMITTED (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/requester/assigned/APPROVED (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/requester/assigned/REJECTED (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/requester/unrelated/DRAFT (0.01s)
+    --- PASS: TestF03TEST09PolicyMatrix/requester/unrelated/SUBMITTED (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/requester/unrelated/APPROVED (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/requester/unrelated/REJECTED (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/reviewer/own/DRAFT (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/reviewer/own/SUBMITTED (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/reviewer/own/APPROVED (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/reviewer/own/REJECTED (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/reviewer/assigned/DRAFT (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/reviewer/assigned/SUBMITTED (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/reviewer/assigned/APPROVED (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/reviewer/assigned/REJECTED (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/reviewer/unrelated/DRAFT (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/reviewer/unrelated/SUBMITTED (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/reviewer/unrelated/APPROVED (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/reviewer/unrelated/REJECTED (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/reviewer/unassigned/DRAFT (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/reviewer/unassigned/SUBMITTED (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/reviewer/unassigned/APPROVED (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/reviewer/unassigned/REJECTED (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/reviewer/own_and_assigned/DRAFT (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/reviewer/own_and_assigned/SUBMITTED (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/reviewer/own_and_assigned/APPROVED (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/reviewer/own_and_assigned/REJECTED (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/finance/own_and_assigned/DRAFT (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/finance/own_and_assigned/SUBMITTED (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/finance/own_and_assigned/APPROVED (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/finance/own_and_assigned/REJECTED (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/finance/own/DRAFT (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/finance/own/SUBMITTED (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/finance/own/APPROVED (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/finance/own/REJECTED (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/finance/assigned/DRAFT (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/finance/assigned/SUBMITTED (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/finance/assigned/APPROVED (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/finance/assigned/REJECTED (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/finance/unrelated/DRAFT (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/finance/unrelated/SUBMITTED (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/finance/unrelated/APPROVED (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/finance/unrelated/REJECTED (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/finance/unassigned/DRAFT (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/finance/unassigned/SUBMITTED (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/finance/unassigned/APPROVED (0.00s)
+    --- PASS: TestF03TEST09PolicyMatrix/finance/unassigned/REJECTED (0.00s)
+=== RUN   TestF04TEST09PolicyGivesNoDecisionOnOwnClaim
+--- PASS: TestF04TEST09PolicyGivesNoDecisionOnOwnClaim (0.00s)
+=== RUN   TestF05TEST06DraftAndReturnedPolicy
+=== RUN   TestF05TEST06DraftAndReturnedPolicy/draft_with_reviewer
+=== RUN   TestF05TEST06DraftAndReturnedPolicy/draft_without_reviewer
+=== RUN   TestF05TEST06DraftAndReturnedPolicy/submitted
+=== RUN   TestF05TEST06DraftAndReturnedPolicy/returned
+=== RUN   TestF05TEST06DraftAndReturnedPolicy/draft_owned_by_someone_else
+--- PASS: TestF05TEST06DraftAndReturnedPolicy (0.01s)
+    --- PASS: TestF05TEST06DraftAndReturnedPolicy/draft_with_reviewer (0.00s)
+    --- PASS: TestF05TEST06DraftAndReturnedPolicy/draft_without_reviewer (0.00s)
+    --- PASS: TestF05TEST06DraftAndReturnedPolicy/submitted (0.00s)
+    --- PASS: TestF05TEST06DraftAndReturnedPolicy/returned (0.00s)
+    --- PASS: TestF05TEST06DraftAndReturnedPolicy/draft_owned_by_someone_else (0.00s)
+=== RUN   TestF06TEST06ReturnIsAllowedBelowTheReturnLimit
+--- PASS: TestF06TEST06ReturnIsAllowedBelowTheReturnLimit (0.00s)
+=== RUN   TestF07TEST05WithdrawIsTheOwnersOnSubmittedOrReturned
+=== RUN   TestF07TEST05WithdrawIsTheOwnersOnSubmittedOrReturned/owner,_submitted
+=== RUN   TestF07TEST05WithdrawIsTheOwnersOnSubmittedOrReturned/owner,_returned
+=== RUN   TestF07TEST05WithdrawIsTheOwnersOnSubmittedOrReturned/owner,_withdrawn
+=== RUN   TestF07TEST05WithdrawIsTheOwnersOnSubmittedOrReturned/reviewer,_withdrawn
+=== RUN   TestF07TEST05WithdrawIsTheOwnersOnSubmittedOrReturned/reviewer,_returned
+=== RUN   TestF07TEST05WithdrawIsTheOwnersOnSubmittedOrReturned/owner,_draft
+=== RUN   TestF07TEST05WithdrawIsTheOwnersOnSubmittedOrReturned/owner,_approved
+=== RUN   TestF07TEST05WithdrawIsTheOwnersOnSubmittedOrReturned/owner,_rejected
+--- PASS: TestF07TEST05WithdrawIsTheOwnersOnSubmittedOrReturned (0.00s)
+    --- PASS: TestF07TEST05WithdrawIsTheOwnersOnSubmittedOrReturned/owner,_submitted (0.00s)
+    --- PASS: TestF07TEST05WithdrawIsTheOwnersOnSubmittedOrReturned/owner,_returned (0.00s)
+    --- PASS: TestF07TEST05WithdrawIsTheOwnersOnSubmittedOrReturned/owner,_withdrawn (0.00s)
+    --- PASS: TestF07TEST05WithdrawIsTheOwnersOnSubmittedOrReturned/reviewer,_withdrawn (0.00s)
+    --- PASS: TestF07TEST05WithdrawIsTheOwnersOnSubmittedOrReturned/reviewer,_returned (0.00s)
+    --- PASS: TestF07TEST05WithdrawIsTheOwnersOnSubmittedOrReturned/owner,_draft (0.00s)
+    --- PASS: TestF07TEST05WithdrawIsTheOwnersOnSubmittedOrReturned/owner,_approved (0.00s)
+    --- PASS: TestF07TEST05WithdrawIsTheOwnersOnSubmittedOrReturned/owner,_rejected (0.00s)
+=== RUN   TestF08TEST09FinancePolicyMatrix
+=== RUN   TestF08TEST09FinancePolicyMatrix/owner/DRAFT/1000000
+=== RUN   TestF08TEST09FinancePolicyMatrix/owner/DRAFT/1500000
+=== RUN   TestF08TEST09FinancePolicyMatrix/owner/SUBMITTED/1000000
+=== RUN   TestF08TEST09FinancePolicyMatrix/owner/SUBMITTED/1500000
+=== RUN   TestF08TEST09FinancePolicyMatrix/owner/RETURNED/1000000
+=== RUN   TestF08TEST09FinancePolicyMatrix/owner/RETURNED/1500000
+=== RUN   TestF08TEST09FinancePolicyMatrix/owner/PENDING_FINANCE/1000000
+=== RUN   TestF08TEST09FinancePolicyMatrix/owner/PENDING_FINANCE/1500000
+=== RUN   TestF08TEST09FinancePolicyMatrix/owner/APPROVED/1000000
+=== RUN   TestF08TEST09FinancePolicyMatrix/owner/APPROVED/1500000
+=== RUN   TestF08TEST09FinancePolicyMatrix/owner/REJECTED/1000000
+=== RUN   TestF08TEST09FinancePolicyMatrix/owner/REJECTED/1500000
+=== RUN   TestF08TEST09FinancePolicyMatrix/owner/WITHDRAWN/1000000
+=== RUN   TestF08TEST09FinancePolicyMatrix/owner/WITHDRAWN/1500000
+=== RUN   TestF08TEST09FinancePolicyMatrix/assigned_reviewer/DRAFT/1000000
+=== RUN   TestF08TEST09FinancePolicyMatrix/assigned_reviewer/DRAFT/1500000
+=== RUN   TestF08TEST09FinancePolicyMatrix/assigned_reviewer/SUBMITTED/1000000
+=== RUN   TestF08TEST09FinancePolicyMatrix/assigned_reviewer/SUBMITTED/1500000
+=== RUN   TestF08TEST09FinancePolicyMatrix/assigned_reviewer/RETURNED/1000000
+=== RUN   TestF08TEST09FinancePolicyMatrix/assigned_reviewer/RETURNED/1500000
+=== RUN   TestF08TEST09FinancePolicyMatrix/assigned_reviewer/PENDING_FINANCE/1000000
+=== RUN   TestF08TEST09FinancePolicyMatrix/assigned_reviewer/PENDING_FINANCE/1500000
+=== RUN   TestF08TEST09FinancePolicyMatrix/assigned_reviewer/APPROVED/1000000
+=== RUN   TestF08TEST09FinancePolicyMatrix/assigned_reviewer/APPROVED/1500000
+=== RUN   TestF08TEST09FinancePolicyMatrix/assigned_reviewer/REJECTED/1000000
+=== RUN   TestF08TEST09FinancePolicyMatrix/assigned_reviewer/REJECTED/1500000
+=== RUN   TestF08TEST09FinancePolicyMatrix/assigned_reviewer/WITHDRAWN/1000000
+=== RUN   TestF08TEST09FinancePolicyMatrix/assigned_reviewer/WITHDRAWN/1500000
+=== RUN   TestF08TEST09FinancePolicyMatrix/unrelated_reviewer/DRAFT/1000000
+=== RUN   TestF08TEST09FinancePolicyMatrix/unrelated_reviewer/DRAFT/1500000
+=== RUN   TestF08TEST09FinancePolicyMatrix/unrelated_reviewer/SUBMITTED/1000000
+=== RUN   TestF08TEST09FinancePolicyMatrix/unrelated_reviewer/SUBMITTED/1500000
+=== RUN   TestF08TEST09FinancePolicyMatrix/unrelated_reviewer/RETURNED/1000000
+=== RUN   TestF08TEST09FinancePolicyMatrix/unrelated_reviewer/RETURNED/1500000
+=== RUN   TestF08TEST09FinancePolicyMatrix/unrelated_reviewer/PENDING_FINANCE/1000000
+=== RUN   TestF08TEST09FinancePolicyMatrix/unrelated_reviewer/PENDING_FINANCE/1500000
+=== RUN   TestF08TEST09FinancePolicyMatrix/unrelated_reviewer/APPROVED/1000000
+=== RUN   TestF08TEST09FinancePolicyMatrix/unrelated_reviewer/APPROVED/1500000
+=== RUN   TestF08TEST09FinancePolicyMatrix/unrelated_reviewer/REJECTED/1000000
+=== RUN   TestF08TEST09FinancePolicyMatrix/unrelated_reviewer/REJECTED/1500000
+=== RUN   TestF08TEST09FinancePolicyMatrix/unrelated_reviewer/WITHDRAWN/1000000
+=== RUN   TestF08TEST09FinancePolicyMatrix/unrelated_reviewer/WITHDRAWN/1500000
+=== RUN   TestF08TEST09FinancePolicyMatrix/finance,_not_own/DRAFT/1000000
+=== RUN   TestF08TEST09FinancePolicyMatrix/finance,_not_own/DRAFT/1500000
+=== RUN   TestF08TEST09FinancePolicyMatrix/finance,_not_own/SUBMITTED/1000000
+=== RUN   TestF08TEST09FinancePolicyMatrix/finance,_not_own/SUBMITTED/1500000
+=== RUN   TestF08TEST09FinancePolicyMatrix/finance,_not_own/RETURNED/1000000
+=== RUN   TestF08TEST09FinancePolicyMatrix/finance,_not_own/RETURNED/1500000
+=== RUN   TestF08TEST09FinancePolicyMatrix/finance,_not_own/PENDING_FINANCE/1000000
+=== RUN   TestF08TEST09FinancePolicyMatrix/finance,_not_own/PENDING_FINANCE/1500000
+=== RUN   TestF08TEST09FinancePolicyMatrix/finance,_not_own/APPROVED/1000000
+=== RUN   TestF08TEST09FinancePolicyMatrix/finance,_not_own/APPROVED/1500000
+=== RUN   TestF08TEST09FinancePolicyMatrix/finance,_not_own/REJECTED/1000000
+=== RUN   TestF08TEST09FinancePolicyMatrix/finance,_not_own/REJECTED/1500000
+=== RUN   TestF08TEST09FinancePolicyMatrix/finance,_not_own/WITHDRAWN/1000000
+=== RUN   TestF08TEST09FinancePolicyMatrix/finance,_not_own/WITHDRAWN/1500000
+=== RUN   TestF08TEST09FinancePolicyMatrix/finance,_own/DRAFT/1000000
+=== RUN   TestF08TEST09FinancePolicyMatrix/finance,_own/DRAFT/1500000
+=== RUN   TestF08TEST09FinancePolicyMatrix/finance,_own/SUBMITTED/1000000
+=== RUN   TestF08TEST09FinancePolicyMatrix/finance,_own/SUBMITTED/1500000
+=== RUN   TestF08TEST09FinancePolicyMatrix/finance,_own/RETURNED/1000000
+=== RUN   TestF08TEST09FinancePolicyMatrix/finance,_own/RETURNED/1500000
+=== RUN   TestF08TEST09FinancePolicyMatrix/finance,_own/PENDING_FINANCE/1000000
+=== RUN   TestF08TEST09FinancePolicyMatrix/finance,_own/PENDING_FINANCE/1500000
+=== RUN   TestF08TEST09FinancePolicyMatrix/finance,_own/APPROVED/1000000
+=== RUN   TestF08TEST09FinancePolicyMatrix/finance,_own/APPROVED/1500000
+=== RUN   TestF08TEST09FinancePolicyMatrix/finance,_own/REJECTED/1000000
+=== RUN   TestF08TEST09FinancePolicyMatrix/finance,_own/REJECTED/1500000
+=== RUN   TestF08TEST09FinancePolicyMatrix/finance,_own/WITHDRAWN/1000000
+=== RUN   TestF08TEST09FinancePolicyMatrix/finance,_own/WITHDRAWN/1500000
+=== RUN   TestF08TEST09FinancePolicyMatrix/finance,_assigned/DRAFT/1000000
+=== RUN   TestF08TEST09FinancePolicyMatrix/finance,_assigned/DRAFT/1500000
+=== RUN   TestF08TEST09FinancePolicyMatrix/finance,_assigned/SUBMITTED/1000000
+=== RUN   TestF08TEST09FinancePolicyMatrix/finance,_assigned/SUBMITTED/1500000
+=== RUN   TestF08TEST09FinancePolicyMatrix/finance,_assigned/RETURNED/1000000
+=== RUN   TestF08TEST09FinancePolicyMatrix/finance,_assigned/RETURNED/1500000
+=== RUN   TestF08TEST09FinancePolicyMatrix/finance,_assigned/PENDING_FINANCE/1000000
+=== RUN   TestF08TEST09FinancePolicyMatrix/finance,_assigned/PENDING_FINANCE/1500000
+=== RUN   TestF08TEST09FinancePolicyMatrix/finance,_assigned/APPROVED/1000000
+=== RUN   TestF08TEST09FinancePolicyMatrix/finance,_assigned/APPROVED/1500000
+=== RUN   TestF08TEST09FinancePolicyMatrix/finance,_assigned/REJECTED/1000000
+=== RUN   TestF08TEST09FinancePolicyMatrix/finance,_assigned/REJECTED/1500000
+=== RUN   TestF08TEST09FinancePolicyMatrix/finance,_assigned/WITHDRAWN/1000000
+=== RUN   TestF08TEST09FinancePolicyMatrix/finance,_assigned/WITHDRAWN/1500000
+--- PASS: TestF08TEST09FinancePolicyMatrix (0.05s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/owner/DRAFT/1000000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/owner/DRAFT/1500000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/owner/SUBMITTED/1000000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/owner/SUBMITTED/1500000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/owner/RETURNED/1000000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/owner/RETURNED/1500000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/owner/PENDING_FINANCE/1000000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/owner/PENDING_FINANCE/1500000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/owner/APPROVED/1000000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/owner/APPROVED/1500000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/owner/REJECTED/1000000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/owner/REJECTED/1500000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/owner/WITHDRAWN/1000000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/owner/WITHDRAWN/1500000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/assigned_reviewer/DRAFT/1000000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/assigned_reviewer/DRAFT/1500000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/assigned_reviewer/SUBMITTED/1000000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/assigned_reviewer/SUBMITTED/1500000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/assigned_reviewer/RETURNED/1000000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/assigned_reviewer/RETURNED/1500000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/assigned_reviewer/PENDING_FINANCE/1000000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/assigned_reviewer/PENDING_FINANCE/1500000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/assigned_reviewer/APPROVED/1000000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/assigned_reviewer/APPROVED/1500000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/assigned_reviewer/REJECTED/1000000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/assigned_reviewer/REJECTED/1500000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/assigned_reviewer/WITHDRAWN/1000000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/assigned_reviewer/WITHDRAWN/1500000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/unrelated_reviewer/DRAFT/1000000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/unrelated_reviewer/DRAFT/1500000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/unrelated_reviewer/SUBMITTED/1000000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/unrelated_reviewer/SUBMITTED/1500000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/unrelated_reviewer/RETURNED/1000000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/unrelated_reviewer/RETURNED/1500000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/unrelated_reviewer/PENDING_FINANCE/1000000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/unrelated_reviewer/PENDING_FINANCE/1500000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/unrelated_reviewer/APPROVED/1000000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/unrelated_reviewer/APPROVED/1500000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/unrelated_reviewer/REJECTED/1000000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/unrelated_reviewer/REJECTED/1500000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/unrelated_reviewer/WITHDRAWN/1000000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/unrelated_reviewer/WITHDRAWN/1500000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/finance,_not_own/DRAFT/1000000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/finance,_not_own/DRAFT/1500000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/finance,_not_own/SUBMITTED/1000000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/finance,_not_own/SUBMITTED/1500000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/finance,_not_own/RETURNED/1000000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/finance,_not_own/RETURNED/1500000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/finance,_not_own/PENDING_FINANCE/1000000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/finance,_not_own/PENDING_FINANCE/1500000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/finance,_not_own/APPROVED/1000000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/finance,_not_own/APPROVED/1500000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/finance,_not_own/REJECTED/1000000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/finance,_not_own/REJECTED/1500000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/finance,_not_own/WITHDRAWN/1000000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/finance,_not_own/WITHDRAWN/1500000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/finance,_own/DRAFT/1000000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/finance,_own/DRAFT/1500000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/finance,_own/SUBMITTED/1000000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/finance,_own/SUBMITTED/1500000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/finance,_own/RETURNED/1000000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/finance,_own/RETURNED/1500000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/finance,_own/PENDING_FINANCE/1000000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/finance,_own/PENDING_FINANCE/1500000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/finance,_own/APPROVED/1000000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/finance,_own/APPROVED/1500000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/finance,_own/REJECTED/1000000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/finance,_own/REJECTED/1500000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/finance,_own/WITHDRAWN/1000000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/finance,_own/WITHDRAWN/1500000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/finance,_assigned/DRAFT/1000000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/finance,_assigned/DRAFT/1500000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/finance,_assigned/SUBMITTED/1000000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/finance,_assigned/SUBMITTED/1500000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/finance,_assigned/RETURNED/1000000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/finance,_assigned/RETURNED/1500000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/finance,_assigned/PENDING_FINANCE/1000000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/finance,_assigned/PENDING_FINANCE/1500000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/finance,_assigned/APPROVED/1000000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/finance,_assigned/APPROVED/1500000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/finance,_assigned/REJECTED/1000000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/finance,_assigned/REJECTED/1500000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/finance,_assigned/WITHDRAWN/1000000 (0.00s)
+    --- PASS: TestF08TEST09FinancePolicyMatrix/finance,_assigned/WITHDRAWN/1500000 (0.00s)
+=== RUN   TestF11TEST13ContentMatchesOnlyItsType
+--- PASS: TestF11TEST13ContentMatchesOnlyItsType (0.00s)
+=== RUN   TestCompleteFailsWhenTheBucketIsDown
+--- PASS: TestCompleteFailsWhenTheBucketIsDown (1.30s)
+=== RUN   TestSweepFailsWhenAnOrphanObjectDeleteFails
+--- PASS: TestSweepFailsWhenAnOrphanObjectDeleteFails (1.19s)
+=== RUN   TestSweepFailsWhenAMissingObjectRowDeleteFails
+--- PASS: TestSweepFailsWhenAMissingObjectRowDeleteFails (0.98s)
+=== RUN   TestF06TEST10ResubmissionCountsNinetyDaysFromTheFirstSubmission
+=== RUN   TestF06TEST10ResubmissionCountsNinetyDaysFromTheFirstSubmission/90_days_before_the_first_submission
+=== RUN   TestF06TEST10ResubmissionCountsNinetyDaysFromTheFirstSubmission/91_days_before_the_first_submission
+--- PASS: TestF06TEST10ResubmissionCountsNinetyDaysFromTheFirstSubmission (1.69s)
+    --- PASS: TestF06TEST10ResubmissionCountsNinetyDaysFromTheFirstSubmission/90_days_before_the_first_submission (0.95s)
+    --- PASS: TestF06TEST10ResubmissionCountsNinetyDaysFromTheFirstSubmission/91_days_before_the_first_submission (0.74s)
+=== RUN   TestF06TEST17ResubmissionWorksWithoutAnOwnerReviewer
+--- PASS: TestF06TEST17ResubmissionWorksWithoutAnOwnerReviewer (0.70s)
+=== RUN   TestF06TEST12HistoryFailureRollsBackTheResubmission
+--- PASS: TestF06TEST12HistoryFailureRollsBackTheResubmission (0.64s)
+=== RUN   TestF06TEST02ReturnReasonFollowsTheRejectRuleBR04
+=== RUN   TestF06TEST02ReturnReasonFollowsTheRejectRuleBR04/empty
+=== RUN   TestF06TEST02ReturnReasonFollowsTheRejectRuleBR04/blanks_only
+=== RUN   TestF06TEST02ReturnReasonFollowsTheRejectRuleBR04/one_below_the_minimum
+=== RUN   TestF06TEST02ReturnReasonFollowsTheRejectRuleBR04/one_below_the_minimum_with_blanks_around
+=== RUN   TestF06TEST02ReturnReasonFollowsTheRejectRuleBR04/the_minimum
+=== RUN   TestF06TEST02ReturnReasonFollowsTheRejectRuleBR04/the_minimum_with_blanks_around
+=== RUN   TestF06TEST02ReturnReasonFollowsTheRejectRuleBR04/the_maximum
+=== RUN   TestF06TEST02ReturnReasonFollowsTheRejectRuleBR04/one_above_the_maximum
+--- PASS: TestF06TEST02ReturnReasonFollowsTheRejectRuleBR04 (8.46s)
+    --- PASS: TestF06TEST02ReturnReasonFollowsTheRejectRuleBR04/empty (0.61s)
+    --- PASS: TestF06TEST02ReturnReasonFollowsTheRejectRuleBR04/blanks_only (0.86s)
+    --- PASS: TestF06TEST02ReturnReasonFollowsTheRejectRuleBR04/one_below_the_minimum (1.66s)
+    --- PASS: TestF06TEST02ReturnReasonFollowsTheRejectRuleBR04/one_below_the_minimum_with_blanks_around (1.19s)
+    --- PASS: TestF06TEST02ReturnReasonFollowsTheRejectRuleBR04/the_minimum (0.96s)
+    --- PASS: TestF06TEST02ReturnReasonFollowsTheRejectRuleBR04/the_minimum_with_blanks_around (1.11s)
+    --- PASS: TestF06TEST02ReturnReasonFollowsTheRejectRuleBR04/the_maximum (1.09s)
+    --- PASS: TestF06TEST02ReturnReasonFollowsTheRejectRuleBR04/one_above_the_maximum (0.97s)
+=== RUN   TestF06TEST07FourthReturnIsRefusedAndApproveStillWorks
+--- PASS: TestF06TEST07FourthReturnIsRefusedAndApproveStillWorks (0.94s)
+=== RUN   TestF06TEST12HistoryFailureRollsBackTheReturn
+--- PASS: TestF06TEST12HistoryFailureRollsBackTheReturn (0.67s)
+=== RUN   TestF02TEST04ItemCount
+=== RUN   TestF02TEST04ItemCount/0_items
+=== RUN   TestF02TEST04ItemCount/1_item
+=== RUN   TestF02TEST04ItemCount/20_items
+=== RUN   TestF02TEST04ItemCount/21_items
+--- PASS: TestF02TEST04ItemCount (0.55s)
+    --- PASS: TestF02TEST04ItemCount/0_items (0.01s)
+    --- PASS: TestF02TEST04ItemCount/1_item (0.08s)
+    --- PASS: TestF02TEST04ItemCount/20_items (0.09s)
+    --- PASS: TestF02TEST04ItemCount/21_items (0.01s)
+=== RUN   TestF02TEST06AmountRange
+=== RUN   TestF02TEST06AmountRange/0.00
+=== RUN   TestF02TEST06AmountRange/0.01
+=== RUN   TestF02TEST06AmountRange/20000.00
+=== RUN   TestF02TEST06AmountRange/20000.01
+--- PASS: TestF02TEST06AmountRange (0.56s)
+    --- PASS: TestF02TEST06AmountRange/0.00 (0.02s)
+    --- PASS: TestF02TEST06AmountRange/0.01 (0.11s)
+    --- PASS: TestF02TEST06AmountRange/20000.00 (0.03s)
+    --- PASS: TestF02TEST06AmountRange/20000.01 (0.01s)
+=== RUN   TestF02TEST08Total
+=== RUN   TestF02TEST08Total/50000.00
+=== RUN   TestF02TEST08Total/50000.01
+--- PASS: TestF02TEST08Total (2.27s)
+    --- PASS: TestF02TEST08Total/50000.00 (0.39s)
+    --- PASS: TestF02TEST08Total/50000.01 (0.02s)
+=== RUN   TestF02TEST09MealsLimit
+=== RUN   TestF02TEST09MealsLimit/MEALS_1500.00
+=== RUN   TestF02TEST09MealsLimit/MEALS_1500.01
+=== RUN   TestF02TEST09MealsLimit/TRAVEL_1500.01
+--- PASS: TestF02TEST09MealsLimit (2.02s)
+    --- PASS: TestF02TEST09MealsLimit/MEALS_1500.00 (0.19s)
+    --- PASS: TestF02TEST09MealsLimit/MEALS_1500.01 (0.01s)
+    --- PASS: TestF02TEST09MealsLimit/TRAVEL_1500.01 (0.06s)
+=== RUN   TestF02TEST11ExpenseDateWindow
+=== RUN   TestF02TEST11ExpenseDateWindow/tomorrow
+=== RUN   TestF02TEST11ExpenseDateWindow/today
+=== RUN   TestF02TEST11ExpenseDateWindow/90_days_ago
+=== RUN   TestF02TEST11ExpenseDateWindow/91_days_ago
+=== RUN   TestF02TEST11ExpenseDateWindow/just_after_Bangkok_midnight
+--- PASS: TestF02TEST11ExpenseDateWindow (0.27s)
+    --- PASS: TestF02TEST11ExpenseDateWindow/tomorrow (0.25s)
+    --- PASS: TestF02TEST11ExpenseDateWindow/today (0.00s)
+    --- PASS: TestF02TEST11ExpenseDateWindow/90_days_ago (0.00s)
+    --- PASS: TestF02TEST11ExpenseDateWindow/91_days_ago (0.00s)
+    --- PASS: TestF02TEST11ExpenseDateWindow/just_after_Bangkok_midnight (0.00s)
+=== RUN   TestCheckRulesReportsEveryViolation
+--- PASS: TestCheckRulesReportsEveryViolation (0.00s)
+=== RUN   TestF02TEST02ClaimNumberUsesBangkokYear
+--- PASS: TestF02TEST02ClaimNumberUsesBangkokYear (0.00s)
+=== RUN   TestF02TEST03HistoryFailureRollsBackClaimAndLineItems
+--- PASS: TestF02TEST03HistoryFailureRollsBackClaimAndLineItems (1.20s)
+=== RUN   TestF02TEST15CreateWithoutReviewerIsForbidden
+--- PASS: TestF02TEST15CreateWithoutReviewerIsForbidden (0.78s)
+=== RUN   TestF02TEST16AssignedReviewerStaysAfterReviewerChange
+--- PASS: TestF02TEST16AssignedReviewerStaysAfterReviewerChange (1.66s)
+=== RUN   TestCreateStoresSubmittedClaim
+--- PASS: TestCreateStoresSubmittedClaim (1.29s)
+=== RUN   TestGetUnknownClaimIsNotFound
+--- PASS: TestGetUnknownClaimIsNotFound (0.44s)
+=== RUN   TestGetReadsNullableClaimFields
+--- PASS: TestGetReadsNullableClaimFields (0.87s)
+=== RUN   TestListUnknownScopeFails
+--- PASS: TestListUnknownScopeFails (0.00s)
+=== RUN   TestF07TEST08ConcurrentWithdrawAndApproveHaveOneWinner
+--- PASS: TestF07TEST08ConcurrentWithdrawAndApproveHaveOneWinner (1.02s)
+=== RUN   TestF07TEST09HistoryFailureRollsBackTheWithdrawal
+--- PASS: TestF07TEST09HistoryFailureRollsBackTheWithdrawal (1.23s)
+PASS
+coverage: 19.6% of statements in ./...
+2026/12/11 23:09:43 🐳 Stopping container: ef6f9ca87501
+2026/12/11 23:09:44 ✅ Container stopped: ef6f9ca87501
+2026/12/11 23:09:44 🐳 Terminating container: ef6f9ca87501
+2026/12/11 23:09:45 🚫 Container terminated: ef6f9ca87501
+ok  	github.com/beambeambeam/claimflow/apps/api/internal/claim	158.400s	coverage: 19.6% of statements in ./...
+=== RUN   TestParseReadsDates
+=== RUN   TestParseReadsDates/no_dates
+=== RUN   TestParseReadsDates/from_only
+=== RUN   TestParseReadsDates/to_only
+=== RUN   TestParseReadsDates/both,_the_same_day
+--- PASS: TestParseReadsDates (0.01s)
+    --- PASS: TestParseReadsDates/no_dates (0.00s)
+    --- PASS: TestParseReadsDates/from_only (0.00s)
+    --- PASS: TestParseReadsDates/to_only (0.00s)
+    --- PASS: TestParseReadsDates/both,_the_same_day (0.00s)
+=== RUN   TestParseProblems
+=== RUN   TestParseProblems/not_a_date
+=== RUN   TestParseProblems/empty
+=== RUN   TestParseProblems/day_that_does_not_exist
+=== RUN   TestParseProblems/both_bad
+=== RUN   TestParseProblems/backwards
+=== RUN   TestParseProblems/one_bad_date_is_not_also_a_bad_range
+--- PASS: TestParseProblems (0.00s)
+    --- PASS: TestParseProblems/not_a_date (0.00s)
+    --- PASS: TestParseProblems/empty (0.00s)
+    --- PASS: TestParseProblems/day_that_does_not_exist (0.00s)
+    --- PASS: TestParseProblems/both_bad (0.00s)
+    --- PASS: TestParseProblems/backwards (0.00s)
+    --- PASS: TestParseProblems/one_bad_date_is_not_also_a_bad_range (0.00s)
+=== RUN   TestMidnight
+--- PASS: TestMidnight (0.00s)
+=== RUN   TestBounds
+=== RUN   TestBounds/open
+=== RUN   TestBounds/from_only
+=== RUN   TestBounds/to_only,_the_last_day_of_a_month
+=== RUN   TestBounds/one_day
+--- PASS: TestBounds (0.00s)
+    --- PASS: TestBounds/open (0.00s)
+    --- PASS: TestBounds/from_only (0.00s)
+    --- PASS: TestBounds/to_only,_the_last_day_of_a_month (0.00s)
+    --- PASS: TestBounds/one_day (0.00s)
+PASS
+coverage: 0.7% of statements in ./...
+ok  	github.com/beambeambeam/claimflow/apps/api/internal/daterange	6.398s	coverage: 0.7% of statements in ./...
+	github.com/beambeambeam/claimflow/apps/api/internal/db		coverage: 0.0% of statements
+	github.com/beambeambeam/claimflow/apps/api/internal/httperr		coverage: 0.0% of statements
+=== RUN   TestF02TEST05SatangDecodesOnlyTwoDecimalStrings
+=== RUN   TestF02TEST05SatangDecodesOnlyTwoDecimalStrings/"0.00"
+=== RUN   TestF02TEST05SatangDecodesOnlyTwoDecimalStrings/"0.01"
+=== RUN   TestF02TEST05SatangDecodesOnlyTwoDecimalStrings/"20000.00"
+=== RUN   TestF02TEST05SatangDecodesOnlyTwoDecimalStrings/"20000.01"
+=== RUN   TestF02TEST05SatangDecodesOnlyTwoDecimalStrings/"999999.99"
+=== RUN   TestF02TEST05SatangDecodesOnlyTwoDecimalStrings/"1.005"
+=== RUN   TestF02TEST05SatangDecodesOnlyTwoDecimalStrings/"1.5"
+=== RUN   TestF02TEST05SatangDecodesOnlyTwoDecimalStrings/"-1.00"
+=== RUN   TestF02TEST05SatangDecodesOnlyTwoDecimalStrings/"abc"
+=== RUN   TestF02TEST05SatangDecodesOnlyTwoDecimalStrings/""
+=== RUN   TestF02TEST05SatangDecodesOnlyTwoDecimalStrings/"1234567.00"
+=== RUN   TestF02TEST05SatangDecodesOnlyTwoDecimalStrings/"1,250.00"
+=== RUN   TestF02TEST05SatangDecodesOnlyTwoDecimalStrings/1.00
+=== RUN   TestF02TEST05SatangDecodesOnlyTwoDecimalStrings/null
+--- PASS: TestF02TEST05SatangDecodesOnlyTwoDecimalStrings (0.01s)
+    --- PASS: TestF02TEST05SatangDecodesOnlyTwoDecimalStrings/"0.00" (0.00s)
+    --- PASS: TestF02TEST05SatangDecodesOnlyTwoDecimalStrings/"0.01" (0.00s)
+    --- PASS: TestF02TEST05SatangDecodesOnlyTwoDecimalStrings/"20000.00" (0.00s)
+    --- PASS: TestF02TEST05SatangDecodesOnlyTwoDecimalStrings/"20000.01" (0.00s)
+    --- PASS: TestF02TEST05SatangDecodesOnlyTwoDecimalStrings/"999999.99" (0.00s)
+    --- PASS: TestF02TEST05SatangDecodesOnlyTwoDecimalStrings/"1.005" (0.00s)
+    --- PASS: TestF02TEST05SatangDecodesOnlyTwoDecimalStrings/"1.5" (0.00s)
+    --- PASS: TestF02TEST05SatangDecodesOnlyTwoDecimalStrings/"-1.00" (0.00s)
+    --- PASS: TestF02TEST05SatangDecodesOnlyTwoDecimalStrings/"abc" (0.00s)
+    --- PASS: TestF02TEST05SatangDecodesOnlyTwoDecimalStrings/"" (0.00s)
+    --- PASS: TestF02TEST05SatangDecodesOnlyTwoDecimalStrings/"1234567.00" (0.00s)
+    --- PASS: TestF02TEST05SatangDecodesOnlyTwoDecimalStrings/"1,250.00" (0.00s)
+    --- PASS: TestF02TEST05SatangDecodesOnlyTwoDecimalStrings/1.00 (0.00s)
+    --- PASS: TestF02TEST05SatangDecodesOnlyTwoDecimalStrings/null (0.00s)
+=== RUN   TestSatangEncodesTwoDecimalString
+--- PASS: TestSatangEncodesTwoDecimalString (0.00s)
+=== RUN   TestSatangEncodeRejectsNegative
+--- PASS: TestSatangEncodeRejectsNegative (0.00s)
+PASS
+coverage: 0.4% of statements in ./...
+ok  	github.com/beambeambeam/claimflow/apps/api/internal/money	6.398s	coverage: 0.4% of statements in ./...
+	github.com/beambeambeam/claimflow/apps/api/internal/pgtest		coverage: 0.0% of statements
+2026/12/11 23:07:28 github.com/testcontainers/testcontainers-go - Connected to docker: 
+  Server Version: 29.6.1
+  API Version: 1.55
+  Operating System: Docker Desktop
+  Total Memory: 8909 MB
+  Labels:
+    com.docker.desktop.address=npipe://\\.\pipe\docker_cli
+  Testcontainers for Go Version: v0.45.0
+  Resolved Docker Host: npipe:////./pipe/docker_engine
+  Resolved Docker Socket Path: //var/run/docker.sock
+  Test SessionID: 606790b692a063cbbe7b6e276232b6cd0102d84fc93dd5f1a52d3b0f0c6ad225
+  Test ProcessID: b078247f-f1a5-4d74-9bfa-8e1a2672d159
+2026/12/11 23:07:29 🐳 Creating container for image postgres:17-alpine
+2026/12/11 23:07:32 ⏳ Waiting for Reaper "96c7d165" to be ready
+2026/12/11 23:07:33 🔥 Reaper obtained from Docker for this test session 96c7d165
+2026/12/11 23:07:33 ✅ Container created: 567a61bc641f
+2026/12/11 23:07:33 🐳 Starting container: 567a61bc641f
+2026/12/11 23:07:36 ✅ Container started: 567a61bc641f
+2026/12/11 23:07:36 ⏳ Waiting for container id 567a61bc641f image: postgres:17-alpine. Waiting for: all of: [log message "database system is ready to accept connections" (occurrence: 2), port 5432/tcp to be listening]
+2026/12/11 23:08:00 🔔 Container is ready: 567a61bc641f
+=== RUN   TestParseRangeBounds
+=== RUN   TestParseRangeBounds/no_dates
+=== RUN   TestParseRangeBounds/from_only
+=== RUN   TestParseRangeBounds/to_only,_the_last_day_of_a_month
+=== RUN   TestParseRangeBounds/one_day
+--- PASS: TestParseRangeBounds (0.02s)
+    --- PASS: TestParseRangeBounds/no_dates (0.00s)
+    --- PASS: TestParseRangeBounds/from_only (0.01s)
+    --- PASS: TestParseRangeBounds/to_only,_the_last_day_of_a_month (0.00s)
+    --- PASS: TestParseRangeBounds/one_day (0.00s)
+=== RUN   TestParseRangeProblems
+=== RUN   TestParseRangeProblems/not_a_date
+=== RUN   TestParseRangeProblems/empty
+=== RUN   TestParseRangeProblems/day_that_does_not_exist
+=== RUN   TestParseRangeProblems/other_format
+=== RUN   TestParseRangeProblems/backwards
+--- PASS: TestParseRangeProblems (0.02s)
+    --- PASS: TestParseRangeProblems/not_a_date (0.00s)
+    --- PASS: TestParseRangeProblems/empty (0.00s)
+    --- PASS: TestParseRangeProblems/day_that_does_not_exist (0.00s)
+    --- PASS: TestParseRangeProblems/other_format (0.00s)
+    --- PASS: TestParseRangeProblems/backwards (0.00s)
+=== RUN   TestGetDecisionSummaryWithoutSessionUserIsUnauthenticated
+--- PASS: TestGetDecisionSummaryWithoutSessionUserIsUnauthenticated (1.93s)
+=== RUN   TestF10TEST01ScopeOfReviewerAndFinance
+=== RUN   TestF10TEST01ScopeOfReviewerAndFinance/reviewer
+=== RUN   TestF10TEST01ScopeOfReviewerAndFinance/finance
+--- PASS: TestF10TEST01ScopeOfReviewerAndFinance (5.53s)
+    --- PASS: TestF10TEST01ScopeOfReviewerAndFinance/reviewer (0.30s)
+    --- PASS: TestF10TEST01ScopeOfReviewerAndFinance/finance (0.02s)
+=== RUN   TestF10TEST02CountsHaveSixKeysAndIgnoreTheRange
+=== RUN   TestF10TEST02CountsHaveSixKeysAndIgnoreTheRange/no_range
+=== RUN   TestF10TEST02CountsHaveSixKeysAndIgnoreTheRange/range_after_every_claim
+--- PASS: TestF10TEST02CountsHaveSixKeysAndIgnoreTheRange (1.23s)
+    --- PASS: TestF10TEST02CountsHaveSixKeysAndIgnoreTheRange/no_range (0.06s)
+    --- PASS: TestF10TEST02CountsHaveSixKeysAndIgnoreTheRange/range_after_every_claim (0.01s)
+=== RUN   TestF10TEST03ApprovedTotalsByMonthAndCategory
+=== RUN   TestF10TEST03ApprovedTotalsByMonthAndCategory/reviewer,_no_range
+=== RUN   TestF10TEST03ApprovedTotalsByMonthAndCategory/reviewer,_October_only
+=== RUN   TestF10TEST03ApprovedTotalsByMonthAndCategory/finance,_October_only
+--- PASS: TestF10TEST03ApprovedTotalsByMonthAndCategory (1.47s)
+    --- PASS: TestF10TEST03ApprovedTotalsByMonthAndCategory/reviewer,_no_range (0.07s)
+    --- PASS: TestF10TEST03ApprovedTotalsByMonthAndCategory/reviewer,_October_only (0.02s)
+    --- PASS: TestF10TEST03ApprovedTotalsByMonthAndCategory/finance,_October_only (0.02s)
+=== RUN   TestF10TEST04AverageDecisionHours
+=== RUN   TestF10TEST04AverageDecisionHours/reviewer,_30.1_h_over_3_claims
+=== RUN   TestF10TEST04AverageDecisionHours/finance,_130.1_h_over_4_claims
+=== RUN   TestF10TEST04AverageDecisionHours/no_decision_in_the_range
+--- PASS: TestF10TEST04AverageDecisionHours (1.26s)
+    --- PASS: TestF10TEST04AverageDecisionHours/reviewer,_30.1_h_over_3_claims (0.07s)
+    --- PASS: TestF10TEST04AverageDecisionHours/finance,_130.1_h_over_4_claims (0.02s)
+    --- PASS: TestF10TEST04AverageDecisionHours/no_decision_in_the_range (0.02s)
+=== RUN   TestAverageDecisionHoursRoundsHalfAwayFromZero
+=== RUN   TestAverageDecisionHoursRoundsHalfAwayFromZero/15_minutes
+=== RUN   TestAverageDecisionHoursRoundsHalfAwayFromZero/3_minutes
+=== RUN   TestAverageDecisionHoursRoundsHalfAwayFromZero/2_minutes
+--- PASS: TestAverageDecisionHoursRoundsHalfAwayFromZero (4.97s)
+    --- PASS: TestAverageDecisionHoursRoundsHalfAwayFromZero/15_minutes (1.75s)
+    --- PASS: TestAverageDecisionHoursRoundsHalfAwayFromZero/3_minutes (2.40s)
+    --- PASS: TestAverageDecisionHoursRoundsHalfAwayFromZero/2_minutes (0.82s)
+=== RUN   TestF10TEST05MonthEdgesInBangkok
+=== RUN   TestF10TEST05MonthEdgesInBangkok/October
+=== RUN   TestF10TEST05MonthEdgesInBangkok/from_1_November
+=== RUN   TestF10TEST05MonthEdgesInBangkok/no_range
+--- PASS: TestF10TEST05MonthEdgesInBangkok (1.36s)
+    --- PASS: TestF10TEST05MonthEdgesInBangkok/October (0.08s)
+    --- PASS: TestF10TEST05MonthEdgesInBangkok/from_1_November (0.02s)
+    --- PASS: TestF10TEST05MonthEdgesInBangkok/no_range (0.04s)
+PASS
+coverage: 3.7% of statements in ./...
+2026/12/11 23:08:21 🐳 Stopping container: 567a61bc641f
+2026/12/11 23:08:23 ✅ Container stopped: 567a61bc641f
+2026/12/11 23:08:23 🐳 Terminating container: 567a61bc641f
+2026/12/11 23:08:23 🚫 Container terminated: 567a61bc641f
+ok  	github.com/beambeambeam/claimflow/apps/api/internal/report	61.269s	coverage: 3.7% of statements in ./...
+=== RUN   TestMissingObjectIsNotFound
+--- PASS: TestMissingObjectIsNotFound (0.47s)
+=== RUN   TestUnreachableBucketIsAnError
+--- PASS: TestUnreachableBucketIsAnError (0.09s)
+=== RUN   TestListReturnsTheObjectsUnderThePrefix
+--- PASS: TestListReturnsTheObjectsUnderThePrefix (0.06s)
+=== RUN   TestSignedURLsNameThePublicHost
+--- PASS: TestSignedURLsNameThePublicHost (0.04s)
+PASS
+coverage: 2.0% of statements in ./...
+ok  	github.com/beambeambeam/claimflow/apps/api/internal/storage	3.632s	coverage: 2.0% of statements in ./...
+	github.com/beambeambeam/claimflow/apps/api/internal/storage/storagetest		coverage: 0.0% of statements
+	github.com/beambeambeam/claimflow/apps/api/internal/system		coverage: 0.0% of statements
+2026/12/11 23:08:31 github.com/testcontainers/testcontainers-go - Connected to docker: 
+  Server Version: 29.6.1
+  API Version: 1.55
+  Operating System: Docker Desktop
+  Total Memory: 8909 MB
+  Labels:
+    com.docker.desktop.address=npipe://\\.\pipe\docker_cli
+  Testcontainers for Go Version: v0.45.0
+  Resolved Docker Host: npipe:////./pipe/docker_engine
+  Resolved Docker Socket Path: //var/run/docker.sock
+  Test SessionID: 606790b692a063cbbe7b6e276232b6cd0102d84fc93dd5f1a52d3b0f0c6ad225
+  Test ProcessID: bb3efd70-6410-4a02-b4e6-b0425950ed6c
+2026/12/11 23:08:31 🐳 Creating container for image postgres:17-alpine
+2026/12/11 23:08:32 ⏳ Waiting for Reaper "96c7d165" to be ready
+2026/12/11 23:08:33 🔥 Reaper obtained from Docker for this test session 96c7d165
+2026/12/11 23:08:33 ✅ Container created: 3c074953c852
+2026/12/11 23:08:33 🐳 Starting container: 3c074953c852
+2026/12/11 23:08:34 ✅ Container started: 3c074953c852
+2026/12/11 23:08:34 ⏳ Waiting for container id 3c074953c852 image: postgres:17-alpine. Waiting for: all of: [log message "database system is ready to accept connections" (occurrence: 2), port 5432/tcp to be listening]
+2026/12/11 23:08:48 🔔 Container is ready: 3c074953c852
+=== RUN   TestF04TEST18HistoryIsAppendOnly
+=== RUN   TestF04TEST18HistoryIsAppendOnly/delete_history
+=== RUN   TestF04TEST18HistoryIsAppendOnly/delete_claim
+=== RUN   TestF04TEST18HistoryIsAppendOnly/update_history
+--- PASS: TestF04TEST18HistoryIsAppendOnly (2.28s)
+    --- PASS: TestF04TEST18HistoryIsAppendOnly/delete_history (0.04s)
+    --- PASS: TestF04TEST18HistoryIsAppendOnly/delete_claim (0.04s)
+    --- PASS: TestF04TEST18HistoryIsAppendOnly/update_history (0.02s)
+=== RUN   TestF04TEST10ClaimCannotBeAssignedToItsRequester
+--- PASS: TestF04TEST10ClaimCannotBeAssignedToItsRequester (1.40s)
+=== RUN   TestBanDeletesSessions
+=== RUN   TestBanDeletesSessions/ban_with_no_expiry
+=== RUN   TestBanDeletesSessions/ban_until_tomorrow
+=== RUN   TestBanDeletesSessions/ban_that_already_expired
+=== RUN   TestBanDeletesSessions/other_column_change
+--- PASS: TestBanDeletesSessions (4.60s)
+    --- PASS: TestBanDeletesSessions/ban_with_no_expiry (1.27s)
+    --- PASS: TestBanDeletesSessions/ban_until_tomorrow (1.28s)
+    --- PASS: TestBanDeletesSessions/ban_that_already_expired (0.93s)
+    --- PASS: TestBanDeletesSessions/other_column_change (1.11s)
+PASS
+coverage: 1.4% of statements in ./...
+2026/12/11 23:08:59 🐳 Stopping container: 3c074953c852
+2026/12/11 23:09:01 ✅ Container stopped: 3c074953c852
+2026/12/11 23:09:01 🐳 Terminating container: 3c074953c852
+2026/12/11 23:09:02 🚫 Container terminated: 3c074953c852
+ok  	github.com/beambeambeam/claimflow/apps/api/migrations	33.260s	coverage: 1.4% of statements in ./...
+
+real	19m36.716s
+user	0m0.000s
+sys	0m0.124s
+go test exit: 0
+$ go tool -modfile=tools.mod go-test-coverage --config=.testcoverage.yml
+File coverage threshold (100%) satisfied:	PASS
+Package coverage threshold (100%) satisfied:	PASS
+Total coverage threshold (100%) satisfied:	PASS
+Total test coverage: 100% (1610/1610)
+go-test-coverage exit: 0
+$ go tool cover -func=coverage.out | tail -1
+total:												(statements)				64.5%

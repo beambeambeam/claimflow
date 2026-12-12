@@ -1,0 +1,46 @@
+Live negative and recovery checks on the deployed release, 2026-12-12 02:58:58 UTC+0700
+$ B=https://claimflow-5bcxewbqkq-as.a.run.app/api/v1   (seed password shown as <seed password>; no Origin header)
+
+[2026-12-12 02:58:58 UTC+0700] req.anan: GET /health
+HTTP 200
+{"status":"ok","version":"c3468eba46e0e4a8b356c67a00632936965ce8f3"}
+
+[2026-12-12 02:58:59 UTC+0700] req.anan: POST /auth/login
+  request: {"username": "req.anan", "password": "<seed password>"}
+HTTP 200
+
+--- 1. Rule rejection, then recovery (BR-12: a Meals item cannot be more than 1,500.00 THB) ---
+[2026-12-12 02:58:59 UTC+0700] req.anan: POST /claims   (submit with a Meals item of 1,600.00)
+  request: {"title": "Final report live check - team lunch", "purpose": "Live BR-12 rejection and recovery on v0.1.3.0.", "items": [{"category": "MEALS", "description": "Team lunch", "amount": "1600.00", "expenseDate": "2026-12-10", "receiptRef": "R-LIVE-409"}]}
+HTTP 422
+{"code": "VALIDATION_FAILED", "errors": [{"field": "items[0].amount", "message": "A Meals item cannot be more than 1,500.00 THB.", "rule": "BR-12"}], "instance": "/api/v1/claims", "requestId": "01a266af-fb71-7718-a389-4969a184a65d", "status": 422, "title": "Some fields are invalid.", "type": "about:blank"}
+
+[2026-12-12 02:58:59 UTC+0700] req.anan: POST /claims   (the same claim corrected to 1,500.00)
+  request: {"title": "Final report live check - team lunch", "purpose": "Live BR-12 rejection and recovery on v0.1.3.0.", "items": [{"category": "MEALS", "description": "Team lunch", "amount": "1500.00", "expenseDate": "2026-12-10", "receiptRef": "R-LIVE-409"}]}
+HTTP 201  ETag: "0"
+{"claimNo": "CLM-2026-000059", "status": "SUBMITTED", "version": 0, "total": "1500.00"}
+
+--- 2. Stale version refused (409), nothing changes, then the draft is removed ---
+[2026-12-12 02:58:59 UTC+0700] req.anan: POST /claims?draft=true   (save a draft)
+  request: {"title": "Final report live check - stale version", "purpose": "Live 409 check on v0.1.3.0; deleted afterwards.", "items": [{"category": "OTHER", "description": "Printer paper", "amount": "120.00", "expenseDate": "2026-12-10", "receiptRef": "R-LIVE-409"}]}
+HTTP 201  ETag: "0"
+{"claimNo": "CLM-2026-000060", "status": "DRAFT", "version": 0, "total": "120.00"}
+
+[2026-12-12 02:59:00 UTC+0700] req.anan: POST /claims/01a266af-fcd4-7ec3-96b3-5d7c450a70be/submit   (CLM-2026-000060: submit with a stale version)
+  If-Match: "7"
+HTTP 409
+{"code": "CONFLICT", "instance": "/api/v1/claims/01a266af-fcd4-7ec3-96b3-5d7c450a70be/submit", "requestId": "01a266af-fd74-7b8a-833f-984b69aa3703", "status": 409, "title": "The claim was changed by someone else.", "type": "about:blank"}
+
+[2026-12-12 02:59:00 UTC+0700] req.anan: GET /claims/01a266af-fcd4-7ec3-96b3-5d7c450a70be   (read back after the refusal)
+HTTP 200  ETag: "0"
+{"claimNo": "CLM-2026-000060", "status": "DRAFT", "version": 0, "total": "120.00"}
+
+[2026-12-12 02:59:00 UTC+0700] req.anan: DELETE /claims/01a266af-fcd4-7ec3-96b3-5d7c450a70be   (delete the draft with its current version)
+  If-Match: "0"
+HTTP 204
+
+[2026-12-12 02:59:00 UTC+0700] req.anan: GET /claims/01a266af-fcd4-7ec3-96b3-5d7c450a70be   (after delete)
+HTTP 404
+{"code": "NOT_FOUND", "instance": "/api/v1/claims/01a266af-fcd4-7ec3-96b3-5d7c450a70be", "requestId": "01a266af-ff63-72d9-bcdd-ed9b5d92f008", "status": 404, "title": "Claim not found.", "type": "about:blank"}
+
+Finished 2026-12-12 02:59:00 UTC+0700

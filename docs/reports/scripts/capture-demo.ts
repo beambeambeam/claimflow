@@ -49,6 +49,8 @@ const browser = await launch();
 
 try {
   const context = await browser.newContext({
+    // Scale 2 keeps small UI text sharp when the shot fills the text width.
+    deviceScaleFactor: 2,
     viewport: { height: 1000, width: 1280 },
   });
 

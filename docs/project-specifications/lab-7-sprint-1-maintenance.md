@@ -1,6 +1,6 @@
 # CPE334 Lab 7
 
-> Source: `Lab_7_Sprint_1_Maintenance.pdf`. Full text converted to Markdown. See [conversion and privacy notes](README.md).
+> Source: `Lab_7_Sprint_1_Maintenance.pdf`. Full text converted to Markdown from the course PDF.
 
 Software maintenance metrics and release readiness
 

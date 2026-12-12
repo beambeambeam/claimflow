@@ -3,8 +3,8 @@
 - **Product:** ClaimFlow — Department Expense Reimbursement System
 - **Course:** CPE 334 Group Project — Theme 5: Workflow and Approval System
 - **Team:** 1005, 1045
-- **Version:** 0.4 (draft for Deliverable 1)
-- **Last updated:** 2026-11-28
+- **Version:** 1.0 (final, describes release `v0.1.3.0` = `c3468eb`)
+- **Last updated:** 2026-12-11
 
 Domain terms (Claim, Requester, Assigned Reviewer, Return, Withdraw, High-value Claim, Receipt File, …) are defined in `GLOSSARY.md`.
 
@@ -21,7 +21,7 @@ ClaimFlow works as follows:
 - Every decision is kept in an append-only history.
 - **High-value claims** need a final decision from a Finance Officer.
 
-This document is the product baseline. Feature-level detail lives in each feature contract under `docs/sprints/`.
+This document is the product baseline. Feature-level detail lives in each feature contract under `docs/sprints/`. Version 1.0 describes the released product `v0.1.3.0` with every approved change (§12): the Lab 7 reason minimum (L7/01, BR-04), two-stage approval by a Finance Officer (FR-12, BR-09, ADR-0001), and Receipt Files stored in Google Cloud Storage (FR-15 to FR-17, BR-18, ADR-0002). The final result of each requirement is in `docs/traceability.md`.
 
 ## 2. Actors
 
@@ -30,7 +30,7 @@ This document is the product baseline. Feature-level detail lives in each featur
 | A-01 | Requester | A staff member who submits claims for reimbursement and tracks their own claims. |
 | A-02 | Reviewer | A Section Head or the Department Head. Decides on claims from the people they are assigned to review. A Reviewer can also submit their own claims, which go to the next person in the reporting line. |
 | A-03 | Finance Officer | Acts as the Department Head's assigned reviewer (Sprint 1). Makes the final decision on high-value claims (Sprint 3). Sees department-wide summaries (Sprint 3). Cannot submit claims. |
-| A-04 | Anonymous visitor | Not logged in. Can only reach the login page. |
+| A-04 | Anonymous visitor | Not logged in. Can reach only the public landing page at `/` and the login page. Neither shows claim data. |
 
 **Reporting line:**
 
@@ -236,3 +236,4 @@ All decisions below were made by the team on 2026-10-31. D-09 was revised on 202
 | 0.2 | 2026-10-31 | Requirements review session: reporting-line assignment, Finance Officer from Sprint 1, Withdraw replaces Cancel, return limit, BR-14 to BR-17, D-01 to D-16 | 1005, 1045 |
 | 0.3 | 2026-11-24 | Lab 7 change L7/01 (#99): BR-04 reason minimum raised from 5 to 10 characters, for reject, return, and final reject alike. The maximum stays 500 | 1005 |
 | 0.4 | 2026-11-28 | F-11 Receipt Files added to Sprint 3: D-09 and EX-05 revised (file upload in, OCR out); FR-02 line items gain optional Receipt Files; FR-15 to FR-17 and BR-18 added; §3.1 and §9 updated | beambeambeam |
+| 1.0 | 2026-12-11 | Final for release `v0.1.3.0` (`c3468eb`): status set to final; §1 names the approved changes; A-04 names the public landing page at `/`, which #154 restyled (it held only the product name and API version before). No requirement added, removed, or changed | 1005 |

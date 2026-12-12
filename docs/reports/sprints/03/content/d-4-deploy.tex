@@ -1,0 +1,57 @@
+\partsection{D.4}{Deployment, setup and durable data}\label{D:4}
+
+\textbf{Deployed version.} \deployurl{} runs \finaltag{}: \texttt{GET /api/v1/health} returns \finalshafull{} (A.3, D.1), Cloud Run revision \texttt{claimflow-00032-w4w}, 100\% of traffic, image \texttt{sha256:f120e56e\ldots} built in Deploy demo run 48793250808 from the same commit. The same evidence file below records every step.
+
+\subsubsection*{Setup and deployment instructions (from the repository at \finalsha{})}
+
+\textbf{Local run} (\path{README.md}, \path{apps/api/README.md}, \path{apps/web/README.md}). Requires Bun, Node.js (\path{.node-version}), Go (\path{apps/api/go.mod}) and Docker.
+\begin{shell}
+bun install
+cp apps/api/.env.example apps/api/.env      # set SEED_USER_PASSWORD (local only, never committed)
+bun run deps:up                             # PostgreSQL and fake-gcs-server with the receipt bucket
+bun run --cwd apps/api migrate up           # create the tables
+bun run --cwd apps/api seed                 # 7 demo users and 10 sample claims
+bun run --cwd apps/api seed:load            # optional: 240 load claims for NFR-07
+bun run dev                                 # web http://localhost:3000, API http://localhost:8080
+SEED_USER_PASSWORD=<the seed password> bun run --cwd apps/web e2e    # Playwright, against the running stack
+\end{shell}
+\begin{sloppypar}\textbf{One-command container run} (NFR-10, \path{docs/labs/lab-05/deployment.md}): \texttt{APP\_VERSION=\$(git rev-parse HEAD) docker compose up --build -d} starts \texttt{db}, then \texttt{migrate} (migrate up and seed), then \texttt{app}, which serves the API and the web build from one image.\end{sloppypar}
+
+\begin{sloppypar}\textbf{Environment variables} (names only; \path{apps/api/.env.schema} documents each and marks the secret ones \texttt{@sensitive}; no value is in Git). API: \texttt{DATABASE\_URL} (required, sensitive), \texttt{GIN\_MODE}, \texttt{PORT}, \texttt{COOKIE\_SECURE}, \texttt{BCRYPT\_COST} ($\geq$ 10), \texttt{LOG\_LEVEL}, \texttt{WEB\_DIR}, \texttt{APP\_VERSION}, \texttt{SEED\_USER\_PASSWORD} (sensitive, seed only), \texttt{GCS\_BUCKET}, \texttt{STORAGE\_EMULATOR\_HOST} and \texttt{GCS\_PUBLIC\_HOST} (local only). Compose: \texttt{SEED\_USER\_PASSWORD}, \texttt{DB\_PORT}, \texttt{APP\_PORT}. Web: \texttt{API\_URL}.\end{sloppypar}
+
+\noindent Example values, copied from the three \texttt{.env.example} files with the two secrets replaced by placeholders (\texttt{<password>} stands for the local database password; \texttt{<local value>} is chosen by the developer):
+
+\evidencefile{env-examples.txt}{content/data/env-examples.txt}
+
+\begin{sloppypar}\textbf{GCP.} One-time \path{deploy/setup.sh}, run from a developer machine with Docker (Cloud Shell cannot push the image, L-03), creates Artifact Registry, Cloud SQL \texttt{claimflow-pg} (PostgreSQL 17), the Secret Manager secrets, the receipt bucket and its IAM, the \texttt{claimflow-migrate} job and the \texttt{claimflow} service (F11-TEST-23, \#141). After that every green CI run on \texttt{main} triggers \emph{Deploy demo}: keyless sign-in by Workload Identity Federation, image build tagged with the full SHA, \path{deploy/release.sh} (migrate job with \texttt{--wait}, then the service updated to the image digest) and \path{deploy/smoke.sh}. A manual run with an earlier \texttt{image\_tag} rolls back without migrating. Secrets (\texttt{DATABASE\_URL}, \texttt{SEED\_USER\_PASSWORD}) come from Secret Manager; the service gets only \texttt{GCS\_BUCKET}, \texttt{COOKIE\_SECURE} and \texttt{GIN\_MODE} as plain values (F11-TEST-24).\end{sloppypar}
+
+\subsubsection*{Deployment evidence for \finaltag{}}
+
+\evidencefile{deploy-evidence.txt}{content/data/deploy-evidence.txt}
+
+\evidence{figures/github/deploy-run.png}{GitHub Actions, Deploy demo run 48793250808 for \finalsha{}: the \texttt{deploy} job succeeded.}
+\evidence{figures/github/deploy-job.png}{The \texttt{deploy} job of run 48793250808: build and push, migrate and update by digest, and the smoke test of the public URL all passed. Logs need a GitHub sign-in; the key log lines are in the evidence file above.}
+
+\subsubsection*{Durable data after redeploy (NFR-05, deployed)}
+
+Claims created before the \texttt{64be479} and \finalsha{} revisions, read back from the \finalsha{} revision with their history (Cloud SQL keeps the data; the container keeps none). The seed passwords in the log are replaced by a placeholder.
+
+\evidencefile{durability-gcp.txt}{content/data/durability-gcp.txt}
+
+\subsubsection*{Receipt Files on the deployed release (F11-TEST-25)}
+
+Re-run on \finalsha{}: \texttt{/ready}, upload of a synthetic 463-byte PNG through a signed \texttt{PUT} to a draft, opened by the owner through a 302 to a short-lived link, with the downloaded bytes' SHA-256 equal to the original; no session 401, another requester 403, and the assigned reviewer 403 while the claim is a draft; a text file 415, a file of 10 MiB plus one byte 413 and an empty file 422 (BR-18); and a 101-byte \texttt{PUT} against a 100-byte range refused by the bucket (\texttt{EntityTooLarge}). The test drafts were deleted afterwards. A second part on 12 Dec (03:04--03:05 UTC+7) covers the submitted claim: \texttt{req.anan} submits \texttt{CLM-2026-000061} with a new file; the assigned reviewer \texttt{rev.malee} finds it in the Review Queue and opens the file (302, then the signed \texttt{GET} 200 with a matching SHA-256); the other reviewer \texttt{rev.somchai} gets 403 and an anonymous request 401; the claim is then withdrawn and leaves the queue. Signed URL queries are elided in the log.
+
+\evidencefile{f11-deployed-final.txt}{content/data/f11-deployed-final.txt}
+
+\subsubsection*{One-command Docker run on \finalsha{} (NFR-10)}
+
+A fresh build with only the documented variables: one \texttt{docker compose up --build} built the image, started the database and the storage emulator, created the bucket, migrated and seeded, and served the app (\texttt{/ready} 200, \texttt{/health} = the full SHA of \finalsha{}, a second migrate and seed added nothing, the landing page 200, \texttt{req.anan} logged in through the API and the web UI). Everything was removed afterwards.
+
+\evidencefile{final-compose.txt}{content/data/final-compose.txt}
+
+\subsubsection*{Local restart check (F04-TEST-19, README ``Restart check'')}
+
+Run on \finalsha{}, 2026-12-11, against a local PostgreSQL 17 container with a named volume: \texttt{req.anan} submits a claim with two line items (\texttt{CLM-2026-000017}); its JSON is saved; the API is stopped and the database container stopped and started; the API is started again and the claim read with the old session and a new one. Result: PASS, the body is identical before and after (status, total, two items, history); the session survived too, because sessions are stored in PostgreSQL. The first attempt of the script created an unrelated draft (\texttt{CLM-2026-000016}) and stopped on a script bug; the log says so.
+
+\evidencefile{final-restart-local.txt}{content/data/final-restart-local.txt}

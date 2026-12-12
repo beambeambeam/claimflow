@@ -1,0 +1,15 @@
+$ cd apps/api && go test -json -count=1 ./...     (via: bun run go-test 03, at c3468eb, 2026-12-11)
+top-level tests: 250 passed, 0 failed, 0 skipped
+subtests:        469 passed, 0 failed, 0 skipped
+total:           719 passed (CI gotestsum on the same commit: 719 tests)
+per package (top-level tests passed, elapsed):
+  ok   apps/api                                    150 tests     601.5s
+  ok   apps/api/internal/auth                       12 tests       0.7s
+  ok   apps/api/internal/claim                      65 tests     161.1s
+  ok   apps/api/internal/daterange                   4 tests       1.2s
+  ok   apps/api/internal/money                       3 tests       1.4s
+  ok   apps/api/internal/report                      9 tests      59.4s
+  ok   apps/api/internal/storage                     4 tests       0.9s
+  ok   apps/api/migrations                           3 tests      51.7s
+packages without test files: env, internal/api, internal/db, internal/httperr, internal/pgtest, internal/storage/storagetest, internal/system
+exit status 0

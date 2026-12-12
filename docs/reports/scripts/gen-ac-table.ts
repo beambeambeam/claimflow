@@ -92,7 +92,7 @@ for (const dir of contractDirs) {
   const contracts = path.join(ROOT, dir);
 
   for (const f of readdirSync(contracts)
-    .filter((n) => /^F-0.*\.md$/u.test(n))
+    .filter((n) => /^F-\d\d.*\.md$/u.test(n))
     .toSorted()) {
     for (const line of read(path.join(contracts, f)).split("\n")) {
       const {
@@ -100,7 +100,8 @@ for (const dir of contractDirs) {
         ac = "",
         level = "",
       } = groups(
-        /^\|\s*(?<id>F\d\d-TEST-\d\d)\s*\|\s*(?<ac>[^|]+)\|\s*(?<level>[^|]+)\|/u.exec(
+        // F-11 puts a Ticket column (F-11/02) between AC and Level.
+        /^\|\s*(?<id>F\d\d-TEST-\d\d)\s*\|\s*(?<ac>[^|]+)\|(?:\s*F-\d\d\/\d\d[^|]*\|)?\s*(?<level>[^|]+)\|/u.exec(
           line
         )
       );
@@ -256,7 +257,9 @@ const result = (list: Actual[], level: string) => {
       );
     } else {
       parts.push(
-        `recorded pass, ${level === "E2E" ? "on a local stack, not in CI" : "not run here"}`
+        level === "E2E"
+          ? `E2E on a local stack: not recorded at ${commit} yet`
+          : "recorded pass, not run here"
       );
     }
   }
@@ -295,7 +298,7 @@ for (const id of [...plan.keys()].toSorted()) {
   const [ac = "", level = ""] = plan.get(id) ?? [];
   const list = actual.get(id) ?? [];
 
-  if (level.startsWith("Manual")) {
+  if (level.startsWith("Manual") || (list.length === 0 && id in manualChecks)) {
     manual.push([id, ac, level]);
   } else if (list.length === 0) {
     missing.push([id, ac, level]);
@@ -390,8 +393,11 @@ if (implementation !== undefined && release !== undefined) {
 
         if (list.length > 0) {
           state = result(list, level);
-        } else if (manualCheck) {
-          state = "manual";
+        } else if (manualCheck || id in manualChecks) {
+          // A recorded manual or CI check whose status ends in "pass" counts.
+          const status = manualChecks[id]?.(commit) ?? ciCheck?.(commit) ?? "";
+
+          state = /pass\.?\s*$/u.test(status) ? "pass (manual)" : "manual";
         }
 
         return { id, level, state };

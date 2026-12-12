@@ -1,0 +1,29 @@
+# job api, CI run 48791849106 (log 150006699561), ANSI codes removed; the check mark and empty-set sign are written ok and no-tests
+##[group]Run go tool -modfile=tools.mod gotestsum --junitfile .ci-reports/junit.xml -- -race -coverpkg=./... -coverprofile=coverage.out ./...
+no-tests  env (1.42s) (coverage: 0.0% of statements)
+no-tests  internal/api (1.101s) (coverage: 0.0% of statements)
+ok        internal/auth (1.146s) (coverage: 1.9% of statements in ./...)
+no-tests  internal/db (104ms) (coverage: 0.0% of statements)
+no-tests  internal/httperr (101ms) (coverage: 0.0% of statements)
+ok        internal/daterange (1.134s) (coverage: 0.7% of statements in ./...)
+no-tests  internal/pgtest (117ms) (coverage: 0.0% of statements)
+ok        internal/money (1.073s) (coverage: 0.4% of statements in ./...)
+ok        internal/storage (4.518s) (coverage: 2.0% of statements in ./...)
+no-tests  internal/storage/storagetest (197ms) (coverage: 0.0% of statements)
+no-tests  internal/system (176ms) (coverage: 0.0% of statements)
+ok        internal/report (6.399s) (coverage: 3.7% of statements in ./...)
+ok        migrations (5.076s) (coverage: 1.4% of statements in ./...)
+ok        internal/claim (20.825s) (coverage: 19.6% of statements in ./...)
+ok        . (1m30.882s) (coverage: 63.3% of statements in ./...)
+
+DONE 719 tests in 90.882s
+...
+##[group]Run go tool -modfile=tools.mod go-test-coverage --config=.testcoverage.yml
+go tool -modfile=tools.mod go-test-coverage --config=.testcoverage.yml
+File coverage threshold (100%) satisfied:	PASS
+Package coverage threshold (100%) satisfied:	PASS
+Total coverage threshold (100%) satisfied:	PASS
+Total test coverage: 100% (1610/1610)
+##[group]Run go tool -modfile=tools.mod govulncheck ./...
+go tool -modfile=tools.mod govulncheck ./...
+No vulnerabilities found.

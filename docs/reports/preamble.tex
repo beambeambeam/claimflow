@@ -21,6 +21,7 @@
 \usepackage{pdflscape}
 \usepackage{booktabs}
 \usepackage{longtable}
+\usepackage{needspace}
 \usepackage{array}
 \usepackage{xcolor}
 \usepackage{fvextra}
@@ -101,9 +102,13 @@
     {pp.\ \pageref{part:#1:start}--\pageref{part:#1:end}}}
 
 % Sub-headings inside a part.
+% The contents entry is written inside the heading's own paragraph, so it
+% records the page the heading lands on even when the heading moves to the
+% next page.
 \newcommand{\partsection}[2]{%
-  \phantomsection\addcontentsline{toc}{subsection}{#1\ \ #2}%
-  \par\bigskip{\noindent\bfseries\large\color{brand} #1\ \ #2\par}\smallskip}
+  \par\bigskip\needspace{4\baselineskip}%
+  {\noindent\phantomsection\addcontentsline{toc}{subsection}{#1\ \ #2}%
+   \bfseries\large\color{brand} #1\ \ #2\par}\nobreak\smallskip}
 
 % ---- Evidence figures --------------------------------------------------------
 
@@ -167,7 +172,7 @@
 
 % \docsource{docs/srs.md}{sprint-1}{abc1234}: the line above each captured document.
 \newcommand{\docsource}[3]{%
-  \par\noindent{\small\textbf{Source:} \texttt{\detokenize{#1}} as GitHub renders it,
+  \par\noindent{\small\textbf{Source:} \path{#1} as GitHub renders it,
   captured from \texttt{\detokenize{#2}} at commit \texttt{\detokenize{#3}}.}\par\smallskip}
 
 % ---- Code and terminal output ------------------------------------------------

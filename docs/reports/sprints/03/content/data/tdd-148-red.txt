@@ -1,0 +1,44 @@
+# commit: 2c72202 (base 2c72202 with the test file from 916af3b)
+# test file: apps/web/src/features/claims/__test__/claim-form.test.tsx
+# command: cd apps/web && bun x vp test run src/features/claims/__test__/claim-form.test.tsx -t "F02-TEST-19"
+# date: 2026-12-12
+# source: F02-TEST-19 red, fails against base claim-form.tsx
+
+
+ RUN  v5.1.2 <repo>/apps/web
+
+ > src/features/claims/__test__/claim-form.test.tsx (14 tests | 1 failed) 29868ms
+   > F02-TEST-19 (F02-AC-13): New Claim form (14)
+     x hides the total message once the running total is back within 50,000.00 THB 3959ms
+
+------- Failed Tests 1 -------
+
+ FAIL  src/features/claims/__test__/claim-form.test.tsx > F02-TEST-19 (F02-AC-13): New Claim form > hides the total message once the running total is back within 50,000.00 THB
+AssertionError: expected <div ...(1)></div> to be null
+
+- Expected:
+null
+
++ Received:
+<div
+  class="astryx-banner-title x1ghz6dp xjb2p0i xcr08ib x2mo6ok x1kq96og xj0a0fe x5ujdhh x1heor9g"
+>
+  Claim total cannot be more than 50,000.00 THB.
+</div>
+
+ > src/features/claims/__test__/claim-form.test.tsx:402:7
+    400|     expect(
+    401|       screen.queryByText("Claim total cannot be more than 50,000.00 TH...
+    402|     ).toBeNull();
+       |       ^
+    403|   });
+    404|
+
+------------------------[1/1]-
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 13 passed (14)
+   Start at  15:38:37
+   Duration  56.70s (tests 55%, import 21%, environment 21%, transform 2%)
+

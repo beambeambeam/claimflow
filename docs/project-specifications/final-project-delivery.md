@@ -1,6 +1,6 @@
 # CPE 334 Final Project Delivery
 
-> Source: `project_final_delivery_v1.pdf`. Full text converted to Markdown. See [conversion and privacy notes](README.md).
+> Source: `project_final_delivery_v1.pdf`. Full text converted to Markdown from the course PDF.
 
 Complete integrated and verified product release
 

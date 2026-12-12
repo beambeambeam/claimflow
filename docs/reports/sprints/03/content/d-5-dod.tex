@@ -1,0 +1,24 @@
+\partsection{D.5}{Product Definition of Done on the final release}\label{D:5}
+
+The Product DoD is \path{docs/sprints/sprint-3/definition-of-done.md} (version 0.3, Appendix E.5, p.~\pageref{app:E5}); its section 3 records this review on \finaltag{}. Items 11 and 12 are the final-delivery checks (independent acceptance, deployed and durable) added to the review.
+
+\begin{center}\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}p{0.5cm}p{3.0cm}p{10.6cm}p{1.4cm}@{}}
+\toprule \textbf{\#} & \textbf{Item} & \textbf{Evidence on \finaltag{} (where in this report)} & \textbf{Status} \\ \midrule \endhead
+1 & Behaviour implemented & 45 of 45 SRS requirements have a final result (C.2); all 169 AC of F-01 to F-11 are met (A.1, Appendix F.2). Approved changes in: L7/01, F-08 two-stage approval, F-11 Receipt Files on GCS & Met \\
+2 & Contract first & F-08 to F-10 contracts merged 2026-11-25 (\#111), code 2026-11-27; F-11 contract 2026-12-01 (\#123), code 2026-12-02 (B.1). \#152 revised the F-02 contract (0.8) in the same PR as the UI fix; no AC or test ID changed & Met \\
+3 & Planned tests executed & 207 planned tests: 196 automated exist at \finalsha{} and pass; the 11 manual checks are recorded with the commit they last ran on (Appendix F.2). \textbf{Exception:} F10-TEST-07, F10-TEST-11 and F11-TEST-23 were not re-run on \finalsha{}, and F11-TEST-01 only in part; each is recorded with its own version & Met with exception \\
+4 & Meaningful tests passing & CI on \finalsha{}: Go 719 tests with \texttt{-race}, coverage 100\% (1,610/1,610), web 250 tests in 30 files, no failure or skip (D.1). E2E on a local stack: 12 of 12 with the per-test timeout raised to 90 s; 10 of 12 at the default 30 s (D.1). NFR-07 p95 403.5 ms on the deployed release (C.3) & Met with exception (E2E needed a 90 s per-test timeout) \\
+5 & TDD for rule work & Red and green commits per BR (B.3); exceptions disclosed there (behaviour that already existed, mutation-checked) & Met with disclosed exceptions \\
+6 & Review and integration & Feature PRs approved by the other student and squash-merged; each sprint reached \texttt{main} by a reviewed release PR (Sprint 3: \#140). After the release \#152 and \#154 went to \texttt{main} directly, each approved (B.1). Required checks pass on \finalsha{} & Met, deviation disclosed \\
+7 & Access rules verified & F01-TEST-12 covers every OpenAPI operation (CI); deployed: 6 anonymous 401 and 9 role or ownership 403 on the Sprint 3 endpoints (live-check.txt), 5 more 401 and 6 more 403 on the endpoints added after Sprint 1 (live-check-2.txt, FV-12), the BR-04 reason and withdraw refusals (live-check-4.txt, FV-14), and the All Claims visibility rule for 4 users (live-check-5.txt, FV-15) (A.3) & Met \\
+8 & Setup and documents current & README, \texttt{.env.example}, OpenAPI, migrations and seed checked on a clean clone at \texttt{e5bbee3}; on \finalsha{} the one-command Docker run with only the documented variables passes (D.4). SRS 1.0, SDS 1.1, features 1.2 describe \finaltag{} (C.1); they are merged to \texttt{main} in the documentation PR \docsPR{} (commit \docsCommit{}) & Met; documents in the docs PR \\
+9 & No secrets committed & F01-TEST-18 on \finalsha{}; gitleaks finds only a commit SHA (C.3, NFR-04) & Met \\
+10 & Incomplete work disclosed & Defect register, limitations and debt (D.3, back matter); the one unmet item is stated in the F-08 contract: F08-TEST-18 was planned to ship in a D2 candidate release, but no D2 candidate was released from \texttt{sprint-3}, so F-08 reached \texttt{main} in the Sprint 3 release \finaltag{} instead; the E2E test itself passes on \finalsha{} (FV-02) & Met \\
+11 & Independent acceptance & 16 UAT cases by another team; 4 findings closed; 4 cases re-tested on \finalsha{}, 12 not re-run (D.2, L-01) & Met with exception (12 of 16 UAT cases not re-run on \finalsha{}, L-01) \\
+12 & Deployed and durable & Deploy demo run 48793250808 with smoke PASS; data read back after two redeploys (D.4) & Met \\
+\bottomrule
+\end{longtable}
+\end{center}
+
+\noindent\textbf{Blockers:} none. \textbf{Open defects:} none (D.3). \textbf{Debt and limitations:} back matter, once.

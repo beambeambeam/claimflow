@@ -1,0 +1,13 @@
+# job test, CI run 48791849106 (log 150006699749), ANSI codes removed
+##[group]Run bun run test:coverage --coverage.reporter=text-summary --coverage.reporter=cobertura --reporter=default --reporter=junit --outputFile.junit=.ci-reports/junit.xml
+bun run test:coverage --coverage.reporter=text-summary --coverage.reporter=cobertura --reporter=default --reporter=junit --outputFile.junit=.ci-reports/junit.xml
+ Test Files  30 passed (30)
+      Tests  250 passed (250)
+   Start at  13:25:44
+
+# coverage summary printed by the same step (log lines 632-636)
+=============================== Coverage summary ===============================
+Statements   : 100% ( 911/911 )
+Branches     : 100% ( 499/499 )
+Functions    : 100% ( 336/336 )
+Lines        : 100% ( 892/892 )

@@ -1,5 +1,5 @@
-// Build <sprint>/main.pdf: write build/identity.tex, then XeLaTeX twice (the
-// second pass fills page numbers and the contents).
+// Build <sprint>/main.pdf: write build/identity.tex, then XeLaTeX until references settle (the
+// later passes fill page numbers and the contents until they settle).
 //
 //   bun run pdf 01
 //
@@ -25,7 +25,24 @@ if (identity.status !== 0) {
   process.exit(identity.status ?? 1);
 }
 
-for (const pass of [1, 2]) {
+// Run until the labels settle: the contents and the page references move
+// when an earlier pass changes the length of the front matter. A pass counts
+// as settled only when .aux and .toc are byte-identical to the previous pass
+// (at most 8 passes), so a page number can never be one pass stale.
+const snapshot = () =>
+  ["aux", "toc"]
+    .map((ext) => {
+      try {
+        return readFileSync(path.join(sprint.dir, `main.${ext}`), "utf-8");
+      } catch {
+        return "";
+      }
+    })
+    .join("|--|");
+
+let before = snapshot();
+
+for (let pass = 1; pass <= 8; pass += 1) {
   const xe = run("xelatex", [
     "-interaction=nonstopmode",
     "-file-line-error",
@@ -37,16 +54,29 @@ for (const pass of [1, 2]) {
   }
 
   if (xe.status !== 0) {
-    const log = readFileSync(path.join(sprint.dir, "main.log"), "utf-8").split(
-      /\r?\n/u
-    );
+    const tail = readFileSync(path.join(sprint.dir, "main.log"), "utf-8")
+      .split(/\r?\n/u)
+      .slice(-40);
 
-    console.error(log.slice(-40).join("\n"));
+    console.error(tail.join("\n"));
     console.error(
       `xelatex pass ${pass} failed; full log: ${path.join(sprint.dir, "main.log")}`
     );
     process.exit(1);
   }
+
+  const after = snapshot();
+  const log = readFileSync(path.join(sprint.dir, "main.log"), "utf-8");
+
+  const asksRerun =
+    /Rerun to get|Label\(s\) may have changed|Rerun LaTeX/u.test(log);
+
+  if (pass >= 2 && after === before && !asksRerun) {
+    console.log(`references settled after ${pass} passes`);
+    break;
+  }
+
+  before = after;
 }
 
 console.log(
