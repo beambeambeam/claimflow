@@ -15,12 +15,12 @@
     "preview": "vp preview"
   },
   "dependencies": {
-    "@astryxdesign/core": "^0.7.19",
-    "@astryxdesign/theme-neutral": "^0.7.19",
+    "@astryxdesign/core": "^0.7.24",
+    "@astryxdesign/theme-neutral": "^0.7.24",
     "@stylexjs/stylex": "^0.19.2",
     "@tanstack/react-devtools": "^0.10.15",
     "@tanstack/react-form": "^1.33.6",
-    "@tanstack/react-query": "^5.108.6",
+    "@tanstack/react-query": "^5.108.7",
     "@tanstack/react-router": "^1.171.0",
     "@tanstack/react-router-devtools": "^1.167.5",
     "react": "^19.3.1",
@@ -28,7 +28,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@astryxdesign/cli": "^0.7.19",
+    "@astryxdesign/cli": "^0.7.24",
     "@hey-api/openapi-ts": "0.0.0-next-20260930190945",
     "@playwright/test": "catalog:",
     "@tanstack/devtools-vite": "^0.8.7",
@@ -40,11 +40,11 @@
     "@types/node": "catalog:",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "@varlock/vite-integration": "^1.5.6",
+    "@varlock/vite-integration": "^1.5.7",
     "@vitejs/plugin-react": "^6.3.1",
     "@vitest/coverage-v8": "5.1.2",
     "jsdom": "catalog:",
-    "msw": "^3.0.9",
+    "msw": "^3.0.10",
     "typescript": "catalog:",
     "varlock": "catalog:",
     "vite": "catalog:",
